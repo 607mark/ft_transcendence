@@ -1,0 +1,90 @@
+# =====================
+# Python / Django
+# =====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Logs / local DB
+*.log
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+
+# Virtualenvs
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Python tooling caches
+htmlcov/
+.tox/
+.nox/
+.coverage
+.coverage.*
+.cache/
+nosetests.xml
+coverage.xml
+*.cover
+*.py,cover
+.hypothesis/
+.pytest_cache/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+cython_debug/
+__pypackages__/
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+.pdm.toml
+poetry.toml
+
+# Sphinx build output (only)
+docs/_build/
+
+# =====================
+# Secrets / env files (repo-wide)
+# =====================
+.env
+.env.*
+!.env.example
+!.env.test
+
+# =====================
+# Frontend (Svelte / Node) - scoped to frontend/
+# =====================
+frontend/node_modules/
+frontend/.svelte-kit/
+frontend/build/
+frontend/dist/
+frontend/.output/
+frontend/.vercel/
+frontend/.netlify/
+frontend/.wrangler/
+
+# Vite timestamped configs (frontend)
+frontend/vite.config.js.timestamp-*
+frontend/vite.config.ts.timestamp-*
+
+# =====================
+# OS / Editor
+# =====================
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# =====================
+# Optional: nginx certs (choose one approach)
+# If you generate certs locally, keep this ignored.
+# If you want consistent dev certs across team, remove this and commit them.
+# =====================
+nginx/certs/
