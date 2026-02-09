@@ -1,6 +1,6 @@
 # Core Web Framework
 Django==4.2.11
-asgiref==3.7.2
+asgiref==3.9.0
 sqlparse==0.4.4
 python-dotenv==1.0.1
 
@@ -20,3 +20,6 @@ pytz==2024.1
 pillow>=11.0.0
 Jinja2==3.1.2
 MarkupSafe==2.1.5
+
+daphne==4.2.0
+channels==4.3.1

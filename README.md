@@ -1,3 +1,6 @@
 # ft_transcendaded
+```bash
+e.g. cat .env.example > .env and edit
 
-404
+docker compose up --build
+```

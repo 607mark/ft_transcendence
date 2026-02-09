@@ -152,7 +152,16 @@ Tasks
 	Frontend Dockerfile or dev server wired to nginx
 
 Sprint 0 in retrospect
-- TBD
+
+- Going through the subject. Deciding parameters roles, discussing ideas how to approach.
+ / - Rotating roles until fits are found.
+ / - How to use AI, trust but verify.
+ / - Main communication channel: Slack
+ / - Trying to keep weekly meetings and checkups, how progress has gone and checking where to next.
+ / - Git Projects for tracking progress and errors and so on.
+ / - Fork or branch, probably branch, branch rulesets, CI/CD (e.g. docker compose up), Pull requests. 
+ / - 
+
 
 ----------------------------
 
