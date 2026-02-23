@@ -1,6 +1,11 @@
+<script setup lang="ts">
+useHead({
+  title: 'Home - ft_transcendence'
+})
+</script>
+
 <template>
   <div>
-    <h1>Welcome to Nuxt</h1>
-    <p>Visit <a href="https://nuxt.com/docs">nuxt.com/docs</a> to read the documentation</p>
+    <!-- Main content area left intentionally empty -->
   </div>
 </template>
