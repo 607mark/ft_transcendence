@@ -1,0 +1,141 @@
+# Data Dictionary
+
+This dictionary lists each table with columns, types, and constraints. PK = primary key, FK = foreign key.
+
+## `users`
+- `id`: integer, PK
+- `username`: varchar, NOT NULL, UNIQUE
+- `email`: varchar, NOT NULL, UNIQUE
+- `password_hash`: varchar, NOT NULL
+- `is_active`: boolean, NOT NULL, default true
+- `date_joined`: timestamp, NOT NULL
+
+## `profiles`
+- `id`: integer, PK
+- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
+- `display_name`: varchar, NULL
+- `bio`: text, NULL
+- `avatar_url`: varchar, NULL
+- `last_seen_at`: timestamp, NULL
+- `created_at`: timestamp, NOT NULL
+- `updated_at`: timestamp, NOT NULL
+
+## `friendships`
+- `id`: integer, PK
+- `sender_id`: integer, FK -> `users.id`, NOT NULL
+- `receiver_id`: integer, FK -> `users.id`, NOT NULL
+- `status`: varchar, NOT NULL (pending/accepted/rejected)
+- `created_at`: timestamp, NOT NULL
+- `updated_at`: timestamp, NOT NULL
+- UNIQUE(`sender_id`, `receiver_id`)
+
+## `chat_threads`
+- `id`: integer, PK
+- `type`: varchar, NOT NULL (direct/group)
+- `created_at`: timestamp, NOT NULL
+
+## `chat_participants`
+- `id`: integer, PK
+- `thread_id`: integer, FK -> `chat_threads.id`, NOT NULL
+- `user_id`: integer, FK -> `users.id`, NOT NULL
+
+## `chat_messages`
+- `id`: integer, PK
+- `thread_id`: integer, FK -> `chat_threads.id`, NOT NULL
+- `sender_id`: integer, FK -> `users.id`, NOT NULL
+- `content`: text, NOT NULL
+- `created_at`: timestamp, NOT NULL
+
+## `game_settings`
+- `id`: integer, PK
+- `owner_user_id`: integer, FK -> `users.id`, NULL
+- `settings_json`: json, NOT NULL
+- `created_at`: timestamp, NOT NULL
+
+## `matches`
+- `id`: integer, PK
+- `status`: varchar, NOT NULL (scheduled/active/finished/canceled)
+- `tournament_id`: integer, FK -> `tournaments.id`, NULL
+- `tournament_round`: integer, NULL
+- `started_at`: timestamp, NULL
+- `ended_at`: timestamp, NULL
+- `settings_id`: integer, FK -> `game_settings.id`, NULL
+- `winner_participant_id`: integer, FK -> `match_participants.id`, NULL
+
+## `match_participants`
+- `id`: integer, PK
+- `match_id`: integer, FK -> `matches.id`, NOT NULL
+- `user_id`: integer, FK -> `users.id`, NOT NULL
+- `team`: integer, NULL
+- `score`: integer, NOT NULL, default 0
+- `result`: varchar, NULL (win/loss/draw)
+
+## `user_stats`
+- `id`: integer, PK
+- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
+- `wins`: integer, NOT NULL, default 0
+- `losses`: integer, NOT NULL, default 0
+- `rank`: integer, NULL
+- `level`: integer, NULL
+- `last_match_at`: timestamp, NULL
+
+## `achievements`
+- `id`: integer, PK
+- `code`: varchar, NOT NULL, UNIQUE
+- `name`: varchar, NOT NULL
+- `description`: text, NULL
+
+## `user_achievements`
+- `id`: integer, PK
+- `user_id`: integer, FK -> `users.id`, NOT NULL
+- `achievement_id`: integer, FK -> `achievements.id`, NOT NULL
+- `progress`: integer, NOT NULL, default 0
+- `unlocked`: boolean, NOT NULL, default false
+- `unlocked_at`: timestamp, NULL
+
+## `tournaments`
+- `id`: integer, PK
+- `name`: varchar, NOT NULL
+- `status`: varchar, NOT NULL (open/in_progress/finished)
+- `created_at`: timestamp, NOT NULL
+- `started_at`: timestamp, NULL
+- `ended_at`: timestamp, NULL
+
+## `tournament_entries`
+- `id`: integer, PK
+- `tournament_id`: integer, FK -> `tournaments.id`, NOT NULL
+- `user_id`: integer, FK -> `users.id`, NOT NULL
+- `seed`: integer, NULL
+- `status`: varchar, NOT NULL (queued/assigned/eliminated/won)
+- `match_id`: integer, FK -> `matches.id`, NULL
+- `created_at`: timestamp, NOT NULL
+
+## `api_keys`
+- `id`: integer, PK
+- `key_hash`: varchar, NOT NULL, UNIQUE
+- `label`: varchar, NULL
+- `created_at`: timestamp, NOT NULL
+- `last_used_at`: timestamp, NULL
+
+## `api_key_usage`
+- `id`: integer, PK
+- `api_key_id`: integer, FK -> `api_keys.id`, NOT NULL
+- `endpoint`: varchar, NOT NULL
+- `used_at`: timestamp, NOT NULL
+
+## `oauth_accounts`
+- `id`: integer, PK
+- `user_id`: integer, FK -> `users.id`, NOT NULL
+- `provider`: varchar, NOT NULL
+- `provider_user_id`: varchar, NOT NULL
+- `access_token`: varchar, NULL
+- `refresh_token`: varchar, NULL
+- `created_at`: timestamp, NOT NULL
+
+## `user_2fa`
+- `id`: integer, PK
+- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
+- `secret`: varchar, NOT NULL
+- `enabled`: boolean, NOT NULL, default false
+- `backup_codes`: text, NULL
+- `updated_at`: timestamp, NOT NULL
