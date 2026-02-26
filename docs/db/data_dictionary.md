@@ -24,8 +24,8 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `is_superuser`: boolean, NOT NULL, default false
 
 ## `profiles`
-- `id`: integer, PK
-- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
+- `id`: bigint, PK
+- `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
 - `display_name`: varchar, NULL
 - `bio`: text, NULL
 - `avatar_url`: varchar, NULL
