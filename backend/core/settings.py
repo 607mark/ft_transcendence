@@ -39,6 +39,8 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS","127.0.0.1").split(",")
 INSTALLED_APPS = [
 	'daphne',
 	'channels',
+	'apps.users',
+	'apps.chat',
 	'django.contrib.admin',
 	'django.contrib.auth',
 	'django.contrib.contenttypes',
@@ -96,6 +98,8 @@ DATABASES = {
 		 'PORT': os.getenv('DATABASE_PORT', 5432),
 	 }
  }
+
+AUTH_USER_MODEL = "users.User"
 
 # Password validation
 # https://docs.djangoproject.com/en/4.2/ref/settings/#auth-password-validators
