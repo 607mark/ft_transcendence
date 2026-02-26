@@ -3,16 +3,29 @@
 This dictionary lists each table with columns, types, and constraints. PK = primary key, FK = foreign key.
 
 ## `users`
-- `id`: integer, PK
-- `username`: varchar, NOT NULL, UNIQUE
-- `email`: varchar, NOT NULL, UNIQUE
-- `password_hash`: varchar, NOT NULL
+> Physical table. Extends Django `AbstractUser`.
+> System fields are present in the DB but not used by application logic.
+
+**App fields**
+- `id`: bigint, PK
+- `username`: varchar(150), NOT NULL, UNIQUE
+- `email`: varchar(254), NOT NULL, UNIQUE
 - `is_active`: boolean, NOT NULL, default true
 - `date_joined`: timestamp, NOT NULL
 
+**System fields** _(Django-managed, do not use in app logic)_
+- `password`: varchar, NOT NULL
+  — Hashed by Django. Use `set_password()` / `check_password()` in app logic.
+  Never assign directly.
+- `last_login`: timestamp, NULL
+- `first_name`: varchar(150)
+- `last_name`: varchar(150)
+- `is_staff`: boolean, NOT NULL, default false
+- `is_superuser`: boolean, NOT NULL, default false
+
 ## `profiles`
-- `id`: integer, PK
-- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
+- `id`: bigint, PK
+- `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
 - `display_name`: varchar, NULL
 - `bio`: text, NULL
 - `avatar_url`: varchar, NULL
