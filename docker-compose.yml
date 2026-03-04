@@ -46,11 +46,11 @@ services:
     env_file:
       - .env
     environment:
-      - HOST=0.0.0.0
       - NODE_ENV=development
-      - PORT=8000
+      - NUXT_HOST=0.0.0.0
+      - NUXT_PORT=3000
     ports:
-      - "8000:8000"
+      - "3000:3000"
     volumes:
       - ./frontend/:/app
       - /app/node_modules
