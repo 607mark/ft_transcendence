@@ -48,6 +48,7 @@ services:
     environment:
       - HOST=0.0.0.0
       - NODE_ENV=development
+      - PORT=8000
     ports:
       - "8000:8000"
     volumes:

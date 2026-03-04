@@ -1,39 +1,41 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
-  compatibilityDate: '2024-11-01',
-  devtools: { enabled: true },
-  
   modules: [
+    '@nuxt/eslint',
+    '@nuxt/image',
     '@nuxt/ui',
-    '@nuxt/fonts'
+    '@nuxt/content',
+    '@vueuse/nuxt',
+    'nuxt-og-image'
   ],
 
-  fonts: {
-    families: [
-      {
-        name: 'Arimo',
-        provider: 'google',
-        weights: [400, 500, 600, 700],
-        styles: ['normal', 'italic']
-      }
-    ]
+  devtools: {
+    enabled: true
   },
 
   css: ['~/assets/css/main.css'],
 
-  postcss: {
-    plugins: {
-      '@tailwindcss/postcss': {},
-      autoprefixer: {}
+  routeRules: {
+    '/docs': { redirect: '/docs/getting-started', prerender: false }
+  },
+
+  compatibilityDate: '2024-07-11',
+
+  nitro: {
+    prerender: {
+      routes: [
+        '/'
+      ],
+      crawlLinks: true
     }
   },
 
-  typescript: {
-    strict: true
-  },
-
-  devServer: {
-    host: '0.0.0.0',
-    port: 3000
+  eslint: {
+    config: {
+      stylistic: {
+        commaDangle: 'never',
+        braceStyle: '1tbs'
+      }
+    }
   }
 })

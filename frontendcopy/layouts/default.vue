@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 interface NavLink {
   label: string
   to: string
@@ -9,13 +11,15 @@ const navLinks: NavLink[] = [
   { label: 'Leaderboard', to: '/leaderboard' },
   { label: 'How to Play', to: '/how-to-play' }
 ]
+
+const mobileOpen = ref(false)
 </script>
 
 <template>
   <div class="min-h-screen flex flex-col bg-white">
     <!-- Header -->
       <header class="h-16 border-b border-subtle bg-white fixed top-0 left-0 right-0 z-50 flex items-center">
-      <NuxtLink to="/" class="logo absolute left-8 top-0 h-full flex items-center text-3xl font-extrabold">PongHub</NuxtLink>
+      <NuxtLink to="/" class="logo absolute md:left-8 left-1/2 md:translate-x-0 -translate-x-1/2 top-0 h-full flex items-center text-3xl font-extrabold">PongHub</NuxtLink>
       <div class="max-w-[1280px] mx-auto px-6 h-full flex items-center">
         <!-- centered container (keeps page content alignment) -->
       </div>
@@ -35,8 +39,9 @@ const navLinks: NavLink[] = [
       <!-- Mobile Menu Button pinned to viewport right inside header -->
       <button
         type="button"
-        class="mobile-only md:hidden p-2 text-gray-500 hover:text-gray-900 transition-colors absolute right-6 top-0 h-full flex items-center"
-        @click="$refs.mobileMenu?.classList.toggle('show')"
+        class="mobile-only md:hidden p-2 text-gray-500 hover:text-gray-900 transition-colors absolute right-4 top-0 h-full flex items-center"
+        @click="mobileOpen = !mobileOpen"
+        :aria-expanded="mobileOpen"
         aria-label="Toggle menu"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -45,23 +50,27 @@ const navLinks: NavLink[] = [
       </button>
 
       <!-- Mobile Navigation (mobile-only) -->
-      <nav
-        ref="mobileMenu"
-        class="mobile-only md:hidden bg-white border-b border-subtle px-6 py-4"
-      >
-        <div class="flex flex-col gap-4">
-          <NuxtLink
-            v-for="link in navLinks"
-            :key="link.to"
-            :to="link.to"
-            class="text-sm text-gray-600 hover:text-gray-900 transition-colors"
-            active-class="!text-gray-900 font-medium"
-          >
-            {{ link.label }}
-          </NuxtLink>
-        </div>
-      </nav>
     </header>
+
+    <!-- Mobile Navigation (mobile-only) placed after header so it appears below fixed header -->
+    <nav
+      v-if="mobileOpen"
+      class="mobile-only md:hidden bg-white border-b border-subtle px-6 py-4 mt-16"
+      aria-hidden="false"
+    >
+      <div class="flex flex-col gap-4">
+        <NuxtLink
+          v-for="link in navLinks"
+          :key="link.to"
+          :to="link.to"
+          class="text-sm text-gray-600 hover:text-gray-900 transition-colors"
+          active-class="!text-gray-900 font-medium"
+          @click="mobileOpen = false"
+        >
+          {{ link.label }}
+        </NuxtLink>
+      </div>
+    </nav>
 
     <!-- Main Content -->
       <main class="flex-1 pt-16">
