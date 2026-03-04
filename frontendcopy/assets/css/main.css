@@ -1,0 +1,125 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Global styles */
+:root {
+  --page-max-w: 1280px;
+}
+
+:root {
+  --header-height: 64px;
+}
+
+body {
+  font-family: 'Arimo', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  background-color: #ffffff;
+  color: #111827;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+/* Ensure full height layout */
+#__nuxt {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* typography helpers to create visible hierarchy */
+h1 { font-size: 1.75rem; font-weight: 600; }
+h2 { font-size: 1.25rem; font-weight: 600; }
+p { color: #4b5563; }
+
+/* subtle link style */
+a { color: #374151; text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* small helper to mimic subtle borders from Figma */
+.border-subtle {
+  border-color: rgba(0,0,0,0.08);
+}
+
+/* Ensure header is pinned to the viewport top regardless of other styles */
+header {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  height: var(--header-height) !important;
+  z-index: 9999 !important;
+  background: #ffffff;
+}
+
+/* Make header a flex container to help vertical centering */
+header {
+  display: flex !important;
+  align-items: center !important;
+}
+
+/* Make sure page content sits below fixed header */
+main {
+  padding-top: var(--header-height);
+}
+
+/* Navigation and footer typography tweaks */
+nav a {
+  font-size: 15px;
+  line-height: 1;
+  padding: 6px 8px;
+}
+
+/* Fallback positioning for desktop nav when Tailwind utilities aren't available */
+@media (min-width: 768px) {
+  header > nav.desktop-only {
+    position: absolute;
+    right: 24px;
+    top: 0;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  header > nav.desktop-only a {
+    color: #374151;
+    font-size: 15px;
+    padding: 6px 10px;
+    line-height: 1;
+    height: auto;
+  }
+}
+
+/* Mobile: stack footer nav */
+@media (max-width: 640px) {
+  footer .flex { flex-direction: column; align-items: center; }
+  nav { gap: 12px; }
+}
+
+/* Force logo positioning and spacing so desktop reflects changes reliably */
+header .logo {
+  position: absolute !important;
+  left: 2rem; /* left-8 equivalent */
+  top: 0;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  font-size: 1.875rem; /* ~text-3xl fallback */
+  font-weight: 800;
+}
+
+/* Ensure mobile-only / desktop-only helpers work even without Tailwind */
+.mobile-only { display: none !important; }
+.desktop-only { display: none !important; }
+
+@media (min-width: 768px) {
+  .desktop-only { display: flex !important; align-items: center; }
+}
+
+/* Keep mobile menu hidden by default; show it only when JS toggles the `.show` class. */
+@media (max-width: 767px) {
+  .mobile-only { display: none !important; }
+  .mobile-only.show { display: block !important; }
+  .desktop-only { display: none !important; }
+}

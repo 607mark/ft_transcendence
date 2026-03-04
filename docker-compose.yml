@@ -43,12 +43,26 @@ services:
   frontend:
     build: ./frontend/
     container_name: frontend
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - NODE_ENV=development
+      - PORT=8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./frontend/:/app
+      - /app/node_modules
+    working_dir: /app
+    command: ["npm", "run", "dev"]
     networks: [intra]
 
   nginx:
     build: ./nginx
     container_name: nginx
     ports:
+      - "80:80"
       - "443:443"
     depends_on:
       - django-web
