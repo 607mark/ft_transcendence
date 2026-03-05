@@ -39,6 +39,8 @@ ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS","127.0.0.1").split(",")
 INSTALLED_APPS = [
 	'daphne',
 	'channels',
+	'rest_framework',
+	'rest_framework.authtoken',
 	'apps.users',
 	'apps.chat',
 	'django.contrib.admin',
@@ -61,6 +63,22 @@ MIDDLEWARE = [
 	'django.contrib.messages.middleware.MessageMiddleware',
 	'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
+
+APPEND_SLASH = False
+
+AUTHENTICATION_BACKENDS = [
+	"apps.users.auth_backends.EmailBackend",
+	"django.contrib.auth.backends.ModelBackend",
+]
+
+REST_FRAMEWORK = {
+	"DEFAULT_AUTHENTICATION_CLASSES": [
+		"rest_framework.authentication.TokenAuthentication",
+	],
+	"DEFAULT_PERMISSION_CLASSES": [
+		"rest_framework.permissions.AllowAny",
+	],
+}
 
 ROOT_URLCONF = 'core.urls'
 

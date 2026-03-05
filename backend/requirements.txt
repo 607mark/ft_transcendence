@@ -1,5 +1,6 @@
 # Core Web Framework
 Django==4.2.11
+djangorestframework==3.14.0
 asgiref==3.9.0
 sqlparse==0.4.4
 python-dotenv==1.0.1
