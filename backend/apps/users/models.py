@@ -16,9 +16,9 @@ class Profile(models.Model):
 		on_delete=models.CASCADE,
 		related_name="profile",
 	)
-	display_name = models.CharField(max_length=64, blank=True)
-	bio = models.TextField(blank=True)
-	avatar_url = models.CharField(max_length=255, blank=True)
+	display_name = models.CharField(max_length=64, blank=True, null=True)
+	bio = models.TextField(blank=True, null=True)
+	avatar_url = models.CharField(max_length=255, blank=True, null=True)
 	last_seen_at = models.DateTimeField(null=True, blank=True)
 	created_at = models.DateTimeField(auto_now_add=True)
 	updated_at = models.DateTimeField(auto_now=True)

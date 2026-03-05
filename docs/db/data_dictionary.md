@@ -14,7 +14,7 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `date_joined`: timestamp, NOT NULL
 
 **System fields** _(Django-managed, do not use in app logic)_
-- `password`: varchar, NOT NULL
+- `password`: varchar(128), NOT NULL
   — Hashed by Django. Use `set_password()` / `check_password()` in app logic.
   Never assign directly.
 - `last_login`: timestamp, NULL
@@ -26,36 +26,36 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 ## `profiles`
 - `id`: bigint, PK
 - `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
-- `display_name`: varchar, NULL
+- `display_name`: varchar(64), NULL
 - `bio`: text, NULL
-- `avatar_url`: varchar, NULL
+- `avatar_url`: varchar(255), NULL
 - `last_seen_at`: timestamp, NULL
 - `created_at`: timestamp, NOT NULL
 - `updated_at`: timestamp, NOT NULL
 
 ## `friendships`
-- `id`: integer, PK
-- `sender_id`: integer, FK -> `users.id`, NOT NULL
-- `receiver_id`: integer, FK -> `users.id`, NOT NULL
-- `status`: varchar, NOT NULL (pending/accepted/rejected)
+- `id`: bigint, PK
+- `sender_id`: bigint, FK -> `users.id`, NOT NULL
+- `receiver_id`: bigint, FK -> `users.id`, NOT NULL
+- `status`: varchar(16), NOT NULL (pending/accepted/rejected)
 - `created_at`: timestamp, NOT NULL
 - `updated_at`: timestamp, NOT NULL
 - UNIQUE(`sender_id`, `receiver_id`)
 
 ## `chat_threads`
-- `id`: integer, PK
-- `type`: varchar, NOT NULL (direct/group)
+- `id`: bigint, PK
+- `type`: varchar(16), NOT NULL (direct/group)
 - `created_at`: timestamp, NOT NULL
 
 ## `chat_participants`
-- `id`: integer, PK
-- `thread_id`: integer, FK -> `chat_threads.id`, NOT NULL
-- `user_id`: integer, FK -> `users.id`, NOT NULL
+- `id`: bigint, PK
+- `thread_id`: bigint, FK -> `chat_threads.id`, NOT NULL
+- `user_id`: bigint, FK -> `users.id`, NOT NULL
 
 ## `chat_messages`
-- `id`: integer, PK
-- `thread_id`: integer, FK -> `chat_threads.id`, NOT NULL
-- `sender_id`: integer, FK -> `users.id`, NOT NULL
+- `id`: bigint, PK
+- `thread_id`: bigint, FK -> `chat_threads.id`, NOT NULL
+- `sender_id`: bigint, FK -> `users.id`, NOT NULL
 - `content`: text, NOT NULL
 - `created_at`: timestamp, NOT NULL
 
