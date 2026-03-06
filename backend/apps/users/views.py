@@ -40,7 +40,7 @@ class SignupSerializer(serializers.Serializer):
 
 class LoginSerializer(serializers.Serializer):
 	email = serializers.EmailField(max_length=254)
-	password = serializers.CharField()
+	password = serializers.CharField(write_only=True, style={"input_type": "password"})
 
 	def validate_email(self, value):
 		return value.strip().lower()
