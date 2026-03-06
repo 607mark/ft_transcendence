@@ -6,27 +6,34 @@
 
 ## Response Format
 
-### Success Response
+We use Django REST Framework (DRF). Responses are **resource-shaped** and do not use a custom envelope.
+
+### Success Response (example)
 ```json
 {
-  "success": true,
-  "data": { "...": "..." },
-  "meta": { "request_id": "abc123" }
+  "id": 123,
+  "username": "player1",
+  "email": "player1@example.com"
 }
 ```
 
-### Error Response
+### Error Response (DRF default)
+Validation errors return a `400 Bad Request` with field errors:
 ```json
 {
-  "success": false,
-  "error": {
-    "code": "AUTH_INVALID",
-    "message": "Email or password is incorrect",
-    "fields": {
-      "email": "Unknown email"
-    }
-  },
-  "meta": { "request_id": "abc123" }
+  "email": [
+    "Enter a valid email address."
+  ],
+  "password": [
+    "Ensure this field has at least 8 characters."
+  ]
+}
+```
+
+Authentication failures return `401 Unauthorized`:
+```json
+{
+  "detail": "Invalid credentials"
 }
 ```
 
@@ -43,29 +50,21 @@
 - `500 Internal Server Error` - Unhandled failure
 
 ## Pagination
-- Query params: `?page=1&limit=20`
-- Response meta example:
+- Query params: `?page=1`
+- Page size is fixed at `PAGE_SIZE = 20`.
+- Response example:
 ```json
-"meta": { "page": 1, "limit": 20, "total": 150 }
+{
+  "count": 150,
+  "next": "/api/v1/resource?page=2",
+  "previous": null,
+  "results": [ ... ]
+}
 ```
 
 ## Authentication
-- Protected endpoints require auth.
-- Token or session mechanism will be documented once chosen.
+- Protected endpoints require token auth.
+- Send header: `Authorization: Token <token>`.
 
 ## Validation Errors
-- Field-level errors go in `error.fields`.
-- Example:
-```json
-{
-  "success": false,
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Validation failed",
-    "fields": {
-      "email": "Invalid email format",
-      "password": "Too short"
-    }
-  }
-}
-```
+- Field-level errors are returned directly by DRF (see Error Response example above).

@@ -16,9 +16,14 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+
+from apps.users import views as user_views
 from core.views import health
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('api/health', health),
+    path('api/v1/auth/signup', user_views.SignupView.as_view()),
+    path('api/v1/auth/login', user_views.LoginView.as_view()),
+    path('api/v1/auth/logout', user_views.LogoutView.as_view()),
 ]
