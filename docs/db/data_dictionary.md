@@ -155,8 +155,8 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `backup_codes`: text, NULL
 - `updated_at`: timestamp, NOT NULL
 
-### `authtoken_token`
+## `authtoken_token`
 *(System table managed by Django REST Framework for token-based authentication)*
-- **key**: varchar(40), PK
-- **user_id**: bigint, FK -> `users.id`, NOT NULL, UNIQUE
-- **created**: timestamp, NOT NULL
+- `key`: varchar(40), PK
+- `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
+- `created`: timestamp, NOT NULL
