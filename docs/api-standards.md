@@ -50,12 +50,13 @@ Authentication failures return `401 Unauthorized`:
 - `500 Internal Server Error` - Unhandled failure
 
 ## Pagination
-- Query params: `?page=1&limit=20`
-- Response meta example:
+- Query params: `?page=1`
+- Page size is fixed at `PAGE_SIZE = 20`.
+- Response example:
 ```json
 {
   "count": 150,
-  "next": "/api/v1/resource?page=2&limit=20",
+  "next": "/api/v1/resource?page=2",
   "previous": null,
   "results": [ ... ]
 }

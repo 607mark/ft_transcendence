@@ -1,10 +1,13 @@
 from django.contrib.auth import authenticate
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
 from rest_framework import serializers, status
 from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import AuthenticationFailed
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
 
 from .models import Profile, User
@@ -16,15 +19,23 @@ class SignupSerializer(serializers.Serializer):
 	password = serializers.CharField(min_length=8, write_only=True)
 
 	def validate_username(self, value):
-		if User.objects.filter(username__iexact=value).exists():
+		username = value.strip()
+		if User.objects.filter(username__iexact=username).exists():
 			raise serializers.ValidationError("Username already in use")
-		return value
+		return username
 
 	def validate_email(self, value):
 		email = value.strip().lower()
 		if User.objects.filter(email__iexact=email).exists():
 			raise serializers.ValidationError("Email already in use")
 		return email
+
+	def validate_password(self, value):
+		try:
+			validate_password(value)
+		except DjangoValidationError as exc:
+			raise serializers.ValidationError(exc.messages)
+		return value
 
 
 class LoginSerializer(serializers.Serializer):
@@ -42,18 +53,18 @@ class SignupView(APIView):
 		serializer = SignupSerializer(data=request.data)
 		serializer.is_valid(raise_exception=True)
 
-		username = serializer.validated_data["username"].strip()
-		email = serializer.validated_data["email"].strip()
+		username = serializer.validated_data["username"]
+		email = serializer.validated_data["email"]
 		password = serializer.validated_data["password"]
 
 		try:
 			with transaction.atomic():
 				user = User.objects.create_user(username=username, email=email, password=password)
 				Profile.objects.create(user=user)
+				token, _ = Token.objects.get_or_create(user=user)
 		except IntegrityError:
 			raise serializers.ValidationError({"detail": "Username or email already exists"})
 
-		token, _ = Token.objects.get_or_create(user=user)
 		return Response(
 			{
 				"token": token.key,
@@ -65,12 +76,13 @@ class SignupView(APIView):
 
 class LoginView(APIView):
 	permission_classes = [AllowAny]
+	throttle_classes = [AnonRateThrottle]
 
 	def post(self, request):
 		serializer = LoginSerializer(data=request.data)
 		serializer.is_valid(raise_exception=True)
 
-		email = serializer.validated_data["email"].strip()
+		email = serializer.validated_data["email"]
 		password = serializer.validated_data["password"]
 
 		user = authenticate(request, email=email, password=password)
@@ -95,5 +107,3 @@ class LogoutView(APIView):
 		else:
 			Token.objects.filter(user=request.user).delete()
 		return Response(status=status.HTTP_204_NO_CONTENT)
-
-# Create your views here.
