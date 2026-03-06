@@ -21,14 +21,18 @@ class SignupSerializer(serializers.Serializer):
 		return value
 
 	def validate_email(self, value):
-		if User.objects.filter(email__iexact=value).exists():
+		email = value.strip().lower()
+		if User.objects.filter(email__iexact=email).exists():
 			raise serializers.ValidationError("Email already in use")
-		return value
+		return email
 
 
 class LoginSerializer(serializers.Serializer):
 	email = serializers.EmailField(max_length=254)
 	password = serializers.CharField()
+
+	def validate_email(self, value):
+		return value.strip().lower()
 
 
 class SignupView(APIView):
