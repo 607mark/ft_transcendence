@@ -1,6 +1,22 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
+const router = useRouter()
+
+const goToPage = () => {
+  router.push('/')
+}
+
+import { useUserStore } from '@/stores/user'
+
+// access the `store` variable anywhere in the component ✨
+const store = useUserStore();
+//const isLoggedIn = computed(() => store.isLoggedIn);
+
+
+
+
+
 
 definePageMeta({
   layout: 'auth'
@@ -52,7 +68,9 @@ const schema = z.object({
 type Schema = z.output<typeof schema>
 
 function onSubmit(payload: FormSubmitEvent<Schema>) {
-  console.log('Submitted', payload)
+  store.saveUser({token: "dasd asdsa", username: "wow", email: payload.data.email, avatar: "", avatarUrl: "", id: 431});
+  goToPage()
+  //console.log('Submitted', payload)
 }
 </script>
 

@@ -1,4 +1,17 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+import { useUserStore } from '@/stores/user';
+
+//mounted()
+//{
+  const store = useUserStore();
+  const { profile } = storeToRefs(store)
+  const isLoggedIn = computed(() => store.profile.id != -1);
+  /* const resolvedUsername computed(()=>{
+    return profile.value.username;
+  })*/
+
+//}
 const items = [{
   label: 'Home',
   to: '/'
@@ -44,7 +57,7 @@ const items = [{
         class="lg:hidden"
       />
 
-      <UButton
+      <UButton v-if="!isLoggedIn"
         label="Sign in"
         color="neutral"
         variant="outline"
@@ -52,7 +65,7 @@ const items = [{
         class="hidden lg:inline-flex"
       />
 
-      <UButton
+      <UButton v-if="!isLoggedIn"
         label="Sign up"
         color="neutral"
         trailing-icon="i-lucide-arrow-right"
@@ -70,7 +83,7 @@ const items = [{
 
       <USeparator class="my-6" />
 
-      <UButton
+      <UButton v-if="!isLoggedIn"
         label="Sign in"
         color="neutral"
         variant="subtle"
@@ -78,7 +91,7 @@ const items = [{
         block
         class="mb-3"
       />
-      <UButton
+      <UButton v-if="!isLoggedIn"
         label="Sign up"
         color="neutral"
         trailing-icon="i-lucide-arrow-right"
