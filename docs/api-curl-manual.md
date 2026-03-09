@@ -113,7 +113,7 @@ Expected success (200):
     "display_name": "Alice",
     "bio": "Hello",
     "avatar": null,
-    "avatar_url": "http://localhost:8000/media/avatars/alice.png",
+    "avatar_url": "https://<host>/media/avatars/alice.png",
     "last_seen_at": null
   }
 }

@@ -112,7 +112,7 @@ class LogoutView(APIView):
 
 
 class ProfileSerializer(serializers.ModelSerializer):
-	avatar = serializers.ImageField(source="avatar_url", required=False, allow_null=True)
+	avatar = serializers.ImageField(source="avatar_url", required=False, allow_null=True, write_only=True)
 	avatar_url = serializers.ImageField(read_only=True)
 
 	class Meta:
@@ -134,6 +134,8 @@ class ProfileSerializer(serializers.ModelSerializer):
 			image = Image.open(value)
 			width, height = image.size
 			image.verify()
+		except (OSError, ValueError) as exc:
+			raise serializers.ValidationError("Avatar file is not a valid image.") from exc
 		finally:
 			value.seek(0)
 
