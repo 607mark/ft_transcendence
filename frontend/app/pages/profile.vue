@@ -1,3 +1,11 @@
+<script setup lang="ts">
+import { useUserStore } from '@/stores/user';
+  const store = useUserStore();
+  const { profile } = storeToRefs(store)
+  const username = computed(() => store.getUsername);
+  const email = computed(() => store.getEmail);
+</script>
+
 <template>
   <UPageHero
     title="Profile"
@@ -14,8 +22,8 @@
         <UAvatar size="3xl" icon="i-lucide-user" />
 
         <div class="text-center">
-          <p class="text-lg font-semibold">Your Name</p>
-          <p class="text-sm text-muted">your@email.com</p>
+          <p class="text-lg font-semibold">{{username}}</p>
+          <p class="text-sm text-muted">{{email}}</p>
         </div>
 
         <div class="w-full flex flex-col gap-3">

@@ -9,7 +9,8 @@ export const useUserStore = defineStore('user', {
   state: () => ({token: "dsaadsasd", profile: { id: -1, username: "some name", email: "some email", avatar: {}, avatarUrl: ""  }}),
   getters: {
     isLoggedIn: (state) => state.profile.id != -1,
-    isUsername: (state) => state.username,
+    getUsername: (state) => state.profile.username,
+    getEmail: (state) => state.profile.email,
   },    
   actions: {
     saveUser({token, username, email, avatar, avatarUrl, id}) {
@@ -20,6 +21,10 @@ export const useUserStore = defineStore('user', {
       this.profile.avatarUrl = avatarUrl;
       this.profile.id = id;
     },
+    /*TODO
+        TODO: log out logic
+
+     */
   },
 })
 
