@@ -28,7 +28,7 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
 - `display_name`: varchar(64), NULL
 - `bio`: text, NULL
-- `avatar_url`: varchar(255), NULL
+- `avatar_url`: varchar(255), NULL (path to uploaded avatar file)
 - `last_seen_at`: timestamp, NULL
 - `created_at`: timestamp, NOT NULL
 - `updated_at`: timestamp, NOT NULL

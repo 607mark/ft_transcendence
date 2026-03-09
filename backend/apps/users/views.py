@@ -5,10 +5,12 @@ from django.db import IntegrityError, transaction
 from rest_framework import serializers, status
 from rest_framework.authtoken.models import Token
 from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
+from PIL import Image
 
 from .models import Profile, User
 
@@ -107,3 +109,86 @@ class LogoutView(APIView):
 		else:
 			Token.objects.filter(user=request.user).delete()
 		return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+	avatar = serializers.ImageField(source="avatar_url", required=False, allow_null=True)
+	avatar_url = serializers.ImageField(read_only=True)
+
+	class Meta:
+		model = Profile
+		fields = ("display_name", "bio", "avatar", "avatar_url", "last_seen_at")
+		read_only_fields = ("avatar_url", "last_seen_at")
+
+	def validate_avatar(self, value):
+		if value is None:
+			return value
+
+		if value.size > 2 * 1024 * 1024:
+			raise serializers.ValidationError("Avatar must be 2MB or smaller.")
+
+		if value.content_type not in {"image/png", "image/jpeg", "image/webp"}:
+			raise serializers.ValidationError("Avatar must be PNG, JPG, or WEBP.")
+
+		try:
+			image = Image.open(value)
+			width, height = image.size
+			image.verify()
+		finally:
+			value.seek(0)
+
+		if width > 1024 or height > 1024:
+			raise serializers.ValidationError("Avatar must be at most 1024x1024.")
+
+		return value
+
+	def update(self, instance, validated_data):
+		avatar_provided = "avatar_url" in validated_data
+		new_avatar = validated_data.pop("avatar_url", None)
+
+		for attr, value in validated_data.items():
+			setattr(instance, attr, value)
+
+		if avatar_provided:
+			if new_avatar is None:
+				if instance.avatar_url:
+					instance.avatar_url.delete(save=False)
+				instance.avatar_url = None
+			else:
+				if instance.avatar_url and instance.avatar_url.name != new_avatar.name:
+					instance.avatar_url.delete(save=False)
+				instance.avatar_url = new_avatar
+
+		instance.save()
+		return instance
+
+
+class ProfileView(APIView):
+	permission_classes = [IsAuthenticated]
+	parser_classes = [MultiPartParser, FormParser, JSONParser]
+
+	def get(self, request):
+		profile, _ = Profile.objects.get_or_create(user=request.user)
+		serializer = ProfileSerializer(profile, context={"request": request})
+		return Response(
+			{
+				"id": request.user.id,
+				"username": request.user.username,
+				"email": request.user.email,
+				"profile": serializer.data,
+			}
+		)
+
+	def patch(self, request):
+		profile, _ = Profile.objects.get_or_create(user=request.user)
+		serializer = ProfileSerializer(profile, data=request.data, partial=True, context={"request": request})
+		serializer.is_valid(raise_exception=True)
+		serializer.save()
+		return Response(
+			{
+				"id": request.user.id,
+				"username": request.user.username,
+				"email": request.user.email,
+				"profile": serializer.data,
+			}
+		)

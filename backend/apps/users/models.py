@@ -1,6 +1,16 @@
+import os
+import uuid
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
+
+
+def avatar_upload_path(instance, filename):
+	ext = os.path.splitext(filename)[1].lower()
+	if ext not in {".png", ".jpg", ".jpeg", ".webp"}:
+		ext = ".png"
+	return f"avatars/user_{instance.user_id}/{uuid.uuid4().hex}{ext}"
 
 
 class User(AbstractUser):
@@ -18,7 +28,12 @@ class Profile(models.Model):
 	)
 	display_name = models.CharField(max_length=64, blank=True, null=True)
 	bio = models.TextField(blank=True, null=True)
-	avatar_url = models.CharField(max_length=255, blank=True, null=True)
+	avatar_url = models.ImageField(
+		upload_to=avatar_upload_path,
+		max_length=255,
+		blank=True,
+		null=True,
+	)
 	last_seen_at = models.DateTimeField(null=True, blank=True)
 	created_at = models.DateTimeField(auto_now_add=True)
 	updated_at = models.DateTimeField(auto_now=True)
