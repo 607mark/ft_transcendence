@@ -7,6 +7,7 @@ Notes:
 - Endpoints **do not** use trailing slashes.
 - For local nginx with self-signed TLS, use `-k` with curl.
 - Token auth header: `Authorization: Token <token>`.
+- Media files (`/media/...`) are not served by nginx yet. Access avatar URLs via the Django dev server (`http://127.0.0.1:8000/media/...`) or add an nginx `/media/` location.
 
 ---
 
@@ -113,7 +114,7 @@ Expected success (200):
     "display_name": "Alice",
     "bio": "Hello",
     "avatar": null,
-    "avatar_url": "https://<host>/media/avatars/alice.png",
+    "avatar_url": "https://<host>/media/avatars/user_10/<uuid>.png",
     "last_seen_at": null
   }
 }
@@ -167,3 +168,26 @@ If missing/invalid token (401):
 ```json
 { "detail": "Authentication credentials were not provided." }
 ```
+
+---
+
+## Media checks (after upload)
+
+**Confirm nginx is routing `/media/`**
+```bash
+docker compose exec nginx nginx -T | rg "location /media/"
+```
+Expected: output includes `location /media/ { ... }`.
+
+**Confirm file exists in the Django container**
+```bash
+docker compose exec django-web ls -la /app/media/avatars/user_<user_id>
+```
+Expected: the uploaded file `<uuid>.<ext>` appears in that folder.
+
+**Fetch the file via nginx**
+```bash
+curl -k -I https://localhost/media/avatars/user_<user_id>/<uuid>.<ext>
+```
+Expected: `HTTP/1.1 200 OK` and `Content-Type: image/...`.
+If you get `404`, rebuild nginx and django-web (`docker compose up --build -d nginx django-web`) and re-upload.

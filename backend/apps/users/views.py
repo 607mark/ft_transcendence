@@ -10,6 +10,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
+from django.db import transaction
+from PIL import UnidentifiedImageError
 from PIL import Image
 
 from .models import Profile, User
@@ -127,17 +129,18 @@ class ProfileSerializer(serializers.ModelSerializer):
 		if value.size > 2 * 1024 * 1024:
 			raise serializers.ValidationError("Avatar must be 2MB or smaller.")
 
-		if value.content_type not in {"image/png", "image/jpeg", "image/webp"}:
-			raise serializers.ValidationError("Avatar must be PNG, JPG, or WEBP.")
-
 		try:
 			image = Image.open(value)
 			width, height = image.size
 			image.verify()
-		except (OSError, ValueError) as exc:
+			format_name = (image.format or "").upper()
+		except (UnidentifiedImageError, OSError, ValueError) as exc:
 			raise serializers.ValidationError("Avatar file is not a valid image.") from exc
 		finally:
 			value.seek(0)
+
+		if format_name not in {"PNG", "JPEG", "WEBP"}:
+			raise serializers.ValidationError("Avatar must be PNG, JPG, or WEBP.")
 
 		if width > 1024 or height > 1024:
 			raise serializers.ValidationError("Avatar must be at most 1024x1024.")
@@ -147,21 +150,22 @@ class ProfileSerializer(serializers.ModelSerializer):
 	def update(self, instance, validated_data):
 		avatar_provided = "avatar_url" in validated_data
 		new_avatar = validated_data.pop("avatar_url", None)
+		old_avatar = instance.avatar_url
 
 		for attr, value in validated_data.items():
 			setattr(instance, attr, value)
 
 		if avatar_provided:
 			if new_avatar is None:
-				if instance.avatar_url:
-					instance.avatar_url.delete(save=False)
 				instance.avatar_url = None
 			else:
-				if instance.avatar_url and instance.avatar_url.name != new_avatar.name:
-					instance.avatar_url.delete(save=False)
 				instance.avatar_url = new_avatar
 
 		instance.save()
+
+		if avatar_provided and old_avatar and old_avatar.name != instance.avatar_url.name:
+			transaction.on_commit(lambda: old_avatar.delete(save=False))
+
 		return instance
 
 
