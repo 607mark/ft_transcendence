@@ -7,7 +7,7 @@ Notes:
 - Endpoints **do not** use trailing slashes.
 - For local nginx with self-signed TLS, use `-k` with curl.
 - Token auth header: `Authorization: Token <token>`.
-- Media files (`/media/...`) are proxied by nginx to Django. If you change nginx config, rebuild/restart nginx.
+- Media files (`/media/...`) are served directly by nginx from `/app/media` (bind-mounted from `./backend/media`).
 
 ---
 
