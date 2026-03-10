@@ -31,5 +31,4 @@ urlpatterns = [
     path('api/v1/profile/me', user_views.ProfileView.as_view()),
 ]
 
-if settings.DEBUG:
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
