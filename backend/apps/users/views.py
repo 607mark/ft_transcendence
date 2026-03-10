@@ -131,6 +131,7 @@ class ProfileSerializer(serializers.ModelSerializer):
 			with Image.open(value) as image:
 				image.verify()
 				format_name = (image.format or "").upper()
+			value.seek(0)
 			with Image.open(value) as image:
 				width, height = image.size
 		except (UnidentifiedImageError, DecompressionBombError, OSError, ValueError) as exc:
