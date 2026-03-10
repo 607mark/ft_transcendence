@@ -10,7 +10,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
-from PIL import DecompressionBombError, Image, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
+from PIL.Image import DecompressionBombError
 
 from .models import Profile, User
 
