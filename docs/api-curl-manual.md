@@ -7,7 +7,7 @@ Notes:
 - Endpoints **do not** use trailing slashes.
 - For local nginx with self-signed TLS, use `-k` with curl.
 - Token auth header: `Authorization: Token <token>`.
-- Media files (`/media/...`) are not served by nginx yet. Access avatar URLs via the Django dev server (`http://127.0.0.1:8000/media/...`) or add an nginx `/media/` location.
+- Media files (`/media/...`) are proxied by nginx to Django. If you change nginx config, rebuild/restart nginx.
 
 ---
 
@@ -114,7 +114,7 @@ Expected success (200):
     "display_name": "Alice",
     "bio": "Hello",
     "avatar": null,
-    "avatar_url": "https://<host>/media/avatars/user_10/<uuid>.png",
+    "avatar_url": "https://<host>/media/avatars/user_<user_id>/<uuid>.<ext>",
     "last_seen_at": null
   }
 }
