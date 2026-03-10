@@ -10,9 +10,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.throttling import AnonRateThrottle
 from rest_framework.views import APIView
-from django.db import transaction
-from PIL import UnidentifiedImageError
-from PIL import Image
+from PIL import DecompressionBombError, Image, UnidentifiedImageError
 
 from .models import Profile, User
 
@@ -130,21 +128,25 @@ class ProfileSerializer(serializers.ModelSerializer):
 			raise serializers.ValidationError("Avatar must be 2MB or smaller.")
 
 		try:
-			image = Image.open(value)
-			width, height = image.size
-			image.verify()
-			format_name = (image.format or "").upper()
-		except (UnidentifiedImageError, OSError, ValueError) as exc:
+			with Image.open(value) as image:
+				image.verify()
+				format_name = (image.format or "").upper()
+			with Image.open(value) as image:
+				width, height = image.size
+		except (UnidentifiedImageError, DecompressionBombError, OSError, ValueError) as exc:
 			raise serializers.ValidationError("Avatar file is not a valid image.") from exc
 		finally:
 			value.seek(0)
 
-		if format_name not in {"PNG", "JPEG", "WEBP"}:
+		allowed_formats = {"PNG": ".png", "JPEG": ".jpg", "WEBP": ".webp"}
+		ext = allowed_formats.get(format_name)
+		if not ext:
 			raise serializers.ValidationError("Avatar must be PNG, JPG, or WEBP.")
 
 		if width > 1024 or height > 1024:
 			raise serializers.ValidationError("Avatar must be at most 1024x1024.")
 
+		value.name = f"avatar{ext}"
 		return value
 
 	def update(self, instance, validated_data):
@@ -163,8 +165,10 @@ class ProfileSerializer(serializers.ModelSerializer):
 
 		instance.save()
 
-		if avatar_provided and old_avatar and old_avatar.name != instance.avatar_url.name:
-			transaction.on_commit(lambda: old_avatar.delete(save=False))
+		if avatar_provided and old_avatar:
+			new_name = instance.avatar_url.name if instance.avatar_url else None
+			if new_name is None or old_avatar.name != new_name:
+				transaction.on_commit(lambda: old_avatar.delete(save=False))
 
 		return instance
 
