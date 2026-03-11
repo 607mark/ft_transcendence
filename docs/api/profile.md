@@ -1,0 +1,81 @@
+# Profile API
+
+## Endpoint
+
+- `GET /api/v1/profile/me`
+- `PATCH /api/v1/profile/me`
+- Token required for both
+- Header: `Authorization: Token <token>`
+- No trailing slash
+
+## GET /api/v1/profile/me
+
+Returns current user and profile data.
+If profile does not exist, backend creates it.
+
+### Success
+
+- `200 OK`
+
+```json
+{
+  "id": 1,
+  "username": "alice",
+  "email": "alice@example.com",
+  "profile": {
+    "display_name": "Alice",
+    "bio": "Hello",
+    "avatar_url": "https://localhost/media/avatars/user_1/abc123.png",
+    "last_seen_at": "2026-03-10T17:00:00Z"
+  }
+}
+```
+
+## PATCH /api/v1/profile/me
+
+Partial update.
+Accepted body types:
+
+- `application/json`
+- `multipart/form-data`
+- `application/x-www-form-urlencoded`
+
+### JSON example
+
+```json
+{
+  "display_name": "Alice",
+  "bio": "Hello"
+}
+```
+
+### Avatar upload example (multipart)
+
+Use field name `avatar`.
+
+### Delete avatar
+
+Set avatar to null:
+
+```json
+{
+  "avatar": null
+}
+```
+
+### Success
+
+- `200 OK`
+- Response shape is same as `GET /api/v1/profile/me`
+
+## Avatar Rules
+
+- Max size: 2 MB
+- Allowed formats: PNG, JPG/JPEG, WEBP
+- Max dimensions: 1024 x 1024
+
+## Common Errors
+
+- `400 Bad Request` for invalid field values or invalid avatar file
+- `401 Unauthorized` when token is missing or invalid
+

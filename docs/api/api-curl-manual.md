@@ -137,7 +137,7 @@ curl -k -i -X PATCH https://localhost/api/v1/profile/me \
 ```
 
 Notes:
-- Uploaded files are stored **inside the Docker container** at `/app/media/` because there is no bind-mount.
+- Uploaded files are written to `/app/media/` in the container and persisted via bind-mount at `./backend/media`.
 - To see the file in the container:
   ```bash
   docker compose exec django-web ls -la /app/media/avatars/user_<id>
@@ -165,6 +165,143 @@ curl -k -i -X PATCH https://localhost/api/v1/profile/me \
 ```
 
 If missing/invalid token (401):
+```json
+{ "detail": "Authentication credentials were not provided." }
+```
+
+---
+
+## Friends
+
+Notes:
+- Endpoint: `GET /api/v1/friends` and `POST /api/v1/friends`
+- One action endpoint for state changes: `request`, `accept`, `reject`, `cancel`, `remove`
+- Provide exactly one target: `user_id` or `username`
+- Online rule: `is_online=true` when `last_seen_at` is within last 5 minutes
+
+**Get friends/incoming/outgoing (token required)**
+```bash
+curl -k -i https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Expected success (200):
+```json
+{
+  "friends": [
+    {
+      "id": 2,
+      "username": "bob",
+      "display_name": "Bob",
+      "avatar_url": "https://localhost/media/avatars/user_2/abc123.png",
+      "last_seen_at": "2026-03-11T10:25:30Z",
+      "is_online": true
+    }
+  ],
+  "incoming": [],
+  "outgoing": []
+}
+```
+
+**Send friend request by username**
+```bash
+curl -k -i -X POST https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"request","username":"bob"}'
+```
+
+Valid success responses:
+- `201 {"status":"pending"}`
+- `200 {"status":"accepted"}` (when Bob already sent pending request to you)
+- `200 {"status":"pending"}` (when reopening a previous relation row)
+
+**Send friend request by user_id**
+```bash
+curl -k -i -X POST https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"request","user_id":2}'
+```
+
+**Accept incoming request**
+```bash
+curl -k -i -X POST https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"accept","user_id":2}'
+```
+Expected success: `200 {"status":"accepted"}`
+
+**Reject incoming request**
+```bash
+curl -k -i -X POST https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"reject","user_id":2}'
+```
+Expected success: `200 {"status":"rejected"}`
+
+**Cancel outgoing request**
+```bash
+curl -k -i -X POST https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"cancel","user_id":2}'
+```
+Expected success: `204 No Content`
+
+**Remove friend (unfriend)**
+```bash
+curl -k -i -X POST https://localhost/api/v1/friends \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"action":"remove","user_id":2}'
+```
+Expected success: `204 No Content`
+
+Common errors:
+- Already friends:
+```json
+{ "detail": "Already friends." }
+```
+- Request already sent:
+```json
+{ "detail": "Request already sent." }
+```
+- No incoming request to accept:
+```json
+{ "detail": "No pending request to accept." }
+```
+- No incoming request to reject:
+```json
+{ "detail": "No pending request to reject." }
+```
+- No outgoing request to cancel:
+```json
+{ "detail": "No outgoing request to cancel." }
+```
+- Not friends on remove:
+```json
+{ "detail": "Not friends." }
+```
+- Target user not found:
+```json
+{ "detail": "User not found." }
+```
+- Cannot target self:
+```json
+{ "detail": "Cannot target yourself." }
+```
+- Invalid target payload:
+```json
+{ "non_field_errors": ["Provide exactly one of user_id or username."] }
+```
+- Blank username:
+```json
+{ "username": ["Username cannot be empty."] }
+```
+- Missing token:
 ```json
 { "detail": "Authentication credentials were not provided." }
 ```
