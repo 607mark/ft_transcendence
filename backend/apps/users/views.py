@@ -291,14 +291,18 @@ def _pair_has_status(outgoing, incoming, status):
 	)
 
 
-def _user_payload(user, profile, now):
+def _user_payload(user, profile, now, request=None):
 	last_seen_at = profile.last_seen_at if profile else None
 	is_online = bool(last_seen_at and last_seen_at >= now - ONLINE_WINDOW)
+	avatar_url = None
+	if profile and profile.avatar_url:
+		raw_url = profile.avatar_url.url
+		avatar_url = request.build_absolute_uri(raw_url) if request is not None else raw_url
 	return {
 		"id": user.id,
 		"username": user.username,
 		"display_name": profile.display_name if profile else None,
-		"avatar_url": profile.avatar_url.url if profile and profile.avatar_url else None,
+		"avatar_url": avatar_url,
 		"last_seen_at": last_seen_at,
 		"is_online": is_online,
 	}
@@ -412,16 +416,16 @@ class FriendsView(APIView):
 				other_user = friendship.receiver
 				other_profile = _get_profile_or_none(friendship.receiver)
 				if friendship.status == Friendship.STATUS_PENDING:
-					outgoing.setdefault(other_user.id, _user_payload(other_user, other_profile, now))
+					outgoing.setdefault(other_user.id, _user_payload(other_user, other_profile, now, request))
 				elif friendship.status == Friendship.STATUS_ACCEPTED:
-					friends.setdefault(other_user.id, _user_payload(other_user, other_profile, now))
+					friends.setdefault(other_user.id, _user_payload(other_user, other_profile, now, request))
 			else:
 				other_user = friendship.sender
 				other_profile = _get_profile_or_none(friendship.sender)
 				if friendship.status == Friendship.STATUS_PENDING:
-					incoming.setdefault(other_user.id, _user_payload(other_user, other_profile, now))
+					incoming.setdefault(other_user.id, _user_payload(other_user, other_profile, now, request))
 				elif friendship.status == Friendship.STATUS_ACCEPTED:
-					friends.setdefault(other_user.id, _user_payload(other_user, other_profile, now))
+					friends.setdefault(other_user.id, _user_payload(other_user, other_profile, now, request))
 
 		return Response(
 			{
