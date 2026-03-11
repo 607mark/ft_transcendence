@@ -226,7 +226,7 @@ class FriendActionSerializer(serializers.Serializer):
 
 	action = serializers.ChoiceField(choices=ACTION_CHOICES)
 	user_id = serializers.IntegerField(required=False, min_value=1)
-	username = serializers.CharField(required=False, allow_blank=False)
+	username = serializers.CharField(required=False, allow_blank=False, max_length=150)
 
 	def validate_username(self, value):
 		username = value.strip()
