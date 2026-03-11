@@ -29,6 +29,7 @@ urlpatterns = [
     path('api/v1/auth/login', user_views.LoginView.as_view()),
     path('api/v1/auth/logout', user_views.LogoutView.as_view()),
     path('api/v1/profile/me', user_views.ProfileView.as_view()),
+    path('api/v1/friends', user_views.FriendsView.as_view()),
 ]
 
 if settings.DEBUG:
