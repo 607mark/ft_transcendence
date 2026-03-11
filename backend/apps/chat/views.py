@@ -136,5 +136,4 @@ class MessagesView(APIView):
 			sender=request.user,
 			content=content,
 		)
-		message = ChatMessage.objects.select_related("sender", "thread").get(id=message.id)
 		return Response(ChatMessageSerializer(message).data, status=status.HTTP_201_CREATED)
