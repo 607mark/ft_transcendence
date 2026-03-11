@@ -19,6 +19,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path
 
+from apps.chat import views as chat_views
 from apps.users import views as user_views
 from core.views import health
 
@@ -30,6 +31,7 @@ urlpatterns = [
     path('api/v1/auth/logout', user_views.LogoutView.as_view()),
     path('api/v1/profile/me', user_views.ProfileView.as_view()),
     path('api/v1/friends', user_views.FriendsView.as_view()),
+    path('api/v1/messages', chat_views.MessagesView.as_view()),
 ]
 
 if settings.DEBUG:
