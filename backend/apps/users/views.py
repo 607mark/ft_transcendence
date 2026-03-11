@@ -243,13 +243,21 @@ class FriendActionSerializer(serializers.Serializer):
 
 
 ONLINE_WINDOW = timedelta(minutes=5)
+LAST_SEEN_UPDATE_INTERVAL = timedelta(seconds=60)
 
 
 def _touch_last_seen(user, now):
-	Profile.objects.update_or_create(
+	profile, created = Profile.objects.get_or_create(
 		user=user,
 		defaults={"last_seen_at": now},
 	)
+	if created:
+		return
+
+	last_seen_at = profile.last_seen_at
+	if last_seen_at is None or last_seen_at <= now - LAST_SEEN_UPDATE_INTERVAL:
+		profile.last_seen_at = now
+		profile.save(update_fields=["last_seen_at"])
 
 
 def _resolve_target_user(validated_data):
