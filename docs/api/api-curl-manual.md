@@ -308,6 +308,117 @@ Common errors:
 
 ---
 
+## Chat
+
+Notes:
+- Endpoint: `GET /api/v1/messages` and `POST /api/v1/messages`
+- Direct (1:1) chat only
+- `GET` requires query param `user_id`
+- `POST` body requires `user_id` and `content`
+- `content` max length: 280 chars
+- If no direct thread exists, first successful `POST` creates it automatically
+
+**Get messages with a user (token required)**
+```bash
+curl -k -i "https://localhost/api/v1/messages?user_id=2" \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Valid success responses:
+- No thread yet:
+```json
+{
+  "thread_id": null,
+  "messages": []
+}
+```
+- Existing thread:
+```json
+{
+  "thread_id": 8,
+  "messages": [
+    {
+      "id": 8,
+      "thread_id": 8,
+      "sender": { "id": 33, "username": "alice" },
+      "content": "hello",
+      "created_at": "2026-03-11T16:39:40.622236Z"
+    }
+  ]
+}
+```
+
+**Send message**
+```bash
+curl -k -i -X POST https://localhost/api/v1/messages \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"user_id":2,"content":"hey there"}'
+```
+
+Expected success:
+- `201 Created`
+```json
+{
+  "id": 18,
+  "thread_id": 8,
+  "sender": { "id": 33, "username": "alice" },
+  "content": "hey there",
+  "created_at": "2026-03-11T16:40:12.000000Z"
+}
+```
+
+**Conversation history check (10 messages alternating users)**
+```bash
+# assumes A_TOKEN/A_ID and B_TOKEN/B_ID already exist
+for i in $(seq 1 10); do
+  if (( i % 2 == 1 )); then
+    TOKEN="$A_TOKEN"; TARGET="$B_ID"; SENDER="A"
+  else
+    TOKEN="$B_TOKEN"; TARGET="$A_ID"; SENDER="B"
+  fi
+  curl -k -sS -X POST https://localhost/api/v1/messages \
+    -H "Authorization: Token $TOKEN" \
+    -H "Content-Type: application/json" \
+    -d "{\"user_id\":$TARGET,\"content\":\"msg_${i}_from_${SENDER}\"}" >/dev/null
+done
+
+curl -k -sS "https://localhost/api/v1/messages?user_id=$B_ID" \
+  -H "Authorization: Token $A_TOKEN" | jq '.thread_id, (.messages | length)'
+```
+
+Common errors:
+- Missing token:
+```json
+{ "detail": "Authentication credentials were not provided." }
+```
+- Missing `user_id` on GET:
+```json
+{ "user_id": ["This field is required."] }
+```
+- Target not found:
+```json
+{ "detail": "User not found." }
+```
+- Self target:
+```json
+{ "detail": "Cannot message yourself." }
+```
+- Empty content:
+```json
+{ "content": ["Message cannot be empty."] }
+```
+- Content too long (>280):
+```json
+{ "content": ["Ensure this field has no more than 280 characters."] }
+```
+- Missing content:
+```json
+{ "content": ["This field is required."] }
+```
+
+---
+
 ## Media checks (after upload)
 
 **Confirm nginx is routing `/media/`**

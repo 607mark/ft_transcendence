@@ -95,11 +95,12 @@ Auth error example:
 | Profile | `PATCH` | `/api/v1/profile/me` | `docs/api/profile.md` |
 | Friends | `GET` | `/api/v1/friends` | `docs/api/friends.md` |
 | Friends | `POST` | `/api/v1/friends` | `docs/api/friends.md` |
+| Chat | `GET` | `/api/v1/messages` | `docs/api/chat.md` |
+| Chat | `POST` | `/api/v1/messages` | `docs/api/chat.md` |
 
 ## 3) Not Implemented Yet
 
 No API route is registered yet for:
 
-- Chat (`apps/chat/views.py` is still placeholder)
 - Game (`apps/game/views.py` is still placeholder)
 - Other future tickets in `docs/latest_plan.md` not yet wired in `backend/core/urls.py`
