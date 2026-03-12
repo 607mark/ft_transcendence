@@ -5,8 +5,8 @@ import { useUserStore } from '@/stores/user';
 //mounted()
 //{
   const store = useUserStore();
-  const { profile } = storeToRefs(store)
-  const isLoggedIn = computed(() => store.profile.id != -1);
+  const { user } = storeToRefs(store)
+  const isLoggedIn = computed(() => store.user.id != -1);
   /* const resolvedUsername computed(()=>{
     return profile.value.username;
   })*/

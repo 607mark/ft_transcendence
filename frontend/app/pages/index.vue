@@ -31,7 +31,7 @@ useSeoMeta({
           unwrap="p"
         />
       </template>
-      <BackendHealth style="justify-self: center; max-width: 300px;"/>
+      <!--<BackendHealth style="justify-self: center; max-width: 300px;"/>-->
       <!-- <PromotionalVideo /> -->
     </UPageHero>
     <!-- <UPageSection
