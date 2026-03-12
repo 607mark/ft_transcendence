@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackendHealth from '~/components/BackendHealth.vue'
 const { data: page } = await useAsyncData('index', () => queryCollection('index').first())
 
 const title = page.value?.seo?.title || page.value?.title
@@ -30,10 +31,9 @@ useSeoMeta({
           unwrap="p"
         />
       </template>
-
+      <BackendHealth style="justify-self: center; max-width: 300px;"/>
       <!-- <PromotionalVideo /> -->
     </UPageHero>
-
     <!-- <UPageSection
       v-for="(section, index) in page.sections"
       :key="index"
