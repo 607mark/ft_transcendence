@@ -3,10 +3,6 @@ import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 const router = useRouter()
 
-const goToPage = () => {
-  router.push('/')
-}
-
 import { useUserStore } from '@/stores/user'
 
 // access the `store` variable anywhere in the component ✨
@@ -67,8 +63,45 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
-function onSubmit(payload: FormSubmitEvent<Schema>) {
-  store.saveUser({token: "dasd asdsa", username: "wow", email: payload.data.email, id: 431});
+async function onSubmit(payload: FormSubmitEvent<Schema>) {
+  try {
+    const formData = payload.data;
+    const response = await fetch("/api/v1/auth/signin", {
+      headers: {
+        "Content-Type": "application/json",
+      },
+      method: "post",
+      body: JSON.stringify(formData)
+    });
+    //console.log("response.status", response.status)
+    const status = response.status;
+    if (status === 200)
+    {
+      const responseData = await response.json();
+      const store = useUserStore();
+      store.signIn(responseData);
+      router.push('/');
+    }
+    else if (status === 400)
+    {
+      const responseData = await response.json();
+      const keys = Object.keys(responseData);
+      if (keys.length)
+      {
+        const theKey = keys[0] ?? "";
+        toast.add({
+          title: "Couldn't singup",
+          description: responseData[theKey][0],
+          //icon: 'i-lucide-calendar-days'
+        })
+      }
+    }
+  }
+  catch (err)
+  {
+    // TODO: suppress
+    console.error("Signup fetch error", err)
+  }
   goToPage()
   //console.log('Submitted', payload)
 }

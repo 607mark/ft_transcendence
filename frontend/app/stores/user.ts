@@ -27,6 +27,12 @@ export const useUserStore = defineStore('user', {
     getEmail: (state) => state.user.email,
   },    
   actions: {
+    signIn({token, user: {username, email, id}} : {token: string, user: {username: string, email: string, id: number}}) {
+      this.token = token;
+      this.user.username = username;
+      this.user.email = email;
+      this.user.id = id;
+    },
     saveUser({token, username, email, id} : {token: string, username: string, email: string, id: number}) {
       this.token = token;
       this.user.username = username;
