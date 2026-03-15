@@ -22,7 +22,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
-import { LocalGame } from '~/game/LocalGame'
+import { LocalGame } from '../../game/LocalGame'
 
 definePageMeta({ layout: false })
 
