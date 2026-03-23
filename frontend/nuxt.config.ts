@@ -9,7 +9,12 @@ export default defineNuxtConfig({
     '@vueuse/nuxt',
     'nuxt-og-image'
   ],
-
+  ssr: false,
+  vite: {
+    server: {
+      allowedHosts: ["frontend"]
+    }
+  },
   pinia: {
       /**
        * Automatically add stores dirs to the auto imports. This is the same as
