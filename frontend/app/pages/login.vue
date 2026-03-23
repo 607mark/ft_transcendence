@@ -6,13 +6,8 @@ const router = useRouter()
 import { useUserStore } from '@/stores/user'
 
 // access the `store` variable anywhere in the component ✨
-const store = useUserStore();
-//const isLoggedIn = computed(() => store.isLoggedIn);
-
-
-
-
-
+// const store = useUserStore();
+// const isLoggedIn = computed(() => store.isLoggedIn);
 
 definePageMeta({
   layout: 'auth'
@@ -66,7 +61,7 @@ type Schema = z.output<typeof schema>
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   try {
     const formData = payload.data;
-    const response = await fetch("/api/v1/auth/signin", {
+    const response = await fetch("/api/v1/auth/login", {
       headers: {
         "Content-Type": "application/json",
       },
@@ -82,6 +77,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       store.signIn(responseData);
       router.push('/');
     }
+    // todo: consider other status codes
     else if (status === 400)
     {
       const responseData = await response.json();
@@ -90,7 +86,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       {
         const theKey = keys[0] ?? "";
         toast.add({
-          title: "Couldn't singup",
+          title: "Couldn't login",
           description: responseData[theKey][0],
           //icon: 'i-lucide-calendar-days'
         })
@@ -102,7 +98,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     // TODO: suppress
     console.error("Signup fetch error", err)
   }
-  goToPage()
+  //goToPage()
   //console.log('Submitted', payload)
 }
 </script>

@@ -6,10 +6,14 @@ import { useUserStore } from '@/stores/user';
 //{
   const store = useUserStore();
   const { user } = storeToRefs(store)
-  const isLoggedIn = computed(() => store.user.id != -1);
+  const isLoggedIn = computed(() => store.user.id != -1); 
   /* const resolvedUsername computed(()=>{
     return profile.value.username;
   })*/
+  const router = useRouter();
+  const onSignOut = ()=>{
+    store.signOut(router.push)
+  }
 
 //}
 const items = [{
@@ -72,6 +76,12 @@ const items = [{
         class="hidden lg:inline-flex"
         to="/signup"
       />
+      <UButton v-if="isLoggedIn"
+        label="Log out"
+        color="neutral"
+        class="hidden lg:inline-flex"
+        @click="onSignOut">     
+      </UButton>
     </template>
 
     <template #body>
@@ -96,6 +106,12 @@ const items = [{
         color="neutral"
         trailing-icon="i-lucide-arrow-right"
         to="/signup"
+        block
+      />
+      <UButton v-if="isLoggedIn"
+        label="Log out"
+        color="neutral"
+        @click="onSignOut"
         block
       />
     </template>

@@ -1,5 +1,6 @@
 //import { avatar } from '#build/ui'
-import { defineStore } from 'pinia'
+import { defineStore } from 'pinia';
+
 
 // You can name the return value of `defineStore()` anything you want,
 // but it's best to use the name of the store and surround it with `use`
@@ -17,7 +18,7 @@ export const useUserStore = defineStore('user', {
         bio: "",
         //avatar: {},
         avatarUrl: "",
-        last_seen_at: ""
+        //last_seen_at: ""
       }
     }
   }),
@@ -25,14 +26,128 @@ export const useUserStore = defineStore('user', {
     isLoggedIn: (state) => state.user.id != -1,
     getUsername: (state) => state.user.username,
     getEmail: (state) => state.user.email,
+    getUser: (state) => state.user,
+    getToken: (state) => state.token
   },    
   actions: {
-    signIn({token, user: {username, email, id}} : {token: string, user: {username: string, email: string, id: number}}) {
+    async retrievePersistedData()
+    {
+      this.token = localStorage.getItem("user_token") ?? ""
+      this.user.username = localStorage.getItem("user_username") ?? ""
+      this.user.email = localStorage.getItem("user_email") ?? ""
+      this.user.id = Number(localStorage.getItem("user_id")) ?? -1
+      this.user.profile.display_name = localStorage.getItem("user_profile_display_name") ?? ""
+      this.user.profile.bio = localStorage.getItem("user_profile_bio") ?? ""
+      this.user.profile.avatarUrl = localStorage.getItem("user_profile_avatarUrl") ?? ""
+
+    },
+    setAvatarUrl(url : string) {
+      this.user.profile.avatarUrl = url;
+      localStorage.setItem("user_profile_avatarUrl", this.user.profile.avatarUrl ?? "")
+    },
+    persistData()
+    {
+      localStorage.setItem("user_token", this.token ?? "");
+      localStorage.setItem("user_username", this.user.username ?? "")
+      localStorage.setItem("user_email", this.user.email ?? "")
+      localStorage.setItem("user_id", (this.user.id ?? -1 ) + "")
+      localStorage.setItem("user_profile_display_name", this.user.profile.display_name ?? "")
+      localStorage.setItem("user_profile_bio", this.user.profile.bio ?? "")
+      localStorage.setItem("user_profile_avatarUrl", this.user.profile.avatarUrl ?? "")
+    },
+    clearPersistedData()
+    {
+      localStorage.removeItem("user_token");
+      localStorage.removeItem("user_username")
+      localStorage.removeItem("user_email")
+      localStorage.removeItem("user_id")
+      localStorage.removeItem("user_profile_display_name")
+      localStorage.removeItem("user_profile_bio")
+      localStorage.removeItem("user_profile_avatarUrl")
+    },
+    async setTokenRetrieveProfile()
+    {
+      const token = localStorage.getItem("user_token")
+      if (token && token.length !== 0) 
+      {
+        this.token = token;
+        await this.fetchProfile();
+      }
+    },
+    async signIn({token, user: {username, email, id}} : {token: string, user: {username: string, email: string, id: number}}) {
       this.token = token;
+      localStorage.setItem("user_token", token);
       this.user.username = username;
       this.user.email = email;
       this.user.id = id;
+      this.fetchProfile();
     },
+    async signOut(redirectFn: Function)
+    {
+      try {
+        localStorage.removeItem("user_token");
+        const data = await fetch("/api/v1/profile/me", {
+          headers: {
+            "Authorization": `TOKEN ${this.token}`,
+            "Content-Type": "application/json"
+          },
+        });
+        const status = data.status;
+        alert(`status ${status}`)
+        //const dataJson = await data.json();
+        if (status === 200)
+        {
+          
+          
+          
+          // redirect to index page
+        }
+        this.$reset();
+        this.token = "";
+        this.user.id = -1;
+        this.clearPersistedData()
+        redirectFn('/');
+      }
+      catch (err)
+      {
+        console.log("error", err);
+      }
+    },
+    async fetchProfile()
+    {
+/*      if (!this.isLoggedIn)
+        return ;
+*/
+      try {
+        const data = await fetch("/api/v1/profile/me", {
+          headers: {
+            "Authorization": `TOKEN ${this.token}`,
+            "Content-Type": "application/json"
+          },
+        });
+        const status = data.status;
+        const dataJson = await data.json();
+        if (status == 200)
+        {
+          console.log("data on fetch profile", dataJson);
+          this.user.profile.display_name = dataJson.profile.display_name ?? "";
+          this.user.profile.bio = dataJson.profile.bio ?? "";
+          this.user.profile.avatarUrl = dataJson.profile.avatar_url ?? "";
+          this.user.username = dataJson.username ?? "";
+          this.user.email = dataJson.email ?? "";
+          this.user.id = dataJson.id ?? -1;
+          this.persistData();
+        }
+        //add case for when the token is expired
+        //alert(status);
+        //alert(JSON.stringify(dataJson))
+      }
+      catch (err)
+      {
+        console.log("error", err);
+      }
+    }
+    /*
     saveUser({token, username, email, id} : {token: string, username: string, email: string, id: number}) {
       this.token = token;
       this.user.username = username;
@@ -41,6 +156,7 @@ export const useUserStore = defineStore('user', {
       //this.user.profile.avatarUrl = avatarUrl;
       this.user.id = id;
     },
+    */
   },
 })
 

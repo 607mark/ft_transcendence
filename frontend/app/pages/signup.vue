@@ -30,6 +30,11 @@ const fields = [{
   label: 'Password',
   type: 'password' as const,
   placeholder: 'Enter your password'
+}, {
+  name: "passwordRepeat",
+  type: "password" as const,
+  label: "Repeat password",
+  placeholder: "Confirm your password"
 }]
 
 const providers = [{
@@ -47,9 +52,13 @@ const providers = [{
 }]
 
 const schema = z.object({
-  username: z.string().min(1, 'Username is required'),
+  username: z.string().min(1, 'Username is required').max(150, "Username is too long"),
   email: z.email('Invalid email'),
-  password: z.string().min(8, 'Must be at least 8 characters')
+  password: z.string().min(8, 'Must be at least 8 characters').max(128, "Password is too long"),
+  passwordRepeat: z.string()
+}).refine((data) => data.password === data.passwordRepeat, {
+  message: "Passwords do not match",
+  path: ["passwordRepeat"]
 })
 
 type Schema = z.output<typeof schema>
@@ -97,34 +106,6 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     console.error("Signup fetch error", err)
   }
 }
-
-/*
-function onSubmit(payload: FormSubmitEvent<Schema>) {
-
-  //alert("meow")
-  try {
-    const formData = payload.data;
-    console.log(1);
-    fetch("/api/v1/auth/signup", {
-      method: "post",
-      body: JSON.stringify(formData)
-    }).then((response)=>{
-      return response.json();
-    }).then((responseData)=>{
-          console.log("response data", responseData);
-    }).catch((err)=>{console.log(err)});
-    console.log(2);
-
-  }
-  catch (err)
-  {
-    // TODO: suppress
-    console.error("Signup fetch error", err)
-  }
-  console.log(3);
-}
-  */
-
 </script>
 
 <template>
