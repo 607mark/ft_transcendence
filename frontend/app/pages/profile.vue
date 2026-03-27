@@ -120,7 +120,7 @@ async function onSubmit(payload : MouseEvent) {
 
 <template>
   <UPageHero
-    :ui="{ container: 'flex flex-col lg:grid py-10 sm:py-12 lg:py-16 gap-8 sm:gap-y-10' }"
+    :ui="{ container: 'flex flex-col lg:grid py-6 sm:py-10 lg:py-14 gap-6 sm:gap-y-8' }"
 
     title="Profile"
     description="View and edit your profile, upload an avatar, and manage your account settings."
