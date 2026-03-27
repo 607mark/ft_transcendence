@@ -17,7 +17,8 @@ function send() {
 </script>
 
 <template>
-  <UPageHero
+    <UPageHero
+    :ui="{ container: 'flex flex-col lg:grid py-10 sm:py-12 lg:py-16 gap-8 sm:gap-y-10' }"
     title="Chat"
     description="Send messages to your friends directly."
   >
