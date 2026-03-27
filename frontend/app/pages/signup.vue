@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
+//import { useUserStore } from '@/stores/user';
+import { apiSignUp } from '@/services/user'
+const router = useRouter();
 
 definePageMeta({
   layout: 'auth'
@@ -14,10 +17,10 @@ useSeoMeta({
 const toast = useToast()
 
 const fields = [{
-  name: 'name',
+  name: 'username',
   type: 'text' as const,
-  label: 'Name',
-  placeholder: 'Enter your name'
+  label: 'Username',
+  placeholder: 'Enter your username'
 }, {
   name: 'email',
   type: 'text' as const,
@@ -28,6 +31,11 @@ const fields = [{
   label: 'Password',
   type: 'password' as const,
   placeholder: 'Enter your password'
+}, {
+  name: "passwordRepeat",
+  type: "password" as const,
+  label: "Repeat password",
+  placeholder: "Confirm your password"
 }]
 
 const providers = [{
@@ -45,15 +53,29 @@ const providers = [{
 }]
 
 const schema = z.object({
-  name: z.string().min(1, 'Name is required'),
+  username: z.string().min(1, 'Username is required').max(150, "Username is too long"),
   email: z.email('Invalid email'),
-  password: z.string().min(8, 'Must be at least 8 characters')
+  password: z.string().min(8, 'Must be at least 8 characters').max(128, "Password is too long"),
+  passwordRepeat: z.string()
+}).refine((data) => data.password === data.passwordRepeat, {
+  message: "Passwords do not match",
+  path: ["passwordRepeat"]
 })
 
 type Schema = z.output<typeof schema>
 
-function onSubmit(payload: FormSubmitEvent<Schema>) {
-  console.log('Submitted', payload)
+async function onSubmit(payload: FormSubmitEvent<Schema>) {
+  console.log('Submitted', payload.data)
+  
+  try {
+    const formData = payload.data;
+    await apiSignUp(formData)
+  }
+  catch (err)
+  {
+    // TODO: suppress
+    console.error("Signup fetch error", err)
+  }
 }
 </script>
 
