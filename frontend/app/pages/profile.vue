@@ -43,6 +43,7 @@ const avatarSrc = computed(() => {
 const avatarInputKey = ref(0)
 const isUploadingAvatar = ref(false)
 const selectedAvatarName = computed(() => file.value?.name || '')
+const profileUsername = computed(() => store.getUser.username || '')
 //new For
 async function handleFileSubmit() {
   if (!file.value) {
@@ -202,6 +203,10 @@ async function onSubmit() {
     <UCard class="max-w-lg mx-auto">
       <div class="flex flex-col items-stretch gap-4 py-3">
         <UAvatar :src="avatarSrc" size="3xl" icon="i-lucide-user" class="self-center" />
+
+        <p class="text-center text-2xl sm:text-3xl font-bold text-highlighted">
+          {{ profileUsername ? `@${profileUsername}` : 'Profile' }}
+        </p>
 
         <UFormField label="Avatar" class="w-full">
           <UInput :key="avatarInputKey" @change="handleFileChange" type="file" class="w-full" />

@@ -1,12 +1,15 @@
 <script setup lang="ts">
-import { computed } from 'vue';
 import { useUserStore } from '@/stores/user';
 
 //mounted()
 //{
   const store = useUserStore();
-  const { user } = storeToRefs(store)
   const isLoggedIn = computed(() => store.user.id != -1); 
+  const headerUsername = computed(() => {
+    const displayName = store.user.profile.display_name?.trim()
+    return displayName || store.user.username || 'Profile'
+  })
+  const headerAvatarSrc = computed(() => store.user.profile.avatarUrl || '')
   /* const resolvedUsername computed(()=>{
     return profile.value.username;
   })*/
@@ -33,14 +36,8 @@ const items = computed(() => {
   }
 
   return [...baseItems, {
-    label: 'Profile',
-    to: '/profile'
-  }, {
     label: 'Friends',
     to: '/friends'
-  }, {
-    label: 'Chat',
-    to: '/chat'
   }]
 })
 </script>
@@ -60,6 +57,15 @@ const items = computed(() => {
 
     <template #right>
       <UColorModeButton />
+
+      <NuxtLink
+        v-if="isLoggedIn"
+        to="/profile"
+        class="inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm bg-elevated/70 border border-default hover:bg-elevated transition-colors"
+      >
+        <span class="hidden sm:inline text-sm font-medium">{{ headerUsername }}</span>
+        <UAvatar :src="headerAvatarSrc" icon="i-lucide-user" size="xs" />
+      </NuxtLink>
 
       <UButton
         v-if="!isLoggedIn"
