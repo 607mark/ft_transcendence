@@ -16,25 +16,33 @@ import { useUserStore } from '@/stores/user';
   }
 
 //}
-const items = [{
-  label: 'Home',
-  to: '/'
-}, {
-  label: 'Leaderboard',
-  to: '/leaderboard'
-}, {
-  label: 'How to Play',
-  to: '/how-to-play'
-}, {
-  label: 'Profile',
-  to: '/profile'
-}, {
-  label: 'Friends',
-  to: '/friends'
-}, {
-  label: 'Chat',
-  to: '/chat'
-}]
+const items = computed(() => {
+  const baseItems = [{
+    label: 'Home',
+    to: '/'
+  }, {
+    label: 'Leaderboard',
+    to: '/leaderboard'
+  }, {
+    label: 'How to Play',
+    to: '/how-to-play'
+  }]
+
+  if (!isLoggedIn.value) {
+    return baseItems
+  }
+
+  return [...baseItems, {
+    label: 'Profile',
+    to: '/profile'
+  }, {
+    label: 'Friends',
+    to: '/friends'
+  }, {
+    label: 'Chat',
+    to: '/chat'
+  }]
+})
 </script>
 
 <template>
@@ -54,6 +62,7 @@ const items = [{
       <UColorModeButton />
 
       <UButton
+        v-if="!isLoggedIn"
         icon="i-lucide-log-in"
         color="neutral"
         variant="ghost"

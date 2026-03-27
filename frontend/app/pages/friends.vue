@@ -1,4 +1,8 @@
 <script setup lang="ts">
+definePageMeta({
+  middleware: 'auth'
+})
+
 const friends = ref([
   { name: 'Alice', status: 'Online' },
   { name: 'Bob', status: 'In Game' },
