@@ -1,4 +1,7 @@
 <script setup lang="ts">
+definePageMeta({
+  middleware: 'auth'
+})
 
 
 
@@ -26,13 +29,33 @@ const formData = reactive({
   /*avatarUrl: store.getUser.profile.avatarUrl*/
 });
 const file = ref<File | null>(null)
-  console.log("store.getUser.profile.avatarUrl", store.getUser.profile.avatarUrl)
-const avatarSrc = ref<string | null> (store.getUser.profile.avatarUrl);
+const avatarCacheBuster = ref(Date.now())
+const avatarSrc = computed(() => {
+  const url = store.getUser.profile.avatarUrl
+
+  if (!url) {
+    return ''
+  }
+
+  const separator = url.includes('?') ? '&' : '?'
+  return `${url}${separator}v=${avatarCacheBuster.value}`
+})
+const avatarInputKey = ref(0)
+const isUploadingAvatar = ref(false)
+const selectedAvatarName = computed(() => file.value?.name || '')
 //new For
 async function handleFileSubmit() {
-  console.log(file)
-  if (!file.value)
+  if (!file.value) {
+    toast.add({
+      title: 'Choose an avatar first',
+      description: 'Select an image file before uploading.',
+      color: 'warning'
+    })
     return;
+  }
+
+  isUploadingAvatar.value = true
+
   const fd = new FormData()
   //const fd = {avatar:file.value}
   fd.append("avatar", file.value);
@@ -47,24 +70,43 @@ async function handleFileSubmit() {
     })
     if (response.status === 200)
     {
-      alert("avatar upload success");
       const respData = await response.json();
       console.log("respData.avatar_url", respData.avatar_url)
-      avatarSrc.value = respData.avatar_url;
-      //store.setAvatarUrl(respData.avatar_url);
+      store.setAvatarUrl(respData.avatar_url ?? '');
+      await store.fetchProfile();
+      avatarCacheBuster.value = Date.now()
+      file.value = null
+      avatarInputKey.value += 1
+      toast.add({
+        title: 'Avatar updated',
+        description: 'Your new avatar was uploaded successfully.',
+        color: 'success'
+      })
     }
     else
     {
-    //  const respData = await response.json();
-       //alert(`avatar upload fail ${response.status}`);
+      const errorText = await response.text();
       console.log(response)
-      alert(await response.text());
+      toast.add({
+        title: 'Upload failed',
+        description: errorText || `Request failed with status ${response.status}.`,
+        color: 'error'
+      })
     }
   }
   catch (err)
   {
     //TODO: suppress
     console.error("error", err)
+    toast.add({
+      title: 'Network error',
+      description: 'Unable to upload avatar right now. Try again in a moment.',
+      color: 'error'
+    })
+  }
+  finally
+  {
+    isUploadingAvatar.value = false
   }
 }
 function handleFileChange(event: Event) {
@@ -74,6 +116,7 @@ function handleFileChange(event: Event) {
   console.log(file.value);
 }
 const toast = useToast()
+const isSavingProfile = ref(false)
 
 const schema = z.object({
   displayName: z.string().max(64, "Display name cannot have more than 64 characters")
@@ -82,7 +125,9 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
-async function onSubmit(payload : MouseEvent) {
+async function onSubmit() {
+  isSavingProfile.value = true
+
   try {
     const response = await fetch("/api/v1/profile/me", {
       headers: {
@@ -101,22 +146,50 @@ async function onSubmit(payload : MouseEvent) {
       const responseData = await response.json();
       const store = useUserStore();
       console.log("responseData", responseData);
+      toast.add({
+        title: 'Profile updated',
+        description: 'Your changes were saved successfully.',
+        color: 'success'
+      })
     }
     else if (status === 400)
     {
       const responseData = await response.text();
       console.log("responseData", responseData);
+      toast.add({
+        title: 'Could not update profile',
+        description: responseData || 'Please check your input and try again.',
+        color: 'error'
+      })
+    }
+    else
+    {
+      toast.add({
+        title: 'Could not update profile',
+        description: `Request failed with status ${status}.`,
+        color: 'error'
+      })
     }
   }
   catch (err)
   {
     console.error("Signup fetch error", err)
+    toast.add({
+      title: 'Network error',
+      description: 'Unable to save your profile right now. Try again in a moment.',
+      color: 'error'
+    })
+  }
+  finally
+  {
+    isSavingProfile.value = false
   }
 }
 </script>
 
 <template>
   <UPageHero
+    :ui="{ container: 'flex flex-col lg:grid py-4 sm:py-6 lg:py-8 gap-4 sm:gap-y-6' }"
     title="Profile"
     description="View and edit your profile, upload an avatar, and manage your account settings."
   >
@@ -125,31 +198,55 @@ async function onSubmit(payload : MouseEvent) {
     </template>
   </UPageHero>
 
-  <UContainer class="py-12">
+  <UContainer class="py-6 sm:py-8">
     <UCard class="max-w-lg mx-auto">
-      <div class="flex flex-col items-center gap-6 py-4">
-        <UAvatar :src="avatarSrc ?? ''" size="3xl" icon="i-lucide-user" />
-        <UFormField label="Avatar">
-          <UInput @change="handleFileChange" type="file"/>
+      <div class="flex flex-col items-stretch gap-4 py-3">
+        <UAvatar :src="avatarSrc" size="3xl" icon="i-lucide-user" class="self-center" />
+
+        <UFormField label="Avatar" class="w-full">
+          <UInput :key="avatarInputKey" @change="handleFileChange" type="file" class="w-full" />
         </UFormField>
+
+        <p v-if="selectedAvatarName" class="text-xs text-muted">
+          Selected: {{ selectedAvatarName }}
+        </p>
+
+        <UButton
+          :label="isUploadingAvatar ? 'Uploading avatar...' : 'Upload avatar'"
+          color="neutral"
+          variant="outline"
+          @click="handleFileSubmit"
+          block
+          icon="i-lucide-upload"
+          :loading="isUploadingAvatar"
+          :disabled="isUploadingAvatar || !file"
+        />
+
         <UForm
           :schema="schema"
           :state="formData"
           title="Welcome back"
-          
+          class="w-full space-y-4"
         >
-          <UFormField label="Display Name" name="display_name">
-            <UInput v-model="formData.displayName" />
+          <UFormField label="Display Name" name="display_name" class="w-full">
+            <UInput v-model="formData.displayName" class="w-full" />
           </UFormField>
 
-          <UFormField label="Bio" name="bio">
-            <UTextarea v-model="formData.bio"></UTextarea>
+          <UFormField label="Bio" name="bio" class="w-full">
+            <UTextarea v-model="formData.bio" class="w-full" />
           </UFormField>
         </UForm>
-        <div class="w-full flex flex-col gap-3">
-          <UButton label="Edit Profile" color="primary" variant="solid" block icon="i-lucide-pencil" @click="onSubmit"/>
-          <UButton label="Upload Avatar" color="neutral" variant="outline" @click="handleFileSubmit" block icon="i-lucide-upload" />
-        </div>
+
+        <UButton
+          :label="isSavingProfile ? 'Saving changes...' : 'Save changes'"
+          color="primary"
+          variant="solid"
+          block
+          icon="i-lucide-save"
+          :loading="isSavingProfile"
+          :disabled="isSavingProfile"
+          @click="onSubmit"
+        />
       </div>
     </UCard>
   </UContainer>

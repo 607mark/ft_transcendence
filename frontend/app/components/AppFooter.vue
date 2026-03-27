@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import BackendHealth from '~/components/BackendHealth.vue'
 </script>
 
 <template>
@@ -10,12 +11,12 @@
     </template>
 
     <template #right>
-      <div class="flex items-center gap-3 text-sm text-muted">
-        <NuxtLink to="/privacy" class="hover:text-default transition-colors">Privacy Policy</NuxtLink>
+      <div class="flex items-center justify-end gap-2 whitespace-nowrap text-sm text-muted">
+        <BackendHealth class="whitespace-nowrap" />
         <span class="opacity-40">•</span>
-        <NuxtLink to="/terms" class="hover:text-default transition-colors">Terms of Service</NuxtLink>
+        <NuxtLink to="/privacy" class="whitespace-nowrap hover:text-default transition-colors">Privacy Policy</NuxtLink>
         <span class="opacity-40">•</span>
-        <span>© {{ new Date().getFullYear() }} PongHub. All rights reserved.</span>
+        <NuxtLink to="/terms" class="whitespace-nowrap hover:text-default transition-colors">Terms of Service</NuxtLink>
       </div>
     </template>
   </UFooter>

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+definePageMeta({
+  middleware: 'auth'
+})
+
 const friends = ref([
   { name: 'Alice', status: 'Online' },
   { name: 'Bob', status: 'In Game' },
@@ -7,7 +11,8 @@ const friends = ref([
 </script>
 
 <template>
-  <UPageHero
+    <UPageHero
+    :ui="{ container: 'flex flex-col lg:grid py-10 sm:py-12 lg:py-16 gap-8 sm:gap-y-10' }"
     title="Friends"
     description="Manage your friend list, send challenges, and see who's online."
   >

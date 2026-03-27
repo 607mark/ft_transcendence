@@ -1,8 +1,21 @@
 import { useUserStore } from '@/stores/user';
-export default defineNuxtRouteMiddleware((to, from) => {
+export default defineNuxtRouteMiddleware(async (to, from) => {
   const user = useUserStore()
 
-  if (!user.user) {
-    return navigateTo("/login")
+  // Auth state is persisted in localStorage, so server-side route checks cannot
+  // reliably determine login status on full page refresh.
+  if (import.meta.server) {
+    return
+  }
+
+  if (!user.isLoggedIn) {
+    await user.setTokenRetrieveProfile()
+  }
+
+  if (!user.isLoggedIn) {
+    return abortNavigation(createError({
+      statusCode: 404,
+      statusMessage: 'Page not found'
+    }))
   }
 })

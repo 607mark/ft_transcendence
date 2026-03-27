@@ -1,8 +1,8 @@
 <template>
-  <div>
+  <div class="min-h-screen flex flex-col">
     <AppHeader />
 
-    <UMain>
+    <UMain class="!min-h-0 flex-1">
       <slot />
     </UMain>
 
