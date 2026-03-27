@@ -120,8 +120,7 @@ async function onSubmit(payload : MouseEvent) {
 
 <template>
   <UPageHero
-    :ui="{ container: 'flex flex-col lg:grid py-6 sm:py-10 lg:py-14 gap-6 sm:gap-y-8' }"
-
+    :ui="{ container: 'flex flex-col lg:grid py-4 sm:py-6 lg:py-8 gap-4 sm:gap-y-6' }"
     title="Profile"
     description="View and edit your profile, upload an avatar, and manage your account settings."
   >
@@ -130,31 +129,47 @@ async function onSubmit(payload : MouseEvent) {
     </template>
   </UPageHero>
 
-  <UContainer class="py-12">
+  <UContainer class="py-6 sm:py-8">
     <UCard class="max-w-lg mx-auto">
-      <div class="flex flex-col items-center gap-6 py-4">
-        <UAvatar :src="avatarSrc ?? ''" size="3xl" icon="i-lucide-user" />
-        <UFormField label="Avatar">
-          <UInput @change="handleFileChange" type="file"/>
+      <div class="flex flex-col items-stretch gap-4 py-3">
+        <UAvatar :src="avatarSrc ?? ''" size="3xl" icon="i-lucide-user" class="self-center" />
+
+        <UFormField label="Avatar" class="w-full">
+          <UInput @change="handleFileChange" type="file" class="w-full" />
         </UFormField>
+
+        <UButton
+          label="Upload Avatar"
+          color="neutral"
+          variant="outline"
+          @click="handleFileSubmit"
+          block
+          icon="i-lucide-upload"
+        />
+
         <UForm
           :schema="schema"
           :state="formData"
           title="Welcome back"
-          
+          class="w-full space-y-4"
         >
-          <UFormField label="Display Name" name="display_name">
-            <UInput v-model="formData.displayName" />
+          <UFormField label="Display Name" name="display_name" class="w-full">
+            <UInput v-model="formData.displayName" class="w-full" />
           </UFormField>
 
-          <UFormField label="Bio" name="bio">
-            <UTextarea v-model="formData.bio"></UTextarea>
+          <UFormField label="Bio" name="bio" class="w-full">
+            <UTextarea v-model="formData.bio" class="w-full" />
           </UFormField>
         </UForm>
-        <div class="w-full flex flex-col gap-3">
-          <UButton label="Edit Profile" color="primary" variant="solid" block icon="i-lucide-pencil" @click="onSubmit"/>
-          <UButton label="Upload Avatar" color="neutral" variant="outline" @click="handleFileSubmit" block icon="i-lucide-upload" />
-        </div>
+
+        <UButton
+          label="Edit Profile"
+          color="primary"
+          variant="solid"
+          block
+          icon="i-lucide-pencil"
+          @click="onSubmit"
+        />
       </div>
     </UCard>
   </UContainer>
