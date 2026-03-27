@@ -76,26 +76,16 @@ function handleFileChange(event: Event) {
 const toast = useToast()
 
 const schema = z.object({
-/*
-  email: z.email('Invalid email'),
-  password: z.string().min(8, 'Must be at least 8 characters')
-*/
   displayName: z.string().max(64, "Display name cannot have more than 64 characters")
+  //TODO: add bio limits
 })
 
 type Schema = z.output<typeof schema>
 
 async function onSubmit(payload : MouseEvent) {
   try {
-    //const formData = payload.data;
-/*
-
-*/
-    //console.log(formData.bio, formData.displayName)
-    //
     const response = await fetch("/api/v1/profile/me", {
       headers: {
-        //"Content-Type": "application/x-www-form-urlencoded",
         "Content-Type": "application/json",
         "Authorization": `TOKEN ${store.getToken}`,
       },
@@ -105,41 +95,23 @@ async function onSubmit(payload : MouseEvent) {
         display_name: formData.displayName
       })
     });
-    //console.log("response.status", response.status)
     const status = response.status;
     if (status === 200)
     {
       const responseData = await response.json();
       const store = useUserStore();
       console.log("responseData", responseData);
-      //store.signIn(responseData);
-      //router.push('/');
     }
     else if (status === 400)
     {
       const responseData = await response.text();
       console.log("responseData", responseData);
-      /*
-      const keys = Object.keys(responseData);
-      if (keys.length)
-      {
-        const theKey = keys[0] ?? "";
-        toast.add({
-          title: "Couldn't singup",
-          description: responseData[theKey][0],
-          //icon: 'i-lucide-calendar-days'
-        })
-      }
-      */
     }
   }
   catch (err)
   {
-    // TODO: suppress
     console.error("Signup fetch error", err)
   }
-  //goToPage()
-  //console.log('Submitted', payload)
 }
 </script>
 
@@ -156,40 +128,24 @@ async function onSubmit(payload : MouseEvent) {
   <UContainer class="py-12">
     <UCard class="max-w-lg mx-auto">
       <div class="flex flex-col items-center gap-6 py-4">
-        <!-- icon="i-lucide-user" -->
-        <UAvatar :src="avatarSrc ?? ''" size="3xl"  />
+        <UAvatar :src="avatarSrc ?? ''" size="3xl" icon="i-lucide-user" />
+        <UFormField label="Avatar">
+          <UInput @change="handleFileChange" type="file"/>
+        </UFormField>
         <UForm
           :schema="schema"
           :state="formData"
           title="Welcome back"
-          icon="i-lucide-lock"
+          
         >
-        <!--
-          :fields="fields"
-          :schema="schema"
-          :providers="providers"
-        -->
           <UFormField label="Display Name" name="display_name">
             <UInput v-model="formData.displayName" />
           </UFormField>
 
           <UFormField label="Bio" name="bio">
-            <UInput v-model="formData.bio" />
+            <UTextarea v-model="formData.bio"></UTextarea>
           </UFormField>
-<!--          <UFormField label="Avatar" name="file">
-            
-          </UFormField>-->
         </UForm>
-        <UInput @change="handleFileChange" type="file"/>
-        <!--
-        <div class="text-center">
-          <input type="text" v-model="some"></input>
-          <p class="text-lg font-semibold">{{username}}</p>
-          <p class="text-sm text-muted">{{email}}</p>
-          <p class="text-sm text-muted">{{ computedSome }}</p>
-        </div>
-          -->
-
         <div class="w-full flex flex-col gap-3">
           <UButton label="Edit Profile" color="primary" variant="solid" block icon="i-lucide-pencil" @click="onSubmit"/>
           <UButton label="Upload Avatar" color="neutral" variant="outline" @click="handleFileSubmit" block icon="i-lucide-upload" />

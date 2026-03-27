@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
-import { useUserStore } from '@/stores/user';
+//import { useUserStore } from '@/stores/user';
+import { apiSignUp } from '@/services/user'
 const router = useRouter();
 
 definePageMeta({
@@ -68,37 +69,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   
   try {
     const formData = payload.data;
-    const response = await fetch("/api/v1/auth/signup", {
-      headers: {
-        "Content-Type": "application/json",
-      },
-      method: "post",
-      body: JSON.stringify(formData)
-    });
-    //console.log("response.status", response.status)
-    const status = response.status;
-    if (status === 201)
-    {
-      const responseData = await response.json();
-      //console.log("response data", responseData);
-      const store = useUserStore();
-      store.signIn(responseData);
-      router.push('/');
-    }
-    else if (status === 400)
-    {
-      const responseData = await response.json();
-      const keys = Object.keys(responseData);
-      if (keys.length)
-      {
-        const theKey = keys[0] ?? "";
-        toast.add({
-          title: "Couldn't singup",
-          description: responseData[theKey][0],
-          //icon: 'i-lucide-calendar-days'
-        })
-      }
-    }
+    await apiSignUp(formData)
   }
   catch (err)
   {

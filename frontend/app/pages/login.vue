@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
-const router = useRouter()
-
-import { useUserStore } from '@/stores/user'
+import { apiSignIn } from '@/services/user'
 
 // access the `store` variable anywhere in the component ✨
 // const store = useUserStore();
@@ -59,47 +57,8 @@ const schema = z.object({
 type Schema = z.output<typeof schema>
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
-  try {
-    const formData = payload.data;
-    const response = await fetch("/api/v1/auth/login", {
-      headers: {
-        "Content-Type": "application/json",
-      },
-      method: "post",
-      body: JSON.stringify(formData)
-    });
-    //console.log("response.status", response.status)
-    const status = response.status;
-    if (status === 200)
-    {
-      const responseData = await response.json();
-      const store = useUserStore();
-      store.signIn(responseData);
-      router.push('/');
-    }
-    // todo: consider other status codes
-    else if (status === 400)
-    {
-      const responseData = await response.json();
-      const keys = Object.keys(responseData);
-      if (keys.length)
-      {
-        const theKey = keys[0] ?? "";
-        toast.add({
-          title: "Couldn't login",
-          description: responseData[theKey][0],
-          //icon: 'i-lucide-calendar-days'
-        })
-      }
-    }
-  }
-  catch (err)
-  {
-    // TODO: suppress
-    console.error("Signup fetch error", err)
-  }
-  //goToPage()
-  //console.log('Submitted', payload)
+  const formData = payload.data;
+  await apiSignIn(formData)
 }
 </script>
 
