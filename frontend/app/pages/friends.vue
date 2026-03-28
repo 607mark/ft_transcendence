@@ -264,7 +264,13 @@ onMounted(async () => {
                   variant="soft"
                   size="xs"
                   icon="i-lucide-message-circle"
-                  disabled
+                  :to="{
+                    path: `/chat/${friend.id}`,
+                    query: {
+                      username: friend.username,
+                      avatar: friend.avatar_url ?? undefined
+                    }
+                  }"
                 />
                 <UButton
                   label="Remove"

@@ -42,18 +42,14 @@ const links = [{
 </script>
 
 <template>
-  <div>
+  <div class="h-screen overflow-hidden flex flex-col">
     <AppHeader />
 
-    <UMain>
-      <UContainer>
-        <UPage>
-          <UError :error="error" />
-        </UPage>
-      </UContainer>
-    </UMain>
+    <main class="flex-1 min-h-0 grid place-items-center px-4 py-6">
+      <UError :error="error" />
+    </main>
 
-    <AppFooter />
+    <AppFooter class="shrink-0" />
 
     <ClientOnly>
       <LazyUContentSearch
