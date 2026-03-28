@@ -12,19 +12,19 @@ export default defineNuxtConfig({
   ssr: false,
   vite: {
     server: {
-      allowedHosts: ["frontend"]
+      allowedHosts: ['frontend']
     }
   },
   pinia: {
-      /**
-       * Automatically add stores dirs to the auto imports. This is the same as
-       * directly adding the dirs to the `imports.dirs` option. If you want to
-       * also import nested stores, you can use the glob pattern `./stores/**`
-       * (on Nuxt 3) or `app/stores/**` (on Nuxt 4+)
-       *
-       * @default `['stores']`
-       */
-        storesDirs: []
+    /**
+     * Automatically add stores dirs to the auto imports. This is the same as
+     * directly adding the dirs to the `imports.dirs` option. If you want to
+     * also import nested stores, you can use the glob pattern `./stores/**`
+     * (on Nuxt 3) or `app/stores/**` (on Nuxt 4+)
+     *
+     * @default `['stores']`
+     */
+    storesDirs: []
   },
   devtools: {
     enabled: true
