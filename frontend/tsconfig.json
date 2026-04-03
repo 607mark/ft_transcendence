@@ -6,5 +6,10 @@
     { "path": "./.nuxt/tsconfig.server.json" },
     { "path": "./.nuxt/tsconfig.shared.json" },
     { "path": "./.nuxt/tsconfig.node.json" }
-  ]
+  ],
+  "extends": "./.nuxt/tsconfig.json",
+  // WIP:Game — ES2020 for Set/Map, DOM for canvas/window, DOM.Iterable for Set spread
+  "compilerOptions": {
+    "lib": ["ES2020", "DOM", "DOM.Iterable"]
+  }
 }
