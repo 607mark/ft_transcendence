@@ -63,7 +63,7 @@ export function collidesWithPaddle(ball: Ball, paddle: Paddle): boolean {
  * @param direction  +1 when ball bounced off P1 (left paddle, goes right),
  *                   -1 when bounced off P2 (right paddle, goes left).
  */
-const MAX_BOUNCE_ANGLE = (5 * Math.PI) / 12; // 75°
+const MAX_BOUNCE_ANGLE = Math.PI / 4;//(5 * Math.PI) / 12; // 75°
 const SPEED_FACTOR     = 1.05;               // 5% increase per paddle hit
 const MAX_SPEED        = 700;                // px/s hard cap
 

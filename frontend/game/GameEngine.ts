@@ -154,8 +154,12 @@ export class GameEngine {
 
     // Check if a player scored.
     const scorer = checkScore(this.ball);
-    if (scorer !== 0) {
-      this.score[scorer - 1]++;
+    if (scorer === 1 || scorer === 2) {
+      if (scorer === 1) {
+        this.score[0]++;
+      } else {
+        this.score[1]++;
+      }
       this.nextServe = scorer === 1 ? 2 : 1; // loser serves next
 
       // Park the ball off-screen while the pause timer runs.
@@ -163,8 +167,10 @@ export class GameEngine {
       this.ball.vy = 0;
       this.ball.x  = CANVAS_WIDTH / 2;
       this.ball.y  = CANVAS_HEIGHT / 2;
+      this.ball.prevX = this.ball.x;
+      this.ball.prevY = this.ball.y;
 
-      if (this.score[scorer - 1] >= WIN_SCORE) {
+      if ((scorer === 1 ? this.score[0] : this.score[1]) >= WIN_SCORE) {
         this.status = 'finished';
         this.winner = scorer;
       } else {
