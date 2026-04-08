@@ -41,6 +41,7 @@ INSTALLED_APPS = [
 	'channels',
 	'rest_framework',
 	'rest_framework.authtoken',
+	'apps.game',
 	'apps.users',
 	'apps.chat',
 	'django.contrib.admin',
