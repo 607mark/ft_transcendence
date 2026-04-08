@@ -23,8 +23,10 @@ class Paddle:
 			self.vy = -self.speed
 		elif input_value == "down":
 			self.vy = self.speed
-		else:
+		elif input_value == "stop":
 			self.vy = 0
+		else:
+			raise ValueError(f"Unknown paddle input: {input_value}")
 
 	def save_prev(self) -> None:
 		self.prev_y = self.y
