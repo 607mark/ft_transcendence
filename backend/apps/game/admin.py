@@ -21,14 +21,14 @@ class MatchAdmin(admin.ModelAdmin):
 		"winner_participant",
 	)
 	list_filter = ("status",)
-	search_fields = ("id",)
+	search_fields = ("id__exact",)
 
 
 @admin.register(MatchParticipant)
 class MatchParticipantAdmin(admin.ModelAdmin):
 	list_display = ("id", "match", "user", "team", "score", "result")
 	list_filter = ("result", "team")
-	search_fields = ("match__id", "user__username", "user__email")
+	search_fields = ("match__id__exact", "user__username", "user__email")
 
 
 @admin.register(UserStats)
