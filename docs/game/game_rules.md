@@ -48,6 +48,8 @@
 | Point for P1 | Ball exits past P2's side (x > canvas width) |
 | Point for P2 | Ball exits past P1's side (x < 0) |
 | Win condition | First to **11** points |
+| Win margin | **Win by 1**. No 2-point lead is required. |
+| Tiebreak / deuce | **None**. At `10-10`, the next point wins `11-10`. |
 | Serve delay after point | 1.5 s pause, then re-serve |
 | Who serves next | The player who lost the point |
 
@@ -72,3 +74,7 @@ waiting → playing → scored → playing (repeat)
 ## Restart
 
 - Press `R` when game is in `finished` state to reset all scores and positions.
+
+## Consumers
+
+- This document defines the rules contract for both `BACK-team` and `FRONT-team`.
