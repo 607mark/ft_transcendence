@@ -1,6 +1,9 @@
+from unittest.mock import patch
+
 from django.test import SimpleTestCase
 
 from apps.game.engine import GameEngine
+from apps.game.engine.engine import SERVE_DELAY
 from apps.game.engine.physics import CANVAS_WIDTH
 
 
@@ -52,7 +55,22 @@ class GameEngineTests(SimpleTestCase):
 		self.assertEqual(engine.ball.vx, 0)
 		self.assertEqual(engine.ball.vy, 0)
 
-		engine.update(1.5, {"p1": "stop", "p2": "stop"})
+		engine.update(SERVE_DELAY, {"p1": "stop", "p2": "stop"})
 
 		self.assertEqual(engine.status, "playing")
 		self.assertNotEqual(engine.ball.vx, 0)
+
+	def test_scored_state_uses_leftover_time_after_serve(self) -> None:
+		engine = GameEngine()
+		engine.ball.x = CANVAS_WIDTH + engine.ball.radius + 1
+		engine.ball.vx = 300
+		engine.ball.vy = 0
+
+		engine.update(1 / 60, {"p1": "stop", "p2": "stop"})
+
+		with patch("apps.game.engine.engine.random_serve_velocity", return_value=(100.0, 0.0)):
+			engine.update(SERVE_DELAY + 0.2, {"p1": "stop", "p2": "stop"})
+
+		self.assertEqual(engine.status, "playing")
+		self.assertAlmostEqual(engine.ball.x, CANVAS_WIDTH / 2 + 20.0)
+		self.assertAlmostEqual(engine.ball.y, 300.0)

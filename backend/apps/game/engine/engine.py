@@ -57,11 +57,17 @@ class GameEngine:
 		self.tick += 1
 
 		if self.status == "scored":
-			self.serve_timer += dt
-			if self.serve_timer >= SERVE_DELAY:
-				self.serve_timer = 0
-				self.serve()
-			return
+			remaining_delay = SERVE_DELAY - self.serve_timer
+			if dt < remaining_delay:
+				self.serve_timer += dt
+				return
+
+			dt -= remaining_delay
+			self.serve_timer = 0
+			self.serve()
+
+			if dt <= 0:
+				return
 
 		self.ball.save_prev()
 		self.paddle1.save_prev()
