@@ -60,37 +60,38 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `created_at`: timestamp, NOT NULL
 
 ## `game_settings`
-- `id`: integer, PK
-- `owner_user_id`: integer, FK -> `users.id`, NULL
-- `settings_json`: json, NOT NULL
-- `created_at`: timestamp, NOT NULL
+- `id`: bigint, PK
+- `owner_user_id`: bigint, FK -> `users.id`, NULL
+- `settings_json`: jsonb, NOT NULL
+- `created_at`: timestamp with time zone, NOT NULL
 
 ## `matches`
-- `id`: integer, PK
-- `status`: varchar, NOT NULL (scheduled/active/finished/canceled)
-- `tournament_id`: integer, FK -> `tournaments.id`, NULL
+- `id`: bigint, PK
+- `status`: varchar(16), NOT NULL (scheduled/active/finished/canceled)
+- `tournament_id`: bigint, NULL
 - `tournament_round`: integer, NULL
-- `started_at`: timestamp, NULL
-- `ended_at`: timestamp, NULL
-- `settings_id`: integer, FK -> `game_settings.id`, NULL
-- `winner_participant_id`: integer, FK -> `match_participants.id`, NULL
+- `started_at`: timestamp with time zone, NULL
+- `ended_at`: timestamp with time zone, NULL
+- `settings_id`: bigint, FK -> `game_settings.id`, NULL
+- `winner_participant_id`: bigint, FK -> `match_participants.id`, NULL
 
 ## `match_participants`
-- `id`: integer, PK
-- `match_id`: integer, FK -> `matches.id`, NOT NULL
-- `user_id`: integer, FK -> `users.id`, NOT NULL
-- `team`: integer, NULL
+- `id`: bigint, PK
+- `match_id`: bigint, FK -> `matches.id`, NOT NULL
+- `user_id`: bigint, FK -> `users.id`, NOT NULL
+- `team`: smallint, NULL
 - `score`: integer, NOT NULL, default 0
-- `result`: varchar, NULL (win/loss/draw)
+- `result`: varchar(8), NULL (win/loss/draw)
+- UNIQUE(`match_id`, `user_id`)
 
 ## `user_stats`
-- `id`: integer, PK
-- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
+- `id`: bigint, PK
+- `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
 - `wins`: integer, NOT NULL, default 0
 - `losses`: integer, NOT NULL, default 0
 - `rank`: integer, NULL
 - `level`: integer, NULL
-- `last_match_at`: timestamp, NULL
+- `last_match_at`: timestamp with time zone, NULL
 
 ## `achievements`
 - `id`: integer, PK
