@@ -63,7 +63,7 @@ Clients receive `state` at 60 Hz but render at their native refresh rate (60/120
 - **Interpolation**: Render positions are interpolated between the previous and current physics state using `alpha = accumulator / FIXED_STEP`.
 - **No prediction for Week 3 MVP**: clients render only confirmed server state, not predicted state. Latency compensation (client-side prediction + server reconciliation) is out of scope for the MVP.
 
-See `ws_events_spec.md` for tick ordering and stale packet handling.
+See `ws_events_spec.md` for tick ordering and `interpolation_spec.md` for render smoothing and stale packet handling.
 
 ---
 

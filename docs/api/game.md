@@ -300,6 +300,7 @@ Suggested frontend behavior:
 - Frontend should never simulate score, winner, or ball collisions for online mode.
 - Frontend may interpolate movement between `state` packets for smoother rendering, but the last received server `state` is the source of truth.
 - Client should discard stale `state` packets using `tick`.
+- See `docs/game/interpolation_spec.md` for the exact interpolation rule and `alpha` calculation.
 
 ### Post-match behavior
 
