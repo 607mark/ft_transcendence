@@ -1,43 +1,172 @@
 <template>
   <div class="game-page">
+    <div class="status-bar">
+      <div class="status-item">
+        <span class="status-label">Mode</span>
+        <span>{{ isOnlineMode ? 'Online' : 'Local' }}</span>
+      </div>
+      <div v-if="roomId" class="status-item">
+        <span class="status-label">Room</span>
+        <span>{{ roomId }}</span>
+      </div>
+      <div v-if="isOnlineMode" class="status-item">
+        <span class="status-label">Status</span>
+        <span>{{ onlineSnapshot.connectionState }}</span>
+      </div>
+      <div v-if="isOnlineMode && onlineSnapshot.playerNumber" class="status-item">
+        <span class="status-label">Player</span>
+        <span>{{ onlineSnapshot.playerNumber }}</span>
+      </div>
+      <div v-if="isOnlineMode" class="status-item">
+        <span class="status-label">Score</span>
+        <span>{{ onlineSnapshot.score[0] }} - {{ onlineSnapshot.score[1] }}</span>
+      </div>
+    </div>
+
     <canvas ref="canvasRef" class="game-canvas" />
 
+    <div v-if="isOnlineMode && onlineSnapshot.errorMessage" class="notice notice-error">
+      {{ onlineSnapshot.errorMessage }}
+    </div>
+
+    <div v-if="isOnlineMode && onlineSnapshot.matchEndReason" class="notice">
+      Match ended: {{ onlineSnapshot.matchEndReason }}
+    </div>
+
     <div class="controls">
-      <div class="controls-group">
+      <div v-if="!isOnlineMode" class="controls-group">
         <span class="controls-label">Player 1</span>
         <span><kbd>W</kbd> up &nbsp; <kbd>S</kbd> down</span>
       </div>
-      <div class="controls-separator" />
-      <div class="controls-group">
+      <div v-if="!isOnlineMode" class="controls-separator" />
+      <div v-if="!isOnlineMode" class="controls-group">
         <span class="controls-label">Player 2</span>
         <span><kbd>↑</kbd> up &nbsp; <kbd>↓</kbd> down</span>
       </div>
       <div class="controls-separator" />
       <div class="controls-group">
+        <span class="controls-label">{{ isOnlineMode ? 'Online controls' : 'Game' }}</span>
+        <span v-if="isOnlineMode"><kbd>W</kbd>/<kbd>↑</kbd> up &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> down</span>
+        <span v-else><kbd>R</kbd> restart</span>
+      </div>
+      <div v-if="isOnlineMode" class="controls-separator" />
+      <div v-if="isOnlineMode" class="controls-group">
         <span><kbd>R</kbd> restart</span>
+        <span class="text-muted">Not used online</span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { LocalGame } from '../../game/LocalGame'
+import { OnlineGame, type OnlineGameSnapshot } from '../../game/OnlineGame'
+import { useUserStore } from '@/stores/user'
 
 definePageMeta({ layout: false })
 
+type RunningGame = {
+  stop: () => void
+}
+
 const canvasRef = ref<HTMLCanvasElement | null>(null)
-let game: LocalGame | null = null
+const route = useRoute()
+const userStore = useUserStore()
+
+const roomId = computed(() => {
+  const value = route.query.room
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  return trimmed.length > 0 ? trimmed : null
+})
+
+const isOnlineMode = computed(() => roomId.value !== null)
+
+const onlineSnapshot = ref<OnlineGameSnapshot>({
+  connectionState: 'connecting',
+  roomId: '',
+  playerNumber: null,
+  connectedPlayers: 0,
+  resumed: false,
+  gameState: null,
+  score: [0, 0],
+  errorCode: null,
+  errorMessage: null,
+  matchEndReason: null
+})
+
+let game: RunningGame | null = null
+
+function resetOnlineSnapshot(nextRoomId: string | null) {
+  onlineSnapshot.value = {
+    connectionState: 'connecting',
+    roomId: nextRoomId ?? '',
+    playerNumber: null,
+    connectedPlayers: 0,
+    resumed: false,
+    gameState: null,
+    score: [0, 0],
+    errorCode: null,
+    errorMessage: null,
+    matchEndReason: null
+  }
+}
+
+function stopGame() {
+  game?.stop()
+  game = null
+}
+
+async function mountGame() {
+  stopGame()
+
+  if (!canvasRef.value) return
+
+  const nextRoomId = roomId.value
+  if (!nextRoomId) {
+    const localGame = new LocalGame(canvasRef.value)
+    game = localGame
+    localGame.start()
+    return
+  }
+
+  await userStore.setTokenRetrieveProfile()
+  resetOnlineSnapshot(nextRoomId)
+
+  if (!userStore.getToken) {
+    onlineSnapshot.value = {
+      ...onlineSnapshot.value,
+      connectionState: 'error',
+      errorCode: 'AUTH_REQUIRED',
+      errorMessage: 'Login required for online mode.'
+    }
+    return
+  }
+
+  const onlineGame = new OnlineGame({
+    canvas: canvasRef.value,
+    roomId: nextRoomId,
+    token: userStore.getToken,
+    onUpdate: (snapshot) => {
+      onlineSnapshot.value = snapshot
+    }
+  })
+  game = onlineGame
+  onlineGame.start()
+}
 
 onMounted(() => {
-  if (!canvasRef.value) return
-  game = new LocalGame(canvasRef.value)
-  game.start()
+  void mountGame()
 })
 
 onUnmounted(() => {
-  game?.stop()
-  game = null
+  stopGame()
+})
+
+watch(roomId, () => {
+  if (!canvasRef.value) return
+  void mountGame()
 })
 </script>
 
@@ -55,6 +184,31 @@ onUnmounted(() => {
   box-sizing: border-box;
 }
 
+.status-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  color: #7d7da8;
+  font-family: monospace;
+  font-size: 12px;
+}
+
+.status-item {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #1a1a2e;
+  border-radius: 6px;
+  background: rgba(12, 12, 20, 0.9);
+}
+
+.status-label {
+  color: #4a4a70;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 /* Canvas border to visually frame the play area */
 .game-canvas {
   display: block;
@@ -64,6 +218,21 @@ onUnmounted(() => {
     Width/height in CSS px are set by Renderer via canvas.style.width/height.
     Do NOT override those here — it would conflict with the DPR scaling.
   */
+}
+
+.notice {
+  color: #9b9bc7;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.notice-error {
+  color: #ff8d8d;
+}
+
+.text-muted {
+  color: #4a4a70;
+  font-size: 11px;
 }
 
 /* Controls hint row */
