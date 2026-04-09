@@ -16,6 +16,7 @@ from .engine.paddle import PaddleInput
 TICK_RATE = 60
 TICK_INTERVAL = 1 / TICK_RATE
 DISCONNECT_GRACE_PERIOD = 10.0
+HANDSHAKE_TIMEOUT_SECONDS = 5.0
 
 INPUT_ACTIONS: dict[str, PaddleInput] = {
 	"paddle_up": "up",
@@ -39,6 +40,27 @@ class RoomFullError(Exception):
 
 class DuplicateConnectionError(Exception):
 	pass
+
+
+class InvalidResumeError(Exception):
+	pass
+
+
+def validate_resume_payload(resume: Any) -> dict[str, Any] | None:
+	if resume is None:
+		return None
+	if not isinstance(resume, dict):
+		raise InvalidResumeError("Resume payload must be an object or null.")
+
+	last_tick = resume.get("last_tick")
+	if last_tick is not None and (not isinstance(last_tick, int) or last_tick < 0):
+		raise InvalidResumeError("resume.last_tick must be a non-negative integer.")
+
+	player_number = resume.get("player_number")
+	if player_number is not None and player_number not in (1, 2):
+		raise InvalidResumeError("resume.player_number must be 1 or 2.")
+
+	return resume
 
 
 class GameRoom:
@@ -135,25 +157,33 @@ class GameRoom:
 			self.disconnect_tasks.pop(user_id, None)
 
 	async def join(self, consumer: "GameConsumer", user_id: int, resume: dict[str, Any] | None) -> dict[str, Any]:
-		resumed = bool(resume)
+		resume_requested = resume is not None
+		resumed = False
 		session = self.players.get(user_id)
 
 		if session is not None:
-			if session.connected and not resumed:
+			if resume_requested and resume.get("player_number") not in (None, session.player_number):
+				raise InvalidResumeError("resume.player_number does not match the existing player slot.")
+
+			if session.connected and not resume_requested:
 				raise DuplicateConnectionError("User is already connected.")
 
-			if session.connected and resumed and session.consumer is not None and session.consumer is not consumer:
+			if session.connected and resume_requested and session.consumer is not None and session.consumer is not consumer:
 				session.consumer.closed_by_replacement = True
 				await session.consumer.close()
 
-			if not session.connected and not resumed:
-				raise DuplicateConnectionError("Resume payload is required to restore a disconnected player.")
+			if not session.connected and not resume_requested:
+				raise InvalidResumeError("Resume payload is required to restore a disconnected player.")
 
 			self._cancel_disconnect_timeout(user_id)
 			session.consumer = consumer
 			session.connected = True
 			session.input_action = "stop"
+			resumed = resume_requested
 		else:
+			if resume_requested:
+				raise InvalidResumeError("Resume requested but no existing session was found for this room.")
+
 			player_number = self._next_player_number()
 			if player_number is None:
 				raise RoomFullError("Room is full.")
@@ -312,8 +342,31 @@ class GameConsumer(AsyncWebsocketConsumer):
 		self.closed_by_leave = False
 		self.closed_by_replacement = False
 		await self.accept()
+		self.handshake_timeout_task = asyncio.create_task(self._enforce_handshake_timeout())
+
+	def _cancel_handshake_timeout(self) -> None:
+		task = getattr(self, "handshake_timeout_task", None)
+		if task is not None and not task.done():
+			task.cancel()
+
+	async def _enforce_handshake_timeout(self) -> None:
+		try:
+			await asyncio.sleep(HANDSHAKE_TIMEOUT_SECONDS)
+			if self.joined:
+				return
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "HANDSHAKE_TIMEOUT",
+					"message": "Connect handshake timed out.",
+				}
+			)
+			await self.close()
+		except asyncio.CancelledError:
+			raise
 
 	async def disconnect(self, close_code: int) -> None:
+		self._cancel_handshake_timeout()
 		if self.closed_by_leave or self.closed_by_replacement or not self.joined or self.user_id is None:
 			return
 		room = ROOMS.get(self.room_id)
@@ -375,6 +428,19 @@ class GameConsumer(AsyncWebsocketConsumer):
 			await self.close()
 			return
 
+		try:
+			resume = validate_resume_payload(message.get("resume"))
+		except InvalidResumeError as exc:
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "INVALID_RESUME",
+					"message": str(exc),
+				}
+			)
+			await self.close()
+			return
+
 		token = message.get("token")
 		if not isinstance(token, str) or not token:
 			await self.send_json(
@@ -400,11 +466,13 @@ class GameConsumer(AsyncWebsocketConsumer):
 			return
 
 		room = ROOMS.get(self.room_id)
+		created_room = False
 		if room is None:
 			room = GameRoom(self.room_id)
 			ROOMS[self.room_id] = room
+			created_room = True
 		try:
-			join_payload = await room.join(self, user_id, message.get("resume"))
+			join_payload = await room.join(self, user_id, resume)
 		except RoomFullError:
 			await self.send_json(
 				{
@@ -425,9 +493,22 @@ class GameConsumer(AsyncWebsocketConsumer):
 			)
 			await self.close()
 			return
+		except InvalidResumeError as exc:
+			if created_room and not room.players:
+				ROOMS.pop(self.room_id, None)
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "INVALID_RESUME",
+					"message": str(exc),
+				}
+			)
+			await self.close()
+			return
 
 		self.user_id = user_id
 		self.joined = True
+		self._cancel_handshake_timeout()
 		await self.send_json({"type": "join", **join_payload})
 
 		if join_payload["connected_players"] == 2 or join_payload["resumed"]:

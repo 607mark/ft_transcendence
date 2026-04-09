@@ -28,6 +28,8 @@ BOB_TOKEN="TOKEN_FOR_BOB"
 ROOM_ID="pong-room-1"
 ```
 
+Replace `TOKEN_FOR_ALICE` and `TOKEN_FOR_BOB` below with the real login tokens you got from the auth API.
+
 ## Optional: handshake-only check with curl
 
 This only verifies that nginx/Django accepts the upgrade path. It does not drive the match.
@@ -56,7 +58,7 @@ npx wscat -n -c "wss://localhost/ws/game/${ROOM_ID}/"
 Then send:
 
 ```json
-{"type":"connect","token":"ALICE_TOKEN","resume":null}
+{"type":"connect","token":"TOKEN_FOR_ALICE","resume":null}
 ```
 
 Expected server message:
@@ -82,7 +84,7 @@ npx wscat -n -c "wss://localhost/ws/game/${ROOM_ID}/"
 Then send:
 
 ```json
-{"type":"connect","token":"BOB_TOKEN","resume":null}
+{"type":"connect","token":"TOKEN_FOR_BOB","resume":null}
 ```
 
 Expected:
@@ -192,7 +194,7 @@ Then send:
 ```json
 {
   "type": "connect",
-  "token": "BOB_TOKEN",
+  "token": "TOKEN_FOR_BOB",
   "resume": {
     "last_tick": 1234,
     "player_number": 2
@@ -219,7 +221,7 @@ And the server immediately sends the latest `state`.
 Open a second socket for the same logged-in user while the first one is still connected, then send:
 
 ```json
-{"type":"connect","token":"ALICE_TOKEN","resume":null}
+{"type":"connect","token":"TOKEN_FOR_ALICE","resume":null}
 ```
 
 Expected:
@@ -241,7 +243,7 @@ Open a second socket for the same user and send:
 ```json
 {
   "type": "connect",
-  "token": "ALICE_TOKEN",
+  "token": "TOKEN_FOR_ALICE",
   "resume": {
     "last_tick": 1234,
     "player_number": 1
@@ -260,6 +262,8 @@ Expected:
 - first message is not `connect` -> `HANDSHAKE_REQUIRED`
 - missing token -> `AUTH_REQUIRED`
 - invalid token -> `AUTH_INVALID`
+- invalid `resume` payload -> `INVALID_RESUME`
+- connect message not sent in time -> `HANDSHAKE_TIMEOUT`
 - room already has two different users -> `ROOM_FULL`
 - invalid JSON -> `INVALID_JSON`
 
@@ -282,6 +286,8 @@ Suggested frontend behavior:
 - `HANDSHAKE_REQUIRED`: client bug or bad socket flow, show error and reconnect fresh
 - `AUTH_REQUIRED`: missing token, redirect to login
 - `AUTH_INVALID`: expired/invalid token, clear auth and redirect to login
+- `INVALID_RESUME`: reconnect payload is malformed or does not match an existing session, fall back to a fresh join flow
+- `HANDSHAKE_TIMEOUT`: socket opened but client did not send `connect` in time, retry with a fresh connection
 - `ROOM_FULL`: show room unavailable message and let user pick another room
 - `INVALID_JSON`: client bug, log payload and stop retry loop
 - `INVALID_ACTION`: client bug, ignore input state until corrected

@@ -2,12 +2,21 @@ import asyncio
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, patch
 
+from channels.routing import URLRouter
+from channels.testing import WebsocketCommunicator
 from django.test import SimpleTestCase
 
-from apps.game.engine import GameEngine
 from apps.game.engine.engine import SERVE_DELAY
 from apps.game.engine.physics import CANVAS_WIDTH
-from apps.game.consumers import DuplicateConnectionError, GameRoom, ROOMS
+from apps.game.engine import GameEngine
+from apps.game.routing import websocket_urlpatterns
+from apps.game.consumers import (
+	DuplicateConnectionError,
+	GameRoom,
+	InvalidResumeError,
+	ROOMS,
+	validate_resume_payload,
+)
 
 
 class GameEngineTests(SimpleTestCase):
@@ -98,6 +107,7 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 
 	async def asyncTearDown(self) -> None:
 		for room in list(ROOMS.values()):
+			room._cancel_all_disconnect_timeouts()
 			await room.stop_loop()
 		ROOMS.clear()
 
@@ -168,6 +178,28 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 		with self.assertRaises(DuplicateConnectionError):
 			await room.join(second_consumer, 1, None)
 
+	async def test_resume_without_existing_session_is_rejected(self) -> None:
+		room = GameRoom("room-no-session")
+		room.start_loop = AsyncMock()
+
+		with self.assertRaises(InvalidResumeError):
+			await room.join(
+				FakeConsumer(),
+				1,
+				{"last_tick": 10, "player_number": 1},
+			)
+
+	async def test_disconnected_player_must_resume(self) -> None:
+		room = GameRoom("room-must-resume")
+		room.start_loop = AsyncMock()
+
+		player_one = FakeConsumer()
+		await room.join(player_one, 1, None)
+		await room.mark_disconnected(1, "socket_closed")
+
+		with self.assertRaises(InvalidResumeError):
+			await room.join(FakeConsumer(), 1, None)
+
 	async def test_resume_replaces_existing_socket(self) -> None:
 		room = GameRoom("room-resume")
 		room.start_loop = AsyncMock()
@@ -198,3 +230,35 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 		await room.remove_player(1, "leave")
 
 		self.assertNotIn(room.room_id, ROOMS)
+
+
+class ResumePayloadValidationTests(SimpleTestCase):
+	def test_validate_resume_payload_accepts_none(self) -> None:
+		self.assertIsNone(validate_resume_payload(None))
+
+	def test_validate_resume_payload_rejects_non_object(self) -> None:
+		with self.assertRaises(InvalidResumeError):
+			validate_resume_payload("resume")
+
+	def test_validate_resume_payload_rejects_bad_player_number(self) -> None:
+		with self.assertRaises(InvalidResumeError):
+			validate_resume_payload({"player_number": 3})
+
+
+class GameConsumerTests(IsolatedAsyncioTestCase):
+	async def asyncTearDown(self) -> None:
+		for room in list(ROOMS.values()):
+			room._cancel_all_disconnect_timeouts()
+			await room.stop_loop()
+		ROOMS.clear()
+
+	async def test_handshake_timeout_closes_idle_socket(self) -> None:
+		with patch("apps.game.consumers.HANDSHAKE_TIMEOUT_SECONDS", 0.001):
+			communicator = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/timeout-room/")
+			connected, _ = await communicator.connect()
+			self.assertTrue(connected)
+
+			response = await communicator.receive_json_from()
+			self.assertEqual(response["code"], "HANDSHAKE_TIMEOUT")
+
+			await communicator.wait()
