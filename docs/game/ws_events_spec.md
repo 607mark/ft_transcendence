@@ -243,6 +243,8 @@ Sent once when the match ends, either by score or by forfeit.
 
 ## Reconnect flow
 
+This section is summarized here for protocol completeness. See `reconnection_spec.md` for the full lifecycle rules and edge-case handling.
+
 1. Client detects socket closure.
 2. Client opens a new socket to the same room URL.
 3. Client immediately sends `connect` with a `resume` object:
