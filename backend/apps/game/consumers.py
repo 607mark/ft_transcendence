@@ -12,6 +12,7 @@ from rest_framework.authtoken.models import Token
 
 from .engine.engine import GameEngine, GameInputs
 from .engine.paddle import PaddleInput
+from .services import create_active_match, finalize_match_result
 
 TICK_RATE = 60
 TICK_INTERVAL = 1 / TICK_RATE
@@ -69,6 +70,7 @@ class GameRoom:
 		self.engine = GameEngine()
 		self.players: dict[int, PlayerSession] = {}
 		self.disconnect_tasks: dict[int, asyncio.Task[None]] = {}
+		self.current_match_id: int | None = None
 		self.running = False
 		self.loop_task: asyncio.Task[None] | None = None
 
@@ -114,6 +116,9 @@ class GameRoom:
 		self.engine.status = "finished"
 		self.engine.winner = winner
 		await self.stop_loop()
+		if self.current_match_id is not None:
+			await finalize_match_record(self.current_match_id, list(self.engine.score), winner)
+			self.current_match_id = None
 		await self.broadcast(
 			{
 				"type": "match_end",
@@ -209,6 +214,8 @@ class GameRoom:
 	async def start_loop(self) -> None:
 		if self.running:
 			return
+		if self.current_match_id is None:
+			self.current_match_id = await create_match_record(self._player_slots())
 		self.running = True
 		self.loop_task = asyncio.create_task(self._game_loop())
 
@@ -272,6 +279,15 @@ class GameRoom:
 	async def send_state_to(self, consumer: "GameConsumer") -> None:
 		await consumer.send_json(self._state_payload())
 
+	def _player_slots(self) -> list[tuple[int, int]]:
+		return sorted(
+			[
+				(session.player_number, session.user_id)
+				for session in self.players.values()
+			],
+			key=lambda item: item[0],
+		)
+
 	def _state_payload(self) -> dict[str, Any]:
 		state = self.engine.get_state()
 		return {
@@ -325,6 +341,16 @@ ROOMS: dict[str, GameRoom] = {}
 def get_user_id_from_token(token_key: str) -> int | None:
 	token = Token.objects.filter(key=token_key).first()
 	return token.user_id if token else None
+
+
+@database_sync_to_async
+def create_match_record(player_slots: list[tuple[int, int]]) -> int:
+	return create_active_match(player_slots)
+
+
+@database_sync_to_async
+def finalize_match_record(match_id: int, final_score: list[int], winner_player_number: int) -> None:
+	finalize_match_result(match_id, final_score, winner_player_number)
 
 
 def parse_input_action(action: str) -> PaddleInput:

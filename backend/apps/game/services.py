@@ -1,0 +1,74 @@
+from __future__ import annotations
+
+from django.db import transaction
+from django.utils import timezone
+
+from .models import Match, MatchParticipant, UserStats
+
+
+def create_active_match(player_slots: list[tuple[int, int]]) -> int:
+	if len(player_slots) != 2:
+		raise ValueError("Exactly two player slots are required.")
+
+	with transaction.atomic():
+		match = Match.objects.create(
+			status=Match.STATUS_ACTIVE,
+			started_at=timezone.now(),
+		)
+
+		MatchParticipant.objects.bulk_create(
+			[
+				MatchParticipant(
+					match=match,
+					user_id=user_id,
+					team=player_number,
+				)
+				for player_number, user_id in sorted(player_slots, key=lambda item: item[0])
+			]
+		)
+
+		return match.id
+
+
+def finalize_match_result(match_id: int, final_score: list[int], winner_player_number: int) -> None:
+	if len(final_score) != 2:
+		raise ValueError("Final score must contain exactly two entries.")
+	if winner_player_number not in (1, 2):
+		raise ValueError("Winner player number must be 1 or 2.")
+
+	with transaction.atomic():
+		match = Match.objects.select_for_update().get(id=match_id)
+		participants = {
+			participant.team: participant
+			for participant in MatchParticipant.objects.select_for_update()
+			.select_related("user")
+			.filter(match=match)
+		}
+
+		if set(participants) != {1, 2}:
+			raise ValueError("Match must have exactly two participants with teams 1 and 2.")
+
+		ended_at = timezone.now()
+		winner_participant = participants[winner_player_number]
+
+		for player_number, participant in participants.items():
+			participant.score = final_score[player_number - 1]
+			participant.result = (
+				MatchParticipant.RESULT_WIN
+				if player_number == winner_player_number
+				else MatchParticipant.RESULT_LOSS
+			)
+			participant.save(update_fields=["score", "result"])
+
+			stats, _ = UserStats.objects.select_for_update().get_or_create(user=participant.user)
+			if player_number == winner_player_number:
+				stats.wins += 1
+			else:
+				stats.losses += 1
+			stats.last_match_at = ended_at
+			stats.save(update_fields=["wins", "losses", "last_match_at"])
+
+		match.status = Match.STATUS_FINISHED
+		match.ended_at = ended_at
+		match.winner_participant = winner_participant
+		match.save(update_fields=["status", "ended_at", "winner_participant"])
