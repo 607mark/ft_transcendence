@@ -1,0 +1,318 @@
+# Game WebSocket API
+
+## Endpoint
+
+- `GET wss://localhost/ws/game/<room_id>/`
+- Local dev without nginx TLS: `ws://127.0.0.1:8000/ws/game/<room_id>/`
+- WebSocket handshake succeeds first, then the client must send a `connect` JSON event
+- `room_id` comes from the client route / lobby flow
+- Rooms are created lazily in backend memory on first connect to a given `room_id`
+
+## Important note about curl
+
+`curl` can check the HTTP upgrade handshake, but it is not practical for sending and receiving interactive WebSocket frames.
+
+Use one of these for real testing:
+- `wscat`
+- `websocat`
+
+This document uses `wscat` examples.
+
+## Prerequisites
+
+Create two users and log them in first.
+
+```bash
+ALICE_TOKEN="TOKEN_FOR_ALICE"
+BOB_TOKEN="TOKEN_FOR_BOB"
+ROOM_ID="pong-room-1"
+```
+
+## Optional: handshake-only check with curl
+
+This only verifies that nginx/Django accepts the upgrade path. It does not drive the match.
+
+```bash
+curl -k -i \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: SGVsbG9Xb3JsZDEyMzQ=" \
+  "https://localhost/ws/game/${ROOM_ID}/"
+```
+
+Expected result:
+- `101 Switching Protocols`, or
+- a proxy/backend error if websocket routing is broken
+
+## Connect player 1
+
+Terminal A:
+
+```bash
+npx wscat -n -c "wss://localhost/ws/game/${ROOM_ID}/"
+```
+
+Then send:
+
+```json
+{"type":"connect","token":"ALICE_TOKEN","resume":null}
+```
+
+Expected server message:
+
+```json
+{
+  "type": "join",
+  "player_number": 1,
+  "connected_players": 1,
+  "room_status": "waiting",
+  "resumed": false
+}
+```
+
+## Connect player 2
+
+Terminal B:
+
+```bash
+npx wscat -n -c "wss://localhost/ws/game/${ROOM_ID}/"
+```
+
+Then send:
+
+```json
+{"type":"connect","token":"BOB_TOKEN","resume":null}
+```
+
+Expected:
+- both clients receive a `join` event for themselves
+- once 2 players are connected, server starts the 60 tick/sec loop
+- clients begin receiving `state` events
+
+## Send input
+
+From player 1:
+
+```json
+{"type":"input","action":"paddle_up"}
+```
+
+Then:
+
+```json
+{"type":"input","action":"paddle_stop"}
+```
+
+Allowed values:
+- `paddle_up`
+- `paddle_down`
+- `paddle_stop`
+
+Invalid action example:
+
+```json
+{"type":"input","action":"jump"}
+```
+
+Expected error:
+
+```json
+{
+  "type": "error",
+  "code": "INVALID_ACTION",
+  "message": "Unknown action value."
+}
+```
+
+## Explicit leave -> forfeit win
+
+From one player:
+
+```json
+{"type":"leave"}
+```
+
+Expected result for the remaining player:
+
+```json
+{
+  "type": "disconnect",
+  "player_number": 2,
+  "reason": "leave"
+}
+```
+
+Then:
+
+```json
+{
+  "type": "match_end",
+  "winner": 1,
+  "final_score": [3, 2],
+  "reason": "left_match"
+}
+```
+
+## Unexpected disconnect -> 10s grace period
+
+Close one `wscat` client without sending `leave`.
+
+Expected on the remaining client:
+
+```json
+{
+  "type": "disconnect",
+  "player_number": 2,
+  "reason": "socket_closed"
+}
+```
+
+If the disconnected player does not reconnect within 10 seconds, the remaining player should receive:
+
+```json
+{
+  "type": "match_end",
+  "winner": 1,
+  "final_score": [4, 4],
+  "reason": "disconnect_timeout"
+}
+```
+
+## Resume within grace period
+
+Reconnect the disconnected player before the 10 second timeout:
+
+```bash
+npx wscat -n -c "wss://localhost/ws/game/${ROOM_ID}/"
+```
+
+Then send:
+
+```json
+{
+  "type": "connect",
+  "token": "BOB_TOKEN",
+  "resume": {
+    "last_tick": 1234,
+    "player_number": 2
+  }
+}
+```
+
+Expected:
+
+```json
+{
+  "type": "join",
+  "player_number": 2,
+  "connected_players": 2,
+  "room_status": "playing",
+  "resumed": true
+}
+```
+
+And the server immediately sends the latest `state`.
+
+## Duplicate connection without resume
+
+Open a second socket for the same logged-in user while the first one is still connected, then send:
+
+```json
+{"type":"connect","token":"ALICE_TOKEN","resume":null}
+```
+
+Expected:
+
+```json
+{
+  "type": "error",
+  "code": "DUPLICATE_CONNECTION",
+  "message": "This player is already connected. Use resume to replace the current socket."
+}
+```
+
+The second socket should then be closed by the server.
+
+## Resume replaces old socket
+
+Open a second socket for the same user and send:
+
+```json
+{
+  "type": "connect",
+  "token": "ALICE_TOKEN",
+  "resume": {
+    "last_tick": 1234,
+    "player_number": 1
+  }
+}
+```
+
+Expected:
+- the new socket receives `join` with `"resumed": true`
+- the old socket is closed
+- the player keeps the same slot
+- play continues from the current state
+
+## Failure cases to check
+
+- first message is not `connect` -> `HANDSHAKE_REQUIRED`
+- missing token -> `AUTH_REQUIRED`
+- invalid token -> `AUTH_INVALID`
+- room already has two different users -> `ROOM_FULL`
+- invalid JSON -> `INVALID_JSON`
+
+## Frontend integration notes
+
+### Expected UI states
+
+- `connecting`: socket opened, waiting to send or confirm `connect`
+- `waiting`: only one player connected, waiting for opponent
+- `ready`: both players connected, game about to start
+- `playing`: live match, render incoming `state` snapshots
+- `disconnected`: opponent socket dropped, grace period active
+- `finished`: `match_end` received, show winner and final score
+- `error`: unrecoverable socket or handshake failure
+
+### Error code handling
+
+Suggested frontend behavior:
+
+- `HANDSHAKE_REQUIRED`: client bug or bad socket flow, show error and reconnect fresh
+- `AUTH_REQUIRED`: missing token, redirect to login
+- `AUTH_INVALID`: expired/invalid token, clear auth and redirect to login
+- `ROOM_FULL`: show room unavailable message and let user pick another room
+- `INVALID_JSON`: client bug, log payload and stop retry loop
+- `INVALID_ACTION`: client bug, ignore input state until corrected
+- `DUPLICATE_CONNECTION`: keep the current active tab, close the new one unless this was an intentional resume flow
+- `UNSUPPORTED_EVENT`: client/server contract mismatch, log and stop sending that event
+
+### Rendering expectation
+
+- Server is authoritative.
+- Frontend should never simulate score, winner, or ball collisions for online mode.
+- Frontend may interpolate movement between `state` packets for smoother rendering, but the last received server `state` is the source of truth.
+- Client should discard stale `state` packets using `tick`.
+
+### Post-match behavior
+
+- After `match_end`, stop sending gameplay input.
+- Keep the player on the result screen or match screen summary until they leave manually.
+- No rematch flow is defined yet.
+- If `reason` is:
+  - `score`: show normal match result
+  - `left_match`: show that opponent left the match
+  - `disconnect_timeout`: show that opponent did not reconnect in time
+
+### Disconnect and resume UX
+
+- On `disconnect` with `reason: "socket_closed"`, show a reconnect-waiting state for up to 10 seconds.
+- If the disconnected player resumes, switch back to `playing` when `join` + fresh `state` arrive.
+- If timeout expires, expect `match_end` with `reason: "disconnect_timeout"`.
+
+### Room and start behavior
+
+- Room ID is provided by the route or frontend flow.
+- Match starts automatically when two players are connected.
+- No separate `start_match` event exists.

@@ -142,7 +142,7 @@ Sent to the remaining client when the other player disconnects unexpectedly.
 |---|---|---|---|
 | `type` | string | yes | Must be `"disconnect"` |
 | `player_number` | 1 \| 2 | yes | Which player left the room |
-| `reason` | string | yes | `"socket_closed"`, `"leave"`, or `"timeout"` |
+| `reason` | string | yes | `"socket_closed"` for unexpected disconnects, or `"leave"` for an explicit exit |
 
 ### `error`
 
@@ -221,13 +221,14 @@ Sent once when a point is scored, before the next serve begins.
 
 ### `match_end`
 
-Sent once when a player reaches the winning score.
+Sent once when the match ends, either by score or by forfeit.
 
 ```json
 {
   "type": "match_end",
   "winner": 1,
-  "final_score": [11, 7]
+  "final_score": [11, 7],
+  "reason": "score"
 }
 ```
 
@@ -236,6 +237,7 @@ Sent once when a player reaches the winning score.
 | `type` | string | yes | Must be `"match_end"` |
 | `winner` | 1 \| 2 | yes | Winning player |
 | `final_score` | [integer, integer] | yes | Final match score |
+| `reason` | string | yes | `"score"`, `"left_match"`, or `"disconnect_timeout"` |
 
 ---
 
@@ -263,6 +265,26 @@ Sent once when a player reaches the winning score.
 6. If resume fails:
    - server sends `error`
    - server closes the socket or forces a fresh reconnect
+
+### Disconnect timeout behavior
+
+- If a player closes the socket unexpectedly, the server sends `disconnect` to the remaining player and starts a `10s` reconnect grace timer.
+- If the disconnected player reconnects with `connect.resume` before the timer expires, the same player slot is restored and play continues.
+- If the timer expires first, the remaining player wins by forfeit and receives:
+
+```json
+{
+  "type": "match_end",
+  "winner": 2,
+  "final_score": [3, 2],
+  "reason": "disconnect_timeout"
+}
+```
+
+### Duplicate connection rule
+
+- If the same user opens a second socket **without** `resume`, the server rejects it as a duplicate connection.
+- If the same user opens a second socket **with** `resume`, the server replaces the old socket, keeps the same player slot, and continues using the new connection.
 
 ---
 
