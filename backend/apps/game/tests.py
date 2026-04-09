@@ -4,7 +4,8 @@ from unittest.mock import AsyncMock, patch
 
 from channels.routing import URLRouter
 from channels.testing import WebsocketCommunicator
-from django.test import SimpleTestCase
+from django.contrib.auth import get_user_model
+from django.test import SimpleTestCase, TestCase
 
 from apps.game.engine.engine import SERVE_DELAY
 from apps.game.engine.physics import CANVAS_WIDTH
@@ -14,9 +15,12 @@ from apps.game.consumers import (
 	DuplicateConnectionError,
 	GameRoom,
 	InvalidResumeError,
+	PlayerSession,
 	ROOMS,
 	validate_resume_payload,
 )
+from apps.game.models import Match, MatchParticipant, UserStats
+from apps.game.services import create_active_match, finalize_match_result
 
 
 class GameEngineTests(SimpleTestCase):
@@ -231,6 +235,67 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 
 		self.assertNotIn(room.room_id, ROOMS)
 
+	async def test_start_loop_creates_match_record_once(self) -> None:
+		room = GameRoom("room-persist-start")
+		room.players = {
+			1: PlayerSession(user_id=1, player_number=1, consumer=FakeConsumer()),
+			2: PlayerSession(user_id=2, player_number=2, consumer=FakeConsumer()),
+		}
+
+		with patch("apps.game.consumers.create_match_record", new=AsyncMock(return_value=123)) as create_match:
+			await room.start_loop()
+			self.assertEqual(room.current_match_id, 123)
+			create_match.assert_awaited_once_with([(1, 1), (2, 2)])
+			await room.stop_loop()
+
+	async def test_finish_match_persists_result_when_match_record_exists(self) -> None:
+		room = GameRoom("room-persist-finish")
+		room.current_match_id = 321
+		room.engine.score = [11, 7]
+
+		with patch("apps.game.consumers.finalize_match_record", new=AsyncMock()) as finalize_match:
+			await room._finish_match(1, "score")
+
+		finalize_match.assert_awaited_once_with(321, [11, 7], 1)
+		self.assertIsNone(room.current_match_id)
+
+	async def test_finish_match_broadcasts_even_if_persistence_fails(self) -> None:
+		room = GameRoom("room-persist-fail")
+		room.current_match_id = 654
+		room.engine.score = [11, 9]
+		player_one = FakeConsumer()
+		player_two = FakeConsumer()
+		room.players = {
+			1: PlayerSession(user_id=1, player_number=1, consumer=player_one),
+			2: PlayerSession(user_id=2, player_number=2, consumer=player_two),
+		}
+
+		with (
+			patch("apps.game.consumers.finalize_match_record", new=AsyncMock(side_effect=RuntimeError("db down"))),
+			patch("apps.game.consumers.logger.exception"),
+		):
+			await room._finish_match(1, "score")
+
+		self.assertIsNone(room.current_match_id)
+		self.assertIn(
+			{
+				"type": "match_end",
+				"winner": 1,
+				"final_score": [11, 9],
+				"reason": "score",
+			},
+			player_one.messages,
+		)
+		self.assertIn(
+			{
+				"type": "match_end",
+				"winner": 1,
+				"final_score": [11, 9],
+				"reason": "score",
+			},
+			player_two.messages,
+		)
+
 
 class ResumePayloadValidationTests(SimpleTestCase):
 	def test_validate_resume_payload_accepts_none(self) -> None:
@@ -262,3 +327,77 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 			self.assertEqual(response["code"], "HANDSHAKE_TIMEOUT")
 
 			await communicator.wait()
+
+
+class GamePersistenceServiceTests(TestCase):
+	def setUp(self) -> None:
+		self.user_model = get_user_model()
+		self.player_one = self.user_model.objects.create_user(
+			username="persist_p1",
+			email="persist_p1@example.com",
+			password="Passw0rd!123",
+		)
+		self.player_two = self.user_model.objects.create_user(
+			username="persist_p2",
+			email="persist_p2@example.com",
+			password="Passw0rd!123",
+		)
+
+	def test_create_active_match_creates_match_and_participants(self) -> None:
+		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
+
+		match = Match.objects.get(id=match_id)
+		participants = list(match.participants.order_by("team"))
+
+		self.assertEqual(match.status, Match.STATUS_ACTIVE)
+		self.assertIsNotNone(match.started_at)
+		self.assertEqual(len(participants), 2)
+		self.assertEqual(participants[0].user_id, self.player_one.id)
+		self.assertEqual(participants[0].team, 1)
+		self.assertEqual(participants[1].user_id, self.player_two.id)
+		self.assertEqual(participants[1].team, 2)
+
+	def test_create_active_match_rejects_invalid_slots(self) -> None:
+		with self.assertRaises(ValueError):
+			create_active_match([(1, self.player_one.id), (1, self.player_two.id)])
+
+		with self.assertRaises(ValueError):
+			create_active_match([(1, self.player_one.id), (2, self.player_one.id)])
+
+	def test_finalize_match_result_updates_scores_winner_and_stats(self) -> None:
+		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
+
+		finalize_match_result(match_id, [11, 7], 1)
+
+		match = Match.objects.get(id=match_id)
+		participants = {
+			participant.team: participant
+			for participant in MatchParticipant.objects.filter(match=match)
+		}
+		player_one_stats = UserStats.objects.get(user=self.player_one)
+		player_two_stats = UserStats.objects.get(user=self.player_two)
+
+		self.assertEqual(match.status, Match.STATUS_FINISHED)
+		self.assertIsNotNone(match.ended_at)
+		self.assertEqual(match.winner_participant_id, participants[1].id)
+		self.assertEqual(participants[1].score, 11)
+		self.assertEqual(participants[1].result, MatchParticipant.RESULT_WIN)
+		self.assertEqual(participants[2].score, 7)
+		self.assertEqual(participants[2].result, MatchParticipant.RESULT_LOSS)
+		self.assertEqual(player_one_stats.wins, 1)
+		self.assertEqual(player_one_stats.losses, 0)
+		self.assertIsNotNone(player_one_stats.last_match_at)
+		self.assertEqual(player_two_stats.wins, 0)
+		self.assertEqual(player_two_stats.losses, 1)
+
+	def test_finalize_match_result_is_idempotent_for_finished_match(self) -> None:
+		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
+
+		finalize_match_result(match_id, [11, 7], 1)
+		finalize_match_result(match_id, [11, 7], 1)
+
+		player_one_stats = UserStats.objects.get(user=self.player_one)
+		player_two_stats = UserStats.objects.get(user=self.player_two)
+
+		self.assertEqual(player_one_stats.wins, 1)
+		self.assertEqual(player_two_stats.losses, 1)
