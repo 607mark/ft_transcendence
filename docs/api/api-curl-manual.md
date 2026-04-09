@@ -439,3 +439,34 @@ curl -k -I https://localhost/media/avatars/user_<user_id>/<uuid>.<ext>
 ```
 Expected: `HTTP/1.1 200 OK` and `Content-Type: image/...`.
 If you get `404`, rebuild nginx and django-web (`docker compose up --build -d nginx django-web`) and re-upload.
+
+---
+
+## Game WebSocket
+
+The online Pong API is a WebSocket endpoint, not a normal HTTP endpoint.
+
+- Endpoint: `wss://localhost/ws/game/<room_id>/`
+- First client message must be:
+
+```json
+{
+  "type": "connect",
+  "token": "TOKEN_VALUE",
+  "resume": null
+}
+```
+
+You can use `curl` only for an upgrade handshake check:
+
+```bash
+curl -k -i \
+  -H "Connection: Upgrade" \
+  -H "Upgrade: websocket" \
+  -H "Sec-WebSocket-Version: 13" \
+  -H "Sec-WebSocket-Key: SGVsbG9Xb3JsZDEyMzQ=" \
+  "https://localhost/ws/game/<room_id>/"
+```
+
+For real interactive testing, use the dedicated WebSocket test doc:
+- `docs/api/game.md`
