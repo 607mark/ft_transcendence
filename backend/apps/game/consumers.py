@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import Any
@@ -13,6 +14,8 @@ from rest_framework.authtoken.models import Token
 from .engine.engine import GameEngine, GameInputs
 from .engine.paddle import PaddleInput
 from .services import create_active_match, finalize_match_result
+
+logger = logging.getLogger(__name__)
 
 TICK_RATE = 60
 TICK_INTERVAL = 1 / TICK_RATE
@@ -116,8 +119,13 @@ class GameRoom:
 		self.engine.status = "finished"
 		self.engine.winner = winner
 		await self.stop_loop()
-		if self.current_match_id is not None:
-			await finalize_match_record(self.current_match_id, list(self.engine.score), winner)
+		match_id = self.current_match_id
+		try:
+			if match_id is not None:
+				await finalize_match_record(match_id, list(self.engine.score), winner)
+		except Exception:
+			logger.exception("Failed to finalize match record", extra={"match_id": match_id, "room_id": self.room_id})
+		finally:
 			self.current_match_id = None
 		await self.broadcast(
 			{

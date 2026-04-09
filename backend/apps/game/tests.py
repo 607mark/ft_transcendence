@@ -259,6 +259,43 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 		finalize_match.assert_awaited_once_with(321, [11, 7], 1)
 		self.assertIsNone(room.current_match_id)
 
+	async def test_finish_match_broadcasts_even_if_persistence_fails(self) -> None:
+		room = GameRoom("room-persist-fail")
+		room.current_match_id = 654
+		room.engine.score = [11, 9]
+		player_one = FakeConsumer()
+		player_two = FakeConsumer()
+		room.players = {
+			1: PlayerSession(user_id=1, player_number=1, consumer=player_one),
+			2: PlayerSession(user_id=2, player_number=2, consumer=player_two),
+		}
+
+		with (
+			patch("apps.game.consumers.finalize_match_record", new=AsyncMock(side_effect=RuntimeError("db down"))),
+			patch("apps.game.consumers.logger.exception"),
+		):
+			await room._finish_match(1, "score")
+
+		self.assertIsNone(room.current_match_id)
+		self.assertIn(
+			{
+				"type": "match_end",
+				"winner": 1,
+				"final_score": [11, 9],
+				"reason": "score",
+			},
+			player_one.messages,
+		)
+		self.assertIn(
+			{
+				"type": "match_end",
+				"winner": 1,
+				"final_score": [11, 9],
+				"reason": "score",
+			},
+			player_two.messages,
+		)
+
 
 class ResumePayloadValidationTests(SimpleTestCase):
 	def test_validate_resume_payload_accepts_none(self) -> None:
@@ -320,6 +357,13 @@ class GamePersistenceServiceTests(TestCase):
 		self.assertEqual(participants[1].user_id, self.player_two.id)
 		self.assertEqual(participants[1].team, 2)
 
+	def test_create_active_match_rejects_invalid_slots(self) -> None:
+		with self.assertRaises(ValueError):
+			create_active_match([(1, self.player_one.id), (1, self.player_two.id)])
+
+		with self.assertRaises(ValueError):
+			create_active_match([(1, self.player_one.id), (2, self.player_one.id)])
+
 	def test_finalize_match_result_updates_scores_winner_and_stats(self) -> None:
 		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
 
@@ -344,4 +388,16 @@ class GamePersistenceServiceTests(TestCase):
 		self.assertEqual(player_one_stats.losses, 0)
 		self.assertIsNotNone(player_one_stats.last_match_at)
 		self.assertEqual(player_two_stats.wins, 0)
+		self.assertEqual(player_two_stats.losses, 1)
+
+	def test_finalize_match_result_is_idempotent_for_finished_match(self) -> None:
+		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
+
+		finalize_match_result(match_id, [11, 7], 1)
+		finalize_match_result(match_id, [11, 7], 1)
+
+		player_one_stats = UserStats.objects.get(user=self.player_one)
+		player_two_stats = UserStats.objects.get(user=self.player_two)
+
+		self.assertEqual(player_one_stats.wins, 1)
 		self.assertEqual(player_two_stats.losses, 1)

@@ -9,6 +9,12 @@ from .models import Match, MatchParticipant, UserStats
 def create_active_match(player_slots: list[tuple[int, int]]) -> int:
 	if len(player_slots) != 2:
 		raise ValueError("Exactly two player slots are required.")
+	player_numbers = [player_number for player_number, _ in player_slots]
+	user_ids = [user_id for _, user_id in player_slots]
+	if set(player_numbers) != {1, 2}:
+		raise ValueError("Player slots must use player numbers 1 and 2 exactly once.")
+	if len(set(user_ids)) != 2:
+		raise ValueError("Player slots must contain two distinct users.")
 
 	with transaction.atomic():
 		match = Match.objects.create(
@@ -38,6 +44,9 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 
 	with transaction.atomic():
 		match = Match.objects.select_for_update().get(id=match_id)
+		if match.status == Match.STATUS_FINISHED or match.ended_at is not None:
+			return
+
 		participants = {
 			participant.team: participant
 			for participant in MatchParticipant.objects.select_for_update()
