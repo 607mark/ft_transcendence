@@ -354,9 +354,10 @@ export class OnlineGame {
 
     if (state.status === 'finished') {
       this.connectionState = 'finished'
-    } else if (this.connectedPlayers < 2 || state.status === 'waiting') {
+    } else if (state.status === 'waiting') {
       this.connectionState = 'waiting'
     } else {
+      this.connectedPlayers = Math.max(this.connectedPlayers, 2)
       this.connectionState = 'playing'
     }
 
@@ -474,7 +475,7 @@ export class OnlineGame {
       ? 0
       : Math.max(0, Math.min(1, (timestamp - this.lastStateReceivedAt) / TICK_MS))
 
-    this.renderer.render(state, alpha)
+    this.renderer.render(state, alpha, { showRestartHint: false })
     this.renderRafId = window.requestAnimationFrame(this.renderFrame)
   }
 }

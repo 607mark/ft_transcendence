@@ -11,7 +11,7 @@
       </div>
       <div v-if="isOnlineMode" class="status-item">
         <span class="status-label">Status</span>
-        <span>{{ onlineSnapshot.connectionState }}</span>
+        <span>{{ statusLabel }}</span>
       </div>
       <div v-if="isOnlineMode && onlineSnapshot.playerNumber" class="status-item">
         <span class="status-label">Player</span>
@@ -29,8 +29,8 @@
       {{ onlineSnapshot.errorMessage }}
     </div>
 
-    <div v-if="isOnlineMode && onlineSnapshot.matchEndReason" class="notice">
-      Match ended: {{ onlineSnapshot.matchEndReason }}
+    <div v-if="isOnlineMode && matchEndMessage" class="notice">
+      {{ matchEndMessage }}
     </div>
 
     <div class="controls">
@@ -48,11 +48,6 @@
         <span class="controls-label">{{ isOnlineMode ? 'Online controls' : 'Game' }}</span>
         <span v-if="isOnlineMode"><kbd>W</kbd>/<kbd>↑</kbd> up &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> down</span>
         <span v-else><kbd>R</kbd> restart</span>
-      </div>
-      <div v-if="isOnlineMode" class="controls-separator" />
-      <div v-if="isOnlineMode" class="controls-group">
-        <span><kbd>R</kbd> restart</span>
-        <span class="text-muted">Not used online</span>
       </div>
     </div>
   </div>
@@ -82,6 +77,38 @@ const roomId = computed(() => {
 })
 
 const isOnlineMode = computed(() => roomId.value !== null)
+
+const statusLabel = computed(() => {
+  switch (onlineSnapshot.value.connectionState) {
+    case 'connecting':
+      return 'Connecting'
+    case 'waiting':
+      return 'Waiting'
+    case 'ready':
+      return 'Ready'
+    case 'playing':
+      return 'Playing'
+    case 'disconnected':
+      return 'Disconnected'
+    case 'finished':
+      return 'Finished'
+    case 'error':
+      return 'Error'
+  }
+})
+
+const matchEndMessage = computed(() => {
+  switch (onlineSnapshot.value.matchEndReason) {
+    case 'score':
+      return 'Match finished.'
+    case 'left_match':
+      return 'Match finished: opponent left the match.'
+    case 'disconnect_timeout':
+      return 'Match finished: opponent did not reconnect in time.'
+    default:
+      return null
+  }
+})
 
 const onlineSnapshot = ref<OnlineGameSnapshot>({
   connectionState: 'connecting',
@@ -228,11 +255,6 @@ watch(roomId, () => {
 
 .notice-error {
   color: #ff8d8d;
-}
-
-.text-muted {
-  color: #4a4a70;
-  font-size: 11px;
 }
 
 /* Controls hint row */
