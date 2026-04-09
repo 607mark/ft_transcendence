@@ -17,11 +17,13 @@ The server owns this state; clients receive it and render it.
     "y": 290.1,
     "vx": 320.0,
     "vy": -145.0,
+    "prevX": 409.8,
+    "prevY": 292.5,
     "radius": 8
   },
   "paddles": [
-    { "id": 1, "x": 20,  "y": 245.0, "width": 12, "height": 80 },
-    { "id": 2, "x": 768, "y": 310.5, "width": 12, "height": 80 }
+    { "id": 1, "x": 20,  "y": 245.0, "prevY": 244.0, "width": 12, "height": 80 },
+    { "id": 2, "x": 768, "y": 310.5, "prevY": 308.0, "width": 12, "height": 80 }
   ],
   "score": [3, 2]
 }
@@ -48,6 +50,8 @@ The server owns this state; clients receive it and render it.
 | `y` | float | px | Vertical center position |
 | `vx` | float | px/s | Horizontal velocity (positive = rightward) |
 | `vy` | float | px/s | Vertical velocity (positive = downward) |
+| `prevX` | float | px | Ball X at the start of the previous physics step |
+| `prevY` | float | px | Ball Y at the start of the previous physics step |
 | `radius` | integer | px | Collision and render radius. Fixed at 8. |
 
 ### `paddles[i]`
@@ -57,6 +61,7 @@ The server owns this state; clients receive it and render it.
 | `id` | 1 \| 2 | — | Player identifier |
 | `x` | float | px | Left edge X. Fixed per player (P1=20, P2=768). |
 | `y` | float | px | Top edge Y. Changes each tick. |
+| `prevY` | float | px | Paddle Y at the start of the previous physics step |
 | `width` | integer | px | Fixed at 12. |
 | `height` | integer | px | Fixed at 80. |
 
@@ -76,7 +81,7 @@ waiting
 
 ## Notes
 
-- `vx` and `vy` are included in the `game_state` WebSocket message for client-side interpolation.
-- The full schema above is the server internal representation. The WebSocket `game_state` event may omit `radius`, `width`, and `height` since they are constants (clients hard-code them).
+- `prevX`, `prevY`, and `vx` / `vy` are included in the WebSocket `state` message for interpolation and smooth rendering.
+- The WebSocket `state` event uses the same snapshot shape shown above.
 - TypeScript interface in `frontend/game/GameEngine.ts` must match this schema.
-- Python dataclass in `backend/apps/game/engine.py` (Week 3) must match this schema.
+- Python engine in `backend/apps/game/engine/engine.py` must match this schema.
