@@ -83,6 +83,7 @@ export type OnlineGameSnapshot = {
   score: [number, number]
   errorCode: string | null
   errorMessage: string | null
+  infoMessage: string | null
   matchEndReason: 'score' | 'left_match' | 'disconnect_timeout' | null
 }
 
@@ -152,6 +153,7 @@ export class OnlineGame {
   private lastStateReceivedAt = 0
   private errorCode: string | null = null
   private errorMessage: string | null = null
+  private infoMessage: string | null = null
   private matchEndReason: 'score' | 'left_match' | 'disconnect_timeout' | null = null
   private activeInput: 'paddle_up' | 'paddle_down' | 'paddle_stop' = 'paddle_stop'
   private readonly keys = new Set<string>()
@@ -211,6 +213,7 @@ export class OnlineGame {
       score: [...this.score] as [number, number],
       errorCode: this.errorCode,
       errorMessage: this.errorMessage,
+      infoMessage: this.infoMessage,
       matchEndReason: this.matchEndReason
     }
   }
@@ -230,6 +233,7 @@ export class OnlineGame {
     this.connectionState = this.joined && resume ? 'connecting' : 'connecting'
     this.errorCode = null
     this.errorMessage = null
+    this.infoMessage = null
     this.emitUpdate()
 
     const socket = new WebSocket(this.buildWebSocketUrl())
@@ -331,6 +335,7 @@ export class OnlineGame {
     this.shouldAttemptResume = false
     this.reconnectDeadlineAt = null
     this.clearReconnectTimer()
+    this.infoMessage = null
 
     if (payload.room_status === 'waiting') {
       this.connectionState = 'waiting'
@@ -365,6 +370,14 @@ export class OnlineGame {
   }
 
   private handleDisconnect(payload: DisconnectEvent): void {
+    if (this.connectionState === 'finished' || this.matchEndReason !== null || this.gameState?.status === 'finished') {
+      this.infoMessage = payload.reason === 'leave'
+        ? 'Opponent left the room.'
+        : 'Opponent disconnected after the match ended.'
+      this.emitUpdate()
+      return
+    }
+
     if (payload.reason === 'socket_closed') {
       this.connectionState = 'disconnected'
       this.errorCode = null
@@ -382,6 +395,7 @@ export class OnlineGame {
     this.shouldAttemptResume = false
     this.reconnectDeadlineAt = null
     this.clearReconnectTimer()
+    this.infoMessage = null
 
     if (this.gameState !== null) {
       this.gameState = {
@@ -399,6 +413,7 @@ export class OnlineGame {
     this.connectionState = 'error'
     this.errorCode = payload.code
     this.errorMessage = payload.message
+    this.infoMessage = null
     this.shouldAttemptResume = false
     this.emitUpdate()
   }
@@ -471,9 +486,10 @@ export class OnlineGame {
     if (!this.running) return
 
     const state = this.gameState ?? EMPTY_STATE
-    const alpha = this.gameState === null
-      ? 0
-      : Math.max(0, Math.min(1, (timestamp - this.lastStateReceivedAt) / TICK_MS))
+    const shouldInterpolate = this.gameState !== null && state.status === 'playing'
+    const alpha = shouldInterpolate
+      ? Math.max(0, Math.min(1, (timestamp - this.lastStateReceivedAt) / TICK_MS))
+      : 1
 
     this.renderer.render(state, alpha, { showRestartHint: false })
     this.renderRafId = window.requestAnimationFrame(this.renderFrame)
