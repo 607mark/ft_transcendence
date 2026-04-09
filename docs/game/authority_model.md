@@ -29,15 +29,15 @@ keyboard event
   ▼
 send {type:"input",				──────────────────────►			receive input
 	  action:"paddle_up"}											│
-																	▼
+																▼
 																apply to paddle state
 																run physics tick
-																compute new game_state
+																compute new state
 																	│
-receive game_state  ◄──────────────────────────────────── 		broadcast to room
+receive state  ◄──────────────────────────────────── 		broadcast to room
 render with interp
 																	▼
-																receive game_state
+																receive state
 																render with interp
 ```
 
@@ -58,7 +58,7 @@ Week 3+ (online):   Browser  →  WebSocket  →  Django GameEngine  →  WebSoc
 
 ## Client rendering strategy
 
-Clients receive `game_state` at 60 Hz but render at their native refresh rate (60/120/144 Hz). To avoid jitter:
+Clients receive `state` at 60 Hz but render at their native refresh rate (60/120/144 Hz). To avoid jitter:
 
 - **Interpolation**: Render positions are interpolated between the previous and current physics state using `alpha = accumulator / FIXED_STEP`.
 - **No prediction for Week 3 MVP**: clients render only confirmed server state, not predicted state. Latency compensation (client-side prediction + server reconciliation) is out of scope for the MVP.
@@ -74,5 +74,5 @@ See `ws_events_spec.md` for tick ordering and stale packet handling.
 | Who runs physics? | Server (Week 3+), Browser (Week 1-2 local only) |
 | Who resolves collisions? | Server |
 | What does the client send? | Only `input` events |
-| What does the client render? | Server-broadcast `game_state` (interpolated) |
+| What does the client render? | Server-broadcast `state` (interpolated) |
 | Can a client cheat? | No — server ignores position data from clients |
