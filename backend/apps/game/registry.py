@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime
 from datetime import timedelta
 from secrets import choice
 from threading import Lock
@@ -29,8 +30,8 @@ class RoomRegistryEntry:
 	code: str
 	created_by_user_id: int
 	state: str
-	created_at: object
-	expires_at: object | None
+	created_at: datetime
+	expires_at: datetime | None
 	room: "GameRoom | None" = None
 
 

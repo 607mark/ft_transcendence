@@ -14,7 +14,6 @@ from rest_framework.authtoken.models import Token
 from .engine.engine import GameEngine, GameInputs
 from .engine.paddle import PaddleInput
 from .registry import (
-	ROOM_REGISTRY,
 	ROOM_STATE_FINISHED,
 	ROOM_STATE_OPEN,
 	cleanup_expired_rooms,
@@ -363,10 +362,6 @@ class GameRoom:
 		finally:
 			self.running = False
 			self.loop_task = None
-
-
-# --- Async DB helpers used by the websocket room ---
-ROOMS = ROOM_REGISTRY
 
 
 @database_sync_to_async
