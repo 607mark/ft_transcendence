@@ -22,7 +22,7 @@
       <div class="lobby-section">
         <div class="lobby-section-copy">
           <span class="status-label">Online</span>
-          <p>{{ isLoggedIn ? 'Create a 4-character room code automatically or enter one to join.' : 'Online matches require login or signup before joining a room.' }}</p>
+          <p>{{ isLoggedIn ? 'Create a backend room code automatically or enter one to join an existing room.' : 'Online matches require login or signup before joining a room.' }}</p>
         </div>
 
         <div v-if="!isLoggedIn" class="auth-room-actions">
@@ -158,6 +158,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { LocalGame } from '../../game/LocalGame'
 import { OnlineGame, type OnlineGameSnapshot } from '../../game/OnlineGame'
+import { apiCreateGameRoom } from '@/services/game'
 import { useUserStore } from '@/stores/user'
 
 definePageMeta({ layout: false })
@@ -353,15 +354,6 @@ function normalizeRoomCode(value: string): string {
     .slice(0, 4)
 }
 
-function generateRoomCode(): string {
-  const charset = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
-  let code = ''
-  for (let i = 0; i < 4; i += 1) {
-    code += charset[Math.floor(Math.random() * charset.length)]
-  }
-  return code
-}
-
 function onRoomInput(event: Event) {
   const target = event.target as HTMLInputElement
   const normalized = normalizeRoomCode(target.value)
@@ -384,8 +376,36 @@ function cancelJoinRoom() {
 }
 
 async function createRoom() {
-  roomDraft.value = generateRoomCode()
-  await joinOnlineRoom()
+  if (!isLoggedIn.value || !userStore.getToken) {
+    toast.add({
+      title: 'Login required',
+      description: 'You need to log in before creating an online room.',
+      color: 'warning'
+    })
+    return
+  }
+
+  try {
+    const result = await apiCreateGameRoom(userStore.getToken)
+    roomDraft.value = result.roomCode
+
+    toast.add({
+      title: result.created ? 'Room created' : 'Open room reused',
+      description: `Room ${result.roomCode}`,
+      color: 'success'
+    })
+
+    await router.push({
+      path: '/game',
+      query: { room: result.roomCode }
+    })
+  } catch (error) {
+    toast.add({
+      title: 'Room creation failed',
+      description: error instanceof Error ? error.message : 'Could not create room.',
+      color: 'error'
+    })
+  }
 }
 
 async function joinOnlineRoom() {
