@@ -133,7 +133,7 @@ class GameRoom:
 			else:
 				mark_room_open(self.room_id, None)
 
-# --- Match finalization / room-state transitions ---
+	# --- Match finalization / room-state transitions ---
 	async def _finish_match(self, winner: int, reason: str) -> None:
 		self._cancel_all_disconnect_timeouts()
 		self.engine.status = "finished"
@@ -388,7 +388,7 @@ def parse_input_action(action: str) -> PaddleInput:
 
 
 class GameConsumer(AsyncWebsocketConsumer):
-# --- WebSocket connection / handshake flow ---
+	# --- WebSocket connection / handshake flow ---
 	async def connect(self) -> None:
 		self.room_id = self.scope["url_route"]["kwargs"]["room_id"].upper()
 		self.user_id: int | None = None
@@ -601,7 +601,7 @@ class GameConsumer(AsyncWebsocketConsumer):
 		if join_payload["connected_players"] == 2 or join_payload["resumed"]:
 			await room.send_state_to(self)
 
-# --- Post-handshake events ---
+	# --- Post-handshake events ---
 	async def _handle_input(self, message: dict[str, Any]) -> None:
 		if self.user_id is None:
 			await self.send_json(
