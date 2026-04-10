@@ -95,6 +95,19 @@ type OnlineGameOptions = {
   reconnectGraceMs?: number
 }
 
+function getFriendlyErrorMessage(code: string, fallback: string): string {
+  switch (code) {
+    case 'ROOM_CLOSED':
+      return 'This match is already over.'
+    case 'ROOM_FULL':
+      return 'This match is already full.'
+    case 'ROOM_NOT_FOUND':
+      return 'Room code does not exist.'
+    default:
+      return fallback
+  }
+}
+
 const EMPTY_STATE: GameState = {
   tick: 0,
   status: 'waiting',
@@ -412,7 +425,7 @@ export class OnlineGame {
   private handleError(payload: ErrorEvent): void {
     this.connectionState = 'error'
     this.errorCode = payload.code
-    this.errorMessage = payload.message
+    this.errorMessage = getFriendlyErrorMessage(payload.code, payload.message)
     this.infoMessage = null
     this.shouldAttemptResume = false
     this.emitUpdate()
