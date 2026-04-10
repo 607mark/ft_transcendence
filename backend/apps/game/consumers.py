@@ -13,15 +13,28 @@ from rest_framework.authtoken.models import Token
 
 from .engine.engine import GameEngine, GameInputs
 from .engine.paddle import PaddleInput
+from .registry import (
+	ROOM_STATE_FINISHED,
+	ROOM_STATE_OPEN,
+	cleanup_expired_rooms,
+	get_room_entry,
+	mark_room_active,
+	mark_room_finished,
+	mark_room_open,
+	normalize_room_code,
+	set_room_instance,
+)
 from .services import create_active_match, finalize_match_result
 
 logger = logging.getLogger(__name__)
 
+# --- Online loop / room lifecycle timing ---
 TICK_RATE = 60
 TICK_INTERVAL = 1 / TICK_RATE
 DISCONNECT_GRACE_PERIOD = 10.0
 HANDSHAKE_TIMEOUT_SECONDS = 5.0
 
+# --- WebSocket input -> engine input mapping ---
 INPUT_ACTIONS: dict[str, PaddleInput] = {
 	"paddle_up": "up",
 	"paddle_down": "down",
@@ -50,6 +63,7 @@ class InvalidResumeError(Exception):
 	pass
 
 
+# --- Resume payload validation ---
 def validate_resume_payload(resume: Any) -> dict[str, Any] | None:
 	if resume is None:
 		return None
@@ -69,7 +83,7 @@ def validate_resume_payload(resume: Any) -> dict[str, Any] | None:
 
 class GameRoom:
 	def __init__(self, room_id: str):
-		self.room_id = room_id
+		self.room_id = normalize_room_code(room_id)
 		self.engine = GameEngine()
 		self.players: dict[int, PlayerSession] = {}
 		self.disconnect_tasks: dict[int, asyncio.Task[None]] = {}
@@ -112,13 +126,20 @@ class GameRoom:
 
 	def _cleanup_if_empty(self) -> None:
 		if not self.players:
-			ROOMS.pop(self.room_id, None)
+			# Room registry stays alive after players leave so the same code
+			# cannot silently recreate a fresh match on reload.
+			if self.engine.status == "finished" or self.current_match_id is not None:
+				mark_room_finished(self.room_id, None)
+			else:
+				mark_room_open(self.room_id, None)
 
+	# --- Match finalization / room-state transitions ---
 	async def _finish_match(self, winner: int, reason: str) -> None:
 		self._cancel_all_disconnect_timeouts()
 		self.engine.status = "finished"
 		self.engine.winner = winner
 		await self.stop_loop()
+		mark_room_finished(self.room_id, self)
 		match_id = self.current_match_id
 		try:
 			if match_id is not None:
@@ -224,6 +245,7 @@ class GameRoom:
 			return
 		if self.current_match_id is None:
 			self.current_match_id = await create_match_record(self._player_slots())
+		mark_room_active(self.room_id, self)
 		self.running = True
 		self.loop_task = asyncio.create_task(self._game_loop())
 
@@ -342,9 +364,6 @@ class GameRoom:
 			self.loop_task = None
 
 
-ROOMS: dict[str, GameRoom] = {}
-
-
 @database_sync_to_async
 def get_user_id_from_token(token_key: str) -> int | None:
 	token = Token.objects.filter(key=token_key).first()
@@ -369,8 +388,9 @@ def parse_input_action(action: str) -> PaddleInput:
 
 
 class GameConsumer(AsyncWebsocketConsumer):
+	# --- WebSocket connection / handshake flow ---
 	async def connect(self) -> None:
-		self.room_id = self.scope["url_route"]["kwargs"]["room_id"]
+		self.room_id = self.scope["url_route"]["kwargs"]["room_id"].upper()
 		self.user_id: int | None = None
 		self.joined = False
 		self.closed_by_leave = False
@@ -403,7 +423,8 @@ class GameConsumer(AsyncWebsocketConsumer):
 		self._cancel_handshake_timeout()
 		if self.closed_by_leave or self.closed_by_replacement or not self.joined or self.user_id is None:
 			return
-		room = ROOMS.get(self.room_id)
+		entry = get_room_entry(self.room_id)
+		room = entry.room if entry is not None else None
 		if room is not None:
 			await room.mark_disconnected(self.user_id, "socket_closed")
 
@@ -499,12 +520,46 @@ class GameConsumer(AsyncWebsocketConsumer):
 			await self.close()
 			return
 
-		room = ROOMS.get(self.room_id)
-		created_room = False
+		cleanup_expired_rooms()
+		entry = get_room_entry(self.room_id)
+		if entry is None:
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "ROOM_NOT_FOUND",
+					"message": "Room code does not exist.",
+				}
+			)
+			await self.close()
+			return
+		if entry.state == ROOM_STATE_FINISHED:
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "ROOM_CLOSED",
+					"message": "This room is no longer joinable.",
+				}
+			)
+			await self.close()
+			return
+
+		room = entry.room
 		if room is None:
+			# A room code must already exist in the registry. The WebSocket
+			# connection may attach the first live GameRoom instance to it,
+			# but it must not create arbitrary codes on demand.
+			if entry.state != ROOM_STATE_OPEN:
+				await self.send_json(
+					{
+						"type": "error",
+						"code": "ROOM_CLOSED",
+						"message": "This room is not available right now.",
+					}
+				)
+				await self.close()
+				return
 			room = GameRoom(self.room_id)
-			ROOMS[self.room_id] = room
-			created_room = True
+			set_room_instance(self.room_id, room)
 		try:
 			join_payload = await room.join(self, user_id, resume)
 		except RoomFullError:
@@ -528,8 +583,6 @@ class GameConsumer(AsyncWebsocketConsumer):
 			await self.close()
 			return
 		except InvalidResumeError as exc:
-			if created_room and not room.players:
-				ROOMS.pop(self.room_id, None)
 			await self.send_json(
 				{
 					"type": "error",
@@ -548,6 +601,7 @@ class GameConsumer(AsyncWebsocketConsumer):
 		if join_payload["connected_players"] == 2 or join_payload["resumed"]:
 			await room.send_state_to(self)
 
+	# --- Post-handshake events ---
 	async def _handle_input(self, message: dict[str, Any]) -> None:
 		if self.user_id is None:
 			await self.send_json(
@@ -582,14 +636,16 @@ class GameConsumer(AsyncWebsocketConsumer):
 			)
 			return
 
-		room = ROOMS.get(self.room_id)
+		entry = get_room_entry(self.room_id)
+		room = entry.room if entry is not None else None
 		if room is not None:
 			await room.set_input(self.user_id, engine_action)
 
 	async def _handle_leave(self) -> None:
 		if self.user_id is None:
 			return
-		room = ROOMS.get(self.room_id)
+		entry = get_room_entry(self.room_id)
+		room = entry.room if entry is not None else None
 		if room is not None:
 			await room.remove_player(self.user_id, "leave")
 		self.closed_by_leave = True

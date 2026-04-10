@@ -2,11 +2,13 @@
 
 ## Endpoint
 
+- `POST https://localhost/api/v1/game/rooms`
 - `GET wss://localhost/ws/game/<room_id>/`
 - Local dev without nginx TLS: `ws://127.0.0.1:8000/ws/game/<room_id>/`
 - WebSocket handshake succeeds first, then the client must send a `connect` JSON event
-- `room_id` comes from the client route / lobby flow
-- Rooms are created lazily in backend memory on first connect to a given `room_id`
+- `room_id` comes from the create-room API or lobby flow
+- Rooms are stored in backend memory and must exist before a WebSocket client can join them
+- Unknown or finished room codes are rejected; the server no longer auto-creates rooms on raw WebSocket connect
 
 ## Important note about curl
 
@@ -25,7 +27,6 @@ Create two users and log them in first.
 ```bash
 ALICE_TOKEN="TOKEN_FOR_ALICE"
 BOB_TOKEN="TOKEN_FOR_BOB"
-ROOM_ID="pong-room-1"
 ```
 
 Replace `TOKEN_FOR_ALICE` and `TOKEN_FOR_BOB` below with the real login tokens you got from the auth API.
@@ -46,6 +47,33 @@ curl -k -i \
 Expected result:
 - `101 Switching Protocols`, or
 - a proxy/backend error if websocket routing is broken
+
+## Create a room
+
+Create a room first with an authenticated API request:
+
+```bash
+curl -k -X POST https://localhost/api/v1/game/rooms \
+  -H "Authorization: Token ${ALICE_TOKEN}"
+```
+
+Expected response:
+
+```json
+{
+  "room_code": "AB12",
+  "status": "open",
+  "expires_in_seconds": 600
+}
+```
+
+If the same authenticated user already has an open room, the API returns that existing code again instead of creating a new one.
+
+Then export the code for the WebSocket examples:
+
+```bash
+ROOM_ID="AB12"
+```
 
 ## Connect player 1
 
@@ -91,6 +119,28 @@ Expected:
 - both clients receive a `join` event for themselves
 - once 2 players are connected, server starts the 60 tick/sec loop
 - clients begin receiving `state` events
+
+## Join an unknown room
+
+If a client tries to connect to a code that does not exist, the server rejects it:
+
+```json
+{
+  "type": "error",
+  "code": "ROOM_NOT_FOUND",
+  "message": "Room code does not exist."
+}
+```
+
+If the room previously existed but is no longer joinable, the server returns:
+
+```json
+{
+  "type": "error",
+  "code": "ROOM_CLOSED",
+  "message": "This room is no longer joinable."
+}
+```
 
 ## Send input
 

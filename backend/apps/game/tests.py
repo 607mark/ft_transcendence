@@ -1,11 +1,15 @@
 import asyncio
+from datetime import timedelta
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, patch
 
 from channels.routing import URLRouter
 from channels.testing import WebsocketCommunicator
 from django.contrib.auth import get_user_model
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.utils import timezone
+from rest_framework.authtoken.models import Token
+from rest_framework.test import APIClient
 
 from apps.game.engine.engine import SERVE_DELAY
 from apps.game.engine.physics import CANVAS_WIDTH
@@ -16,11 +20,38 @@ from apps.game.consumers import (
 	GameRoom,
 	InvalidResumeError,
 	PlayerSession,
-	ROOMS,
 	validate_resume_payload,
 )
 from apps.game.models import Match, MatchParticipant, UserStats
+from apps.game.registry import (
+	FINISHED_ROOM_TTL_SECONDS,
+	OPEN_ROOM_TTL_SECONDS,
+	ROOM_REGISTRY,
+	ROOM_STATE_FINISHED,
+	ROOM_STATE_OPEN,
+	RoomRegistryEntry,
+	normalize_room_code,
+)
 from apps.game.services import create_active_match, finalize_match_result
+
+
+def register_test_room(room: GameRoom, state: str = ROOM_STATE_OPEN) -> RoomRegistryEntry:
+	now = timezone.now()
+	code = normalize_room_code(room.room_id)
+	entry = RoomRegistryEntry(
+		code=code,
+		created_by_user_id=1,
+		state=state,
+		created_at=now,
+		expires_at=(
+			now + timedelta(seconds=OPEN_ROOM_TTL_SECONDS)
+			if state == ROOM_STATE_OPEN
+			else now + timedelta(seconds=FINISHED_ROOM_TTL_SECONDS)
+		),
+		room=room,
+	)
+	ROOM_REGISTRY[code] = entry
+	return entry
 
 
 class GameEngineTests(SimpleTestCase):
@@ -107,18 +138,19 @@ class FakeConsumer:
 
 class GameRoomTests(IsolatedAsyncioTestCase):
 	async def asyncSetUp(self) -> None:
-		ROOMS.clear()
+		ROOM_REGISTRY.clear()
 
 	async def asyncTearDown(self) -> None:
-		for room in list(ROOMS.values()):
-			room._cancel_all_disconnect_timeouts()
-			await room.stop_loop()
-		ROOMS.clear()
+		for entry in list(ROOM_REGISTRY.values()):
+			if entry.room is not None:
+				entry.room._cancel_all_disconnect_timeouts()
+				await entry.room.stop_loop()
+		ROOM_REGISTRY.clear()
 
 	async def test_leave_finishes_match_for_remaining_player(self) -> None:
 		room = GameRoom("room-leave")
 		room.start_loop = AsyncMock()
-		ROOMS[room.room_id] = room
+		register_test_room(room)
 
 		player_one = FakeConsumer()
 		player_two = FakeConsumer()
@@ -144,7 +176,7 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 	async def test_disconnect_timeout_finishes_match_for_remaining_player(self) -> None:
 		room = GameRoom("room-timeout")
 		room.start_loop = AsyncMock()
-		ROOMS[room.room_id] = room
+		register_test_room(room)
 
 		player_one = FakeConsumer()
 		player_two = FakeConsumer()
@@ -226,17 +258,21 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 	async def test_room_cleanup_when_empty(self) -> None:
 		room = GameRoom("room-empty")
 		room.start_loop = AsyncMock()
-		ROOMS[room.room_id] = room
+		register_test_room(room)
 
 		player = FakeConsumer()
 		await room.join(player, 1, None)
 
 		await room.remove_player(1, "leave")
 
-		self.assertNotIn(room.room_id, ROOMS)
+		entry = ROOM_REGISTRY.get(room.room_id)
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.state, ROOM_STATE_OPEN)
+		self.assertIsNone(entry.room)
 
 	async def test_start_loop_creates_match_record_once(self) -> None:
 		room = GameRoom("room-persist-start")
+		register_test_room(room)
 		room.players = {
 			1: PlayerSession(user_id=1, player_number=1, consumer=FakeConsumer()),
 			2: PlayerSession(user_id=2, player_number=2, consumer=FakeConsumer()),
@@ -250,6 +286,7 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 
 	async def test_finish_match_persists_result_when_match_record_exists(self) -> None:
 		room = GameRoom("room-persist-finish")
+		register_test_room(room)
 		room.current_match_id = 321
 		room.engine.score = [11, 7]
 
@@ -261,6 +298,7 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 
 	async def test_finish_match_broadcasts_even_if_persistence_fails(self) -> None:
 		room = GameRoom("room-persist-fail")
+		register_test_room(room)
 		room.current_match_id = 654
 		room.engine.score = [11, 9]
 		player_one = FakeConsumer()
@@ -295,6 +333,26 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 			},
 			player_two.messages,
 		)
+		self.assertEqual(ROOM_REGISTRY[room.room_id].state, ROOM_STATE_FINISHED)
+
+	async def test_finished_room_is_retained_when_empty(self) -> None:
+		room = GameRoom("room-finished")
+		room.start_loop = AsyncMock()
+		register_test_room(room)
+
+		player_one = FakeConsumer()
+		player_two = FakeConsumer()
+		await room.join(player_one, 1, None)
+		await room.join(player_two, 2, None)
+		room.engine.score = [6, 4]
+
+		await room.remove_player(1, "leave")
+		await room.remove_player(2, "leave")
+
+		entry = ROOM_REGISTRY.get(room.room_id)
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.state, ROOM_STATE_FINISHED)
+		self.assertIsNone(entry.room)
 
 
 class ResumePayloadValidationTests(SimpleTestCase):
@@ -312,10 +370,11 @@ class ResumePayloadValidationTests(SimpleTestCase):
 
 class GameConsumerTests(IsolatedAsyncioTestCase):
 	async def asyncTearDown(self) -> None:
-		for room in list(ROOMS.values()):
-			room._cancel_all_disconnect_timeouts()
-			await room.stop_loop()
-		ROOMS.clear()
+		for entry in list(ROOM_REGISTRY.values()):
+			if entry.room is not None:
+				entry.room._cancel_all_disconnect_timeouts()
+				await entry.room.stop_loop()
+		ROOM_REGISTRY.clear()
 
 	async def test_handshake_timeout_closes_idle_socket(self) -> None:
 		with patch("apps.game.consumers.HANDSHAKE_TIMEOUT_SECONDS", 0.001):
@@ -327,6 +386,96 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 			self.assertEqual(response["code"], "HANDSHAKE_TIMEOUT")
 
 			await communicator.wait()
+
+	async def test_unknown_room_is_rejected(self) -> None:
+		communicator = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/MISS/")
+		connected, _ = await communicator.connect()
+		self.assertTrue(connected)
+
+		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)):
+			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
+			response = await communicator.receive_json_from()
+
+		self.assertEqual(response["code"], "ROOM_NOT_FOUND")
+		await communicator.wait()
+
+	async def test_existing_open_room_accepts_first_join(self) -> None:
+		now = timezone.now()
+		ROOM_REGISTRY["AB12"] = RoomRegistryEntry(
+			code="AB12",
+			created_by_user_id=1,
+			state=ROOM_STATE_OPEN,
+			created_at=now,
+			expires_at=now + timedelta(seconds=OPEN_ROOM_TTL_SECONDS),
+			room=None,
+		)
+
+		communicator = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/AB12/")
+		connected, _ = await communicator.connect()
+		self.assertTrue(connected)
+
+		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)):
+			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
+			response = await communicator.receive_json_from()
+
+		self.assertEqual(response["type"], "join")
+		self.assertEqual(response["room_status"], "waiting")
+		self.assertIsNotNone(ROOM_REGISTRY["AB12"].room)
+		await communicator.disconnect()
+
+	async def test_finished_room_is_closed_to_new_connects(self) -> None:
+		room = GameRoom("DONE")
+		register_test_room(room, state=ROOM_STATE_FINISHED)
+
+		communicator = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/DONE/")
+		connected, _ = await communicator.connect()
+		self.assertTrue(connected)
+
+		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)):
+			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
+			response = await communicator.receive_json_from()
+
+		self.assertEqual(response["code"], "ROOM_CLOSED")
+		await communicator.wait()
+
+
+@override_settings(SECRET_KEY="test-secret-key")
+class GameRoomApiTests(TestCase):
+	def setUp(self) -> None:
+		self.user_model = get_user_model()
+		self.user = self.user_model.objects.create_user(
+			username="room_owner",
+			email="room_owner@example.com",
+			password="Passw0rd!123",
+		)
+		self.token = Token.objects.create(user=self.user)
+		self.client = APIClient()
+		self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+	def tearDown(self) -> None:
+		ROOM_REGISTRY.clear()
+
+	def test_create_room_registers_open_room_code(self) -> None:
+		response = self.client.post("/api/v1/game/rooms")
+
+		self.assertEqual(response.status_code, 201)
+		self.assertRegex(response.data["room_code"], r"^[A-Z0-9]{4}$")
+		self.assertEqual(response.data["status"], ROOM_STATE_OPEN)
+
+		entry = ROOM_REGISTRY.get(response.data["room_code"])
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.created_by_user_id, self.user.id)
+		self.assertEqual(entry.state, ROOM_STATE_OPEN)
+		self.assertIsNone(entry.room)
+
+	def test_create_room_reuses_existing_open_room_for_same_user(self) -> None:
+		first_response = self.client.post("/api/v1/game/rooms")
+		second_response = self.client.post("/api/v1/game/rooms")
+
+		self.assertEqual(first_response.status_code, 201)
+		self.assertEqual(second_response.status_code, 200)
+		self.assertEqual(first_response.data["room_code"], second_response.data["room_code"])
+		self.assertEqual(len(ROOM_REGISTRY), 1)
 
 
 class GamePersistenceServiceTests(TestCase):

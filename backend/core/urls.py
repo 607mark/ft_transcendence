@@ -20,6 +20,7 @@ from django.contrib import admin
 from django.urls import path
 
 from apps.chat import views as chat_views
+from apps.game import views as game_views
 from apps.users import views as user_views
 from core.views import health
 
@@ -32,6 +33,10 @@ urlpatterns = [
     path('api/v1/profile/me', user_views.ProfileView.as_view()),
     path('api/v1/friends', user_views.FriendsView.as_view()),
     path('api/v1/messages', chat_views.MessagesView.as_view()),
+    # Explicit room creation for online Pong. WebSocket joins must target
+    # an existing code from this endpoint; raw socket connects no longer
+    # create rooms implicitly.
+    path('api/v1/game/rooms', game_views.CreateRoomView.as_view()),
 ]
 
 if settings.DEBUG:

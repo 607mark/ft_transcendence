@@ -446,6 +446,7 @@ If you get `404`, rebuild nginx and django-web (`docker compose up --build -d ng
 
 The online Pong API is a WebSocket endpoint, not a normal HTTP endpoint.
 
+- Create the room first with `POST /api/v1/game/rooms`.
 - Endpoint: `wss://localhost/ws/game/<room_id>/`
 - First client message must be:
 
@@ -457,6 +458,25 @@ The online Pong API is a WebSocket endpoint, not a normal HTTP endpoint.
 }
 ```
 
+Create room example:
+
+```bash
+curl -k -i -X POST https://localhost/api/v1/game/rooms \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Expected success (201):
+
+```json
+{
+  "room_code": "AB12",
+  "status": "open",
+  "expires_in_seconds": 600
+}
+```
+
+If the same authenticated user already has an open room, the endpoint returns that same code again with `200 OK` instead of creating a second open room.
+
 You can use `curl` only for an upgrade handshake check:
 
 ```bash
@@ -465,7 +485,7 @@ curl -k -i \
   -H "Upgrade: websocket" \
   -H "Sec-WebSocket-Version: 13" \
   -H "Sec-WebSocket-Key: SGVsbG9Xb3JsZDEyMzQ=" \
-  "https://localhost/ws/game/<room_id>/"
+  "https://localhost/ws/game/AB12/"
 ```
 
 For real interactive testing, use the dedicated WebSocket test doc:
