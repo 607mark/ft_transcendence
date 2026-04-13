@@ -42,6 +42,7 @@ const store = useUserStore()
 const toast = useToast()
 
 const messagesContainer = ref<HTMLElement | null>(null)
+const draftInput = ref<any>(null)
 
 const threadId = ref<number | null>(null)
 const messages = ref<ChatMessage[]>([])
@@ -52,6 +53,7 @@ const targetUsername = ref('')
 const targetAvatarUrl = ref('')
 const targetIsOnline = ref<boolean | null>(null)
 const targetLastSeenAt = ref<string | null>(null)
+const hasInitialAutoScroll = ref(false)
 let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const targetUserId = computed(() => Number(route.params.userId))
@@ -177,6 +179,36 @@ async function scrollToBottom() {
   messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
 }
 
+function focusDraftInput() {
+  nextTick(() => {
+    const inputRef = draftInput.value as any
+    const candidate = inputRef?.$el ?? inputRef
+    const textarea = candidate?.querySelector?.('textarea') as HTMLTextAreaElement | undefined
+
+    if (textarea) {
+      textarea.focus()
+      return
+    }
+
+    if (typeof inputRef?.focus === 'function') {
+      inputRef.focus()
+    }
+  })
+}
+
+function ensureInitialBottomAnchor() {
+  if (hasInitialAutoScroll.value) {
+    return
+  }
+
+  hasInitialAutoScroll.value = true
+  void scrollToBottom()
+
+  // Keep the initial position pinned to bottom while UI settles.
+  setTimeout(() => { void scrollToBottom() }, 80)
+  setTimeout(() => { void scrollToBottom() }, 240)
+}
+
 async function loadMessages(showError = true) {
   if (!isValidTarget.value) {
     return
@@ -205,7 +237,12 @@ async function loadMessages(showError = true) {
     const data = await response.json() as ChatGetResponse
     threadId.value = data.thread_id
     messages.value = data.messages || []
-    await scrollToBottom()
+
+    if (!hasInitialAutoScroll.value) {
+      ensureInitialBottomAnchor()
+    } else {
+      await scrollToBottom()
+    }
   } catch (err) {
     if (showError) {
       toast.add({
@@ -267,6 +304,7 @@ async function sendMessage() {
     threadId.value = createdMessage.thread_id
     messages.value.push(createdMessage)
     await scrollToBottom()
+    focusDraftInput()
   } catch (err) {
     toast.add({
       title: 'Could not send message',
@@ -275,6 +313,7 @@ async function sendMessage() {
     })
   } finally {
     isSending.value = false
+    focusDraftInput()
   }
 }
 
@@ -292,6 +331,7 @@ onMounted(async () => {
   await resolveTargetUser()
 
   await loadMessages(true)
+  focusDraftInput()
 
   pollTimer = setInterval(() => {
     if (!isSending.value) {
@@ -378,11 +418,11 @@ onBeforeUnmount(() => {
       <template #footer>
         <form class="flex flex-col gap-2" @submit.prevent="sendMessage">
           <UTextarea
+            ref="draftInput"
             v-model="draft"
             :maxrows="4"
             autoresize
             placeholder="Type your message..."
-            :disabled="isSending"
             @keydown.enter.exact.prevent="sendMessage"
           />
 
