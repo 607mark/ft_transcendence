@@ -45,7 +45,7 @@ const avatarSrc = computed(() => {
   const separator = url.includes('?') ? '&' : '?'
   return `${url}${separator}v=${avatarCacheBuster.value}`
 })
-const avatarInputKey = ref(0)
+const avatarInputElement = ref<HTMLInputElement | null>(null)
 const isUploadingAvatar = ref(false)
 const isRemovingAvatar = ref(false)
 const selectedAvatarName = computed(() => file.value?.name || '')
@@ -54,7 +54,10 @@ const hasAvatar = computed(() => Boolean(store.getUser.profile.avatarUrl))
 
 function resetSelectedAvatar() {
   file.value = null
-  avatarInputKey.value += 1
+
+  if (avatarInputElement.value) {
+    avatarInputElement.value.value = ''
+  }
 }
 
 function getFileExtension(name: string): string {
@@ -154,6 +157,7 @@ async function handleFileSubmit() {
 }
 async function handleFileChange(event: Event) {
   const input = event.target as HTMLInputElement;
+  avatarInputElement.value = input
   const selectedFile = input.files?.[0] ?? null
 
   if (!selectedFile) {
@@ -355,7 +359,6 @@ async function onSubmit() {
 
         <UFormField label="Avatar" class="w-full">
           <UInput
-            :key="avatarInputKey"
             @change="handleFileChange"
             type="file"
             class="w-full"
