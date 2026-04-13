@@ -93,7 +93,6 @@ export const useUserStore = defineStore('user', {
           },
         });
         const status = data.status;
-        alert(`status ${status}`)
         //const dataJson = await data.json();
         if (status === 200)
         {

@@ -30,6 +30,11 @@ const formData = reactive({
 });
 const file = ref<File | null>(null)
 const avatarCacheBuster = ref(Date.now())
+const AVATAR_MAX_SIZE_BYTES = 2 * 1024 * 1024
+const AVATAR_MAX_DIMENSION = 1024
+const AVATAR_ALLOWED_MIME_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const
+const AVATAR_ALLOWED_EXTENSIONS = ['png', 'jpg', 'jpeg', 'webp'] as const
+
 const avatarSrc = computed(() => {
   const url = store.getUser.profile.avatarUrl
 
@@ -42,8 +47,46 @@ const avatarSrc = computed(() => {
 })
 const avatarInputKey = ref(0)
 const isUploadingAvatar = ref(false)
+const isRemovingAvatar = ref(false)
 const selectedAvatarName = computed(() => file.value?.name || '')
 const profileUsername = computed(() => store.getUser.username || '')
+const hasAvatar = computed(() => Boolean(store.getUser.profile.avatarUrl))
+
+function resetSelectedAvatar() {
+  file.value = null
+  avatarInputKey.value += 1
+}
+
+function getFileExtension(name: string): string {
+  const index = name.lastIndexOf('.')
+  return index >= 0 ? name.slice(index + 1).toLowerCase() : ''
+}
+
+async function getImageDimensions(file: File): Promise<{ width: number, height: number }> {
+  const objectUrl = URL.createObjectURL(file)
+
+  try {
+    const dimensions = await new Promise<{ width: number, height: number }>((resolve, reject) => {
+      const image = new Image()
+
+      image.onload = () => {
+        resolve({ width: image.naturalWidth, height: image.naturalHeight })
+      }
+
+      image.onerror = () => {
+        reject(new Error('Unable to read image dimensions.'))
+      }
+
+      image.src = objectUrl
+    })
+
+    return dimensions
+  }
+  finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}
+
 //new For
 async function handleFileSubmit() {
   if (!file.value) {
@@ -72,12 +115,11 @@ async function handleFileSubmit() {
     if (response.status === 200)
     {
       const respData = await response.json();
-      console.log("respData.avatar_url", respData.avatar_url)
-      store.setAvatarUrl(respData.avatar_url ?? '');
+      const nextAvatarUrl = respData?.profile?.avatar_url ?? ''
+      store.setAvatarUrl(nextAvatarUrl);
       await store.fetchProfile();
       avatarCacheBuster.value = Date.now()
-      file.value = null
-      avatarInputKey.value += 1
+      resetSelectedAvatar()
       toast.add({
         title: 'Avatar updated',
         description: 'Your new avatar was uploaded successfully.',
@@ -110,12 +152,115 @@ async function handleFileSubmit() {
     isUploadingAvatar.value = false
   }
 }
-function handleFileChange(event: Event) {
+async function handleFileChange(event: Event) {
   const input = event.target as HTMLInputElement;
-  if (event)
-    file.value = input.files?.[0] ?? null;
-  console.log(file.value);
+  const selectedFile = input.files?.[0] ?? null
+
+  if (!selectedFile) {
+    file.value = null
+    return
+  }
+
+  const extension = getFileExtension(selectedFile.name)
+  const isMimeTypeAllowed = AVATAR_ALLOWED_MIME_TYPES.includes(selectedFile.type as typeof AVATAR_ALLOWED_MIME_TYPES[number])
+  const isExtensionAllowed = AVATAR_ALLOWED_EXTENSIONS.includes(extension as typeof AVATAR_ALLOWED_EXTENSIONS[number])
+
+  if (!isMimeTypeAllowed && !isExtensionAllowed) {
+    resetSelectedAvatar()
+    toast.add({
+      title: 'Unsupported avatar format',
+      description: 'Allowed formats are PNG, JPG/JPEG, and WEBP.',
+      color: 'error'
+    })
+    return
+  }
+
+  if (selectedFile.size > AVATAR_MAX_SIZE_BYTES) {
+    resetSelectedAvatar()
+    toast.add({
+      title: 'Avatar is too large',
+      description: 'Avatar must be 2MB or smaller.',
+      color: 'error'
+    })
+    return
+  }
+
+  try {
+    const { width, height } = await getImageDimensions(selectedFile)
+
+    if (width > AVATAR_MAX_DIMENSION || height > AVATAR_MAX_DIMENSION) {
+      resetSelectedAvatar()
+      toast.add({
+        title: 'Avatar dimensions are too large',
+        description: 'Avatar must be at most 1024x1024 pixels.',
+        color: 'error'
+      })
+      return
+    }
+
+    file.value = selectedFile
+  }
+  catch {
+    resetSelectedAvatar()
+    toast.add({
+      title: 'Invalid image file',
+      description: 'Please choose a valid PNG, JPG/JPEG, or WEBP image.',
+      color: 'error'
+    })
+  }
 }
+
+async function handleAvatarRemove() {
+  if (!hasAvatar.value) {
+    return
+  }
+
+  isRemovingAvatar.value = true
+
+  try {
+    const response = await fetch("/api/v1/profile/me", {
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `TOKEN ${store.getToken}`,
+      },
+      method: "PATCH",
+      body: JSON.stringify({
+        avatar: null
+      })
+    })
+
+    if (response.status === 200) {
+      store.setAvatarUrl('')
+      await store.fetchProfile()
+      avatarCacheBuster.value = Date.now()
+      resetSelectedAvatar()
+      toast.add({
+        title: 'Avatar removed',
+        description: 'Your avatar was removed successfully.',
+        color: 'success'
+      })
+      return
+    }
+
+    const errorText = await response.text()
+    toast.add({
+      title: 'Could not remove avatar',
+      description: errorText || `Request failed with status ${response.status}.`,
+      color: 'error'
+    })
+  }
+  catch {
+    toast.add({
+      title: 'Network error',
+      description: 'Unable to remove avatar right now. Try again in a moment.',
+      color: 'error'
+    })
+  }
+  finally {
+    isRemovingAvatar.value = false
+  }
+}
+
 const toast = useToast()
 const isSavingProfile = ref(false)
 
@@ -209,8 +354,18 @@ async function onSubmit() {
         </p>
 
         <UFormField label="Avatar" class="w-full">
-          <UInput :key="avatarInputKey" @change="handleFileChange" type="file" class="w-full" />
+          <UInput
+            :key="avatarInputKey"
+            @change="handleFileChange"
+            type="file"
+            class="w-full"
+            accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+          />
         </UFormField>
+
+        <p class="text-xs text-muted">
+          Allowed: PNG, JPG/JPEG, WEBP. Max size 2MB. Max dimensions 1024x1024.
+        </p>
 
         <p v-if="selectedAvatarName" class="text-xs text-muted">
           Selected: {{ selectedAvatarName }}
@@ -225,6 +380,17 @@ async function onSubmit() {
           icon="i-lucide-upload"
           :loading="isUploadingAvatar"
           :disabled="isUploadingAvatar || !file"
+        />
+
+        <UButton
+          :label="isRemovingAvatar ? 'Removing avatar...' : 'Remove avatar'"
+          color="error"
+          variant="outline"
+          @click="handleAvatarRemove"
+          block
+          icon="i-lucide-trash-2"
+          :loading="isRemovingAvatar"
+          :disabled="isRemovingAvatar || isUploadingAvatar || !hasAvatar"
         />
 
         <UForm
