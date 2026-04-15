@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.core.exceptions import ValidationError
 
-ALLOWED_PLAYER_COUNTS = (4, 8, 16, 32, 64)
+ALLOWED_PLAYER_COUNTS = [4, 8, 16, 32, 64]
 
 
 class Tournament(models.Model):
