@@ -42,6 +42,7 @@ INSTALLED_APPS = [
 	'rest_framework',
 	'rest_framework.authtoken',
 	'apps.game',
+	'apps.tournaments',
 	'apps.users',
 	'apps.chat',
 	'django.contrib.admin',

@@ -14,14 +14,14 @@ class MatchAdmin(admin.ModelAdmin):
 	list_display = (
 		"id",
 		"status",
-		"tournament_id",
+		"tournament",
 		"tournament_round",
 		"started_at",
 		"ended_at",
 		"winner_participant",
 	)
 	list_filter = ("status",)
-	search_fields = ("id__exact",)
+	search_fields = ("id__exact", "tournament__id__exact")
 
 
 @admin.register(MatchParticipant)

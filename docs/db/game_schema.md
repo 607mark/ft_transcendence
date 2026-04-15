@@ -19,12 +19,13 @@ This document defines the game-related tables and how they map to the current sc
 ### `matches` (GameSessions)
 - `id`: bigint, PK
 - `status`: varchar(16), NOT NULL (scheduled/active/finished/canceled)
-- `tournament_id`: bigint, NULL for casual
+- `tournament_id`: bigint, FK -> `tournaments.id`, NULL for casual
 - `tournament_round`: integer, NULL for casual
 - `started_at`: timestamp with time zone, NULL
 - `ended_at`: timestamp with time zone, NULL
 - `settings_id`: bigint, FK -> `game_settings.id`, NULL
 - `winner_participant_id`: bigint, FK -> `match_participants.id`, NULL
+- CHECK `tournament_id` and `tournament_round` are both NULL or both NOT NULL
 
 ### `match_participants` (MatchResults)
 - `id`: bigint, PK
