@@ -38,6 +38,13 @@ class Tournament(models.Model):
 	max_players = models.PositiveIntegerField(choices=PLAYER_COUNT_CHOICES, default=8)
 	start_mode = models.CharField(max_length=16, choices=START_MODE_CHOICES, default=START_MODE_MANUAL)
 	seed_mode = models.CharField(max_length=16, choices=SEED_MODE_CHOICES, default=SEED_MODE_JOIN_ORDER)
+	winner_entry = models.ForeignKey(
+		"tournaments.TournamentEntry",
+		on_delete=models.SET_NULL,
+		related_name="won_tournaments",
+		null=True,
+		blank=True,
+	)
 	created_at = models.DateTimeField(auto_now_add=True)
 	started_at = models.DateTimeField(null=True, blank=True)
 	ended_at = models.DateTimeField(null=True, blank=True)

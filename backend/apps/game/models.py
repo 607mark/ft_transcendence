@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.db.models import Q
 
 
 class GameSettings(models.Model):
@@ -33,7 +34,13 @@ class Match(models.Model):
 	]
 
 	status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_SCHEDULED)
-	tournament_id = models.BigIntegerField(null=True, blank=True, db_index=True)
+	tournament = models.ForeignKey(
+		"tournaments.Tournament",
+		on_delete=models.PROTECT,
+		related_name="matches",
+		null=True,
+		blank=True,
+	)
 	tournament_round = models.PositiveIntegerField(null=True, blank=True)
 	started_at = models.DateTimeField(null=True, blank=True)
 	ended_at = models.DateTimeField(null=True, blank=True)
@@ -54,6 +61,15 @@ class Match(models.Model):
 
 	class Meta:
 		db_table = "matches"
+		constraints = [
+			models.CheckConstraint(
+				check=(
+					Q(tournament__isnull=True, tournament_round__isnull=True)
+					| Q(tournament__isnull=False, tournament_round__isnull=False)
+				),
+				name="match_tournament_round_pairing",
+			),
+		]
 
 	def __str__(self) -> str:
 		return f"Match({self.id}, {self.status})"

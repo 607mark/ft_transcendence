@@ -13,6 +13,7 @@ class TournamentAdmin(admin.ModelAdmin):
 		"max_players",
 		"start_mode",
 		"seed_mode",
+		"winner_entry",
 		"created_at",
 		"started_at",
 		"ended_at",
