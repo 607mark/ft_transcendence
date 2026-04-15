@@ -108,21 +108,28 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `unlocked_at`: timestamp, NULL
 
 ## `tournaments`
-- `id`: integer, PK
-- `name`: varchar, NOT NULL
-- `status`: varchar, NOT NULL (open/in_progress/finished)
-- `created_at`: timestamp, NOT NULL
-- `started_at`: timestamp, NULL
-- `ended_at`: timestamp, NULL
+- `id`: bigint, PK
+- `name`: varchar(128), NOT NULL
+- `status`: varchar(16), NOT NULL (open/in_progress/finished)
+- `min_players`: integer, NOT NULL, allowed values (4/8/16/32/64)
+- `max_players`: integer, NOT NULL, allowed values (4/8/16/32/64)
+- `start_mode`: varchar(16), NOT NULL (manual/auto)
+- `seed_mode`: varchar(16), NOT NULL (join_order/random)
+- `created_at`: timestamp with time zone, NOT NULL
+- `started_at`: timestamp with time zone, NULL
+- `ended_at`: timestamp with time zone, NULL
+- CHECK `min_players <= max_players`
 
 ## `tournament_entries`
-- `id`: integer, PK
-- `tournament_id`: integer, FK -> `tournaments.id`, NOT NULL
-- `user_id`: integer, FK -> `users.id`, NOT NULL
+- `id`: bigint, PK
+- `tournament_id`: bigint, FK -> `tournaments.id`, NOT NULL
+- `user_id`: bigint, FK -> `users.id`, NOT NULL
 - `seed`: integer, NULL
-- `status`: varchar, NOT NULL (queued/assigned/eliminated/won)
-- `match_id`: integer, FK -> `matches.id`, NULL
-- `created_at`: timestamp, NOT NULL
+- `status`: varchar(16), NOT NULL (queued/assigned/eliminated/won)
+- `match_id`: bigint, FK -> `matches.id`, NULL
+- `created_at`: timestamp with time zone, NOT NULL
+- UNIQUE(`tournament_id`, `user_id`)
+- UNIQUE(`tournament_id`, `seed`) when `seed IS NOT NULL`
 
 ## Authentication / Security
 

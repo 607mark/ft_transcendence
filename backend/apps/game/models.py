@@ -33,7 +33,7 @@ class Match(models.Model):
 	]
 
 	status = models.CharField(max_length=16, choices=STATUS_CHOICES, default=STATUS_SCHEDULED)
-	tournament_id = models.BigIntegerField(null=True, blank=True)
+	tournament_id = models.BigIntegerField(null=True, blank=True, db_index=True)
 	tournament_round = models.PositiveIntegerField(null=True, blank=True)
 	started_at = models.DateTimeField(null=True, blank=True)
 	ended_at = models.DateTimeField(null=True, blank=True)
