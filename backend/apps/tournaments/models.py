@@ -3,7 +3,7 @@ from django.db import models
 from django.db.models import F, Q
 from django.core.exceptions import ValidationError
 
-ALLOWED_PLAYER_COUNTS = [4, 8, 16, 32, 64]
+ALLOWED_PLAYER_COUNTS = (4, 8, 16, 32, 64)
 
 
 class Tournament(models.Model):
@@ -50,11 +50,11 @@ class Tournament(models.Model):
 		db_table = "tournaments"
 		constraints = [
 			models.CheckConstraint(
-				check=Q(min_players__in=ALLOWED_PLAYER_COUNTS),
+				check=Q(min_players__in=list(ALLOWED_PLAYER_COUNTS)),
 				name="tournament_min_players_allowed",
 			),
 			models.CheckConstraint(
-				check=Q(max_players__in=ALLOWED_PLAYER_COUNTS),
+				check=Q(max_players__in=list(ALLOWED_PLAYER_COUNTS)),
 				name="tournament_max_players_allowed",
 			),
 			models.CheckConstraint(
