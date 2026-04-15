@@ -335,8 +335,13 @@ class Match(models.Model):
         choices=STATUS_CHOICES,
         default=STATUS_SCHEDULED,
     )
-    tournament_id = models.IntegerField(null=True, blank=True)  # NULL for casual play
-    tournament_round = models.IntegerField(null=True, blank=True)
+    tournament = models.ForeignKey(
+        "tournaments.Tournament",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )  # NULL for casual play
+    tournament_round = models.PositiveIntegerField(null=True, blank=True)
     started_at = models.DateTimeField(null=True, blank=True)
     ended_at = models.DateTimeField(null=True, blank=True)
     settings_id = models.IntegerField(null=True, blank=True)  # For future customization
@@ -431,8 +436,8 @@ from .models import Match, MatchParticipant, UserStats
 
 @admin.register(Match)
 class MatchAdmin(admin.ModelAdmin):
-    list_display = ('id', 'status', 'started_at', 'ended_at', 'tournament_id')
-    list_filter = ('status', 'created_at')
+    list_display = ('id', 'status', 'started_at', 'ended_at', 'tournament')
+    list_filter = ('status',)
     ordering = ('-started_at',)
 
 
@@ -1617,4 +1622,3 @@ frontend/
     └── pages/
         └── game.vue               (✏️ Modified: detect online vs local)
 ```
-

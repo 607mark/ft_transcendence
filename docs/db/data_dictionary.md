@@ -68,12 +68,13 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 ## `matches`
 - `id`: bigint, PK
 - `status`: varchar(16), NOT NULL (scheduled/active/finished/canceled)
-- `tournament_id`: bigint, NULL
+- `tournament_id`: bigint, FK -> `tournaments.id`, NULL
 - `tournament_round`: integer, NULL
 - `started_at`: timestamp with time zone, NULL
 - `ended_at`: timestamp with time zone, NULL
 - `settings_id`: bigint, FK -> `game_settings.id`, NULL
 - `winner_participant_id`: bigint, FK -> `match_participants.id`, NULL
+- CHECK (`tournament_id` and `tournament_round` are both NULL or both NOT NULL)
 
 ## `match_participants`
 - `id`: bigint, PK
@@ -115,6 +116,7 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `max_players`: integer, NOT NULL, allowed values (4/8/16/32/64)
 - `start_mode`: varchar(16), NOT NULL (manual/auto)
 - `seed_mode`: varchar(16), NOT NULL (join_order/random)
+- `winner_entry_id`: bigint, FK -> `tournament_entries.id`, NULL
 - `created_at`: timestamp with time zone, NOT NULL
 - `started_at`: timestamp with time zone, NULL
 - `ended_at`: timestamp with time zone, NULL
