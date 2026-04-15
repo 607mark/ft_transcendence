@@ -55,6 +55,7 @@ This document defines the tournament-related tables and how they map to the curr
   - `join_order`: first registered gets seed 1, second gets seed 2, etc.
   - `random`: seeds are shuffled when the tournament starts.
 - `winner_entry_id` is an explicit pointer to the tournament winner for easier tournament summary queries.
+- `winner_entry_id` must point to an entry that belongs to the same tournament.
 - Bracket pairing is derived from `seed` (join order or ranking). Example: 1v8, 2v7, 3v6, 4v5.
 - Tournament matches are just normal `matches` with `tournament_id` set.
 - Entry status transitions are intentionally strict:

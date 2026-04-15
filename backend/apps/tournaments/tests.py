@@ -1,5 +1,6 @@
 from django.db import IntegrityError
 from django.db.models import ProtectedError
+from django.core.exceptions import ValidationError
 from django.test import TestCase
 
 from apps.game.models import Match
@@ -72,6 +73,25 @@ class TournamentConfigurationTests(TestCase):
 
 		tournament.refresh_from_db()
 		self.assertEqual(tournament.winner_entry_id, entry.id)
+
+	def test_winner_entry_must_belong_to_same_tournament(self) -> None:
+		user = User.objects.create_user(
+			username="other_tournament_winner",
+			email="other_tournament_winner@example.com",
+			password="Passw0rd!",
+		)
+		tournament = Tournament.objects.create(name="Winner Cup")
+		other_tournament = Tournament.objects.create(name="Other Winner Cup")
+		entry = TournamentEntry.objects.create(
+			tournament=other_tournament,
+			user=user,
+			status=TournamentEntry.STATUS_WON,
+		)
+
+		tournament.winner_entry = entry
+
+		with self.assertRaises(ValidationError):
+			tournament.save(update_fields=["winner_entry"])
 
 
 class TournamentMatchConstraintTests(TestCase):

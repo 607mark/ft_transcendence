@@ -1,16 +1,13 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
+from django.core.exceptions import ValidationError
+
+ALLOWED_PLAYER_COUNTS = (4, 8, 16, 32, 64)
 
 
 class Tournament(models.Model):
-	PLAYER_COUNT_CHOICES = [
-		(4, "4"),
-		(8, "8"),
-		(16, "16"),
-		(32, "32"),
-		(64, "64"),
-	]
+	PLAYER_COUNT_CHOICES = [(count, str(count)) for count in ALLOWED_PLAYER_COUNTS]
 	STATUS_OPEN = "open"
 	STATUS_IN_PROGRESS = "in_progress"
 	STATUS_FINISHED = "finished"
@@ -53,11 +50,11 @@ class Tournament(models.Model):
 		db_table = "tournaments"
 		constraints = [
 			models.CheckConstraint(
-				check=Q(min_players__in=[4, 8, 16, 32, 64]),
+				check=Q(min_players__in=ALLOWED_PLAYER_COUNTS),
 				name="tournament_min_players_allowed",
 			),
 			models.CheckConstraint(
-				check=Q(max_players__in=[4, 8, 16, 32, 64]),
+				check=Q(max_players__in=ALLOWED_PLAYER_COUNTS),
 				name="tournament_max_players_allowed",
 			),
 			models.CheckConstraint(
@@ -65,6 +62,26 @@ class Tournament(models.Model):
 				name="tournament_min_players_lte_max_players",
 			),
 		]
+
+	def clean(self) -> None:
+		super().clean()
+
+		if self.winner_entry is None:
+			return
+
+		if self.pk is None:
+			raise ValidationError(
+				{"winner_entry": "Tournament must be saved before assigning a winner entry."}
+			)
+
+		if self.winner_entry.tournament_id != self.pk:
+			raise ValidationError(
+				{"winner_entry": "Winner entry must belong to the same tournament."}
+			)
+
+	def save(self, *args, **kwargs):
+		self.clean()
+		return super().save(*args, **kwargs)
 
 	def __str__(self) -> str:
 		return f"Tournament({self.id}, {self.name})"
