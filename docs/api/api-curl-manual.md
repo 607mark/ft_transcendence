@@ -251,6 +251,44 @@ curl -k -i -X POST https://localhost/api/v1/friends \
 ```
 Expected success: `204 No Content`
 
+---
+
+## Tournaments
+
+Full API details:
+- `docs/api/tournaments.md`
+
+**List tournaments**
+```bash
+curl -k -i https://localhost/api/v1/tournaments
+```
+
+**Create tournament (admin token required)**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments \
+  -H "Authorization: Token ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Weekend Cup","min_players":4,"max_players":8,"start_mode":"manual","seed_mode":"join_order"}'
+```
+
+**Register current user**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments/1/register \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+**Unregister current user**
+```bash
+curl -k -i -X DELETE https://localhost/api/v1/tournaments/1/register \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+**Start tournament and generate bracket (admin token required)**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments/1/start \
+  -H "Authorization: Token ADMIN_TOKEN"
+```
+
 **Remove friend (unfriend)**
 ```bash
 curl -k -i -X POST https://localhost/api/v1/friends \

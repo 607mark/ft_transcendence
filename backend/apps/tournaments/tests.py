@@ -2,10 +2,16 @@ from django.db import IntegrityError
 from django.db.models import ProtectedError
 from django.core.exceptions import ValidationError
 from django.test import TestCase
+from rest_framework.test import APIClient
 
 from apps.game.models import Match
 from apps.tournaments.models import Tournament, TournamentEntry
-from apps.tournaments.services import can_transition_entry_status, transition_entry_status
+from apps.tournaments.services import (
+	can_transition_entry_status,
+	generate_tournament_bracket,
+	registration_count_can_start,
+	transition_entry_status,
+)
 from apps.users.models import User
 
 
@@ -158,3 +164,203 @@ class TournamentEntryStatusTransitionTests(TestCase):
 	def test_invalid_transition_raises_error(self) -> None:
 		with self.assertRaises(ValueError):
 			transition_entry_status(self.entry, TournamentEntry.STATUS_WON)
+
+
+class TournamentBracketGenerationTests(TestCase):
+	def setUp(self) -> None:
+		self.users = [
+			User.objects.create_user(
+				username=f"bracket_user_{index}",
+				email=f"bracket_user_{index}@example.com",
+				password="Passw0rd!",
+			)
+			for index in range(4)
+		]
+		self.tournament = Tournament.objects.create(
+			name="Bracket Cup",
+			min_players=4,
+			max_players=4,
+			start_mode=Tournament.START_MODE_MANUAL,
+			seed_mode=Tournament.SEED_MODE_JOIN_ORDER,
+		)
+		for user in self.users:
+			TournamentEntry.objects.create(tournament=self.tournament, user=user)
+
+	def test_registration_count_can_start(self) -> None:
+		self.assertTrue(registration_count_can_start(4, 4, 8))
+		self.assertFalse(registration_count_can_start(3, 4, 8))
+
+	def test_generate_tournament_bracket_creates_matches_and_assignments(self) -> None:
+		tournament = generate_tournament_bracket(self.tournament.id)
+
+		self.assertEqual(tournament.status, Tournament.STATUS_IN_PROGRESS)
+		self.assertEqual(Match.objects.filter(tournament=tournament).count(), 3)
+		self.assertEqual(Match.objects.filter(tournament=tournament, tournament_round=1).count(), 2)
+		self.assertEqual(Match.objects.filter(tournament=tournament, tournament_round=2).count(), 1)
+		self.assertEqual(
+			TournamentEntry.objects.filter(tournament=tournament, status=TournamentEntry.STATUS_ASSIGNED).count(),
+			4,
+		)
+		self.assertEqual(TournamentEntry.objects.filter(tournament=tournament, match__isnull=False).count(), 4)
+
+
+class TournamentApiTests(TestCase):
+	def setUp(self) -> None:
+		self.client = APIClient()
+		self.admin = User.objects.create_user(
+			username="tournament_admin",
+			email="tournament_admin@example.com",
+			password="Passw0rd!",
+			is_staff=True,
+		)
+		self.player_one = User.objects.create_user(
+			username="player_one",
+			email="player_one@example.com",
+			password="Passw0rd!",
+		)
+		self.player_two = User.objects.create_user(
+			username="player_two",
+			email="player_two@example.com",
+			password="Passw0rd!",
+		)
+		self.player_three = User.objects.create_user(
+			username="player_three",
+			email="player_three@example.com",
+			password="Passw0rd!",
+		)
+		self.player_four = User.objects.create_user(
+			username="player_four",
+			email="player_four@example.com",
+			password="Passw0rd!",
+		)
+
+	def _force_auth(self, user):
+		self.client.force_authenticate(user=user)
+
+	def test_staff_user_can_create_tournament(self) -> None:
+		self._force_auth(self.admin)
+
+		response = self.client.post(
+			"/api/v1/tournaments",
+			{
+				"name": "Weekend Cup",
+				"min_players": 4,
+				"max_players": 8,
+				"start_mode": Tournament.START_MODE_MANUAL,
+				"seed_mode": Tournament.SEED_MODE_JOIN_ORDER,
+			},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, 201)
+		self.assertEqual(Tournament.objects.count(), 1)
+		self.assertEqual(response.json()["status"], Tournament.STATUS_OPEN)
+
+	def test_non_staff_user_cannot_create_tournament(self) -> None:
+		self._force_auth(self.player_one)
+
+		response = self.client.post(
+			"/api/v1/tournaments",
+			{"name": "Weekend Cup", "min_players": 4, "max_players": 8},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, 403)
+
+	def test_user_can_register_for_open_tournament(self) -> None:
+		tournament = Tournament.objects.create(name="Weekend Cup")
+		self._force_auth(self.player_one)
+
+		response = self.client.post(f"/api/v1/tournaments/{tournament.id}/register")
+
+		self.assertEqual(response.status_code, 201)
+		self.assertTrue(TournamentEntry.objects.filter(tournament=tournament, user=self.player_one).exists())
+
+	def test_duplicate_registration_is_rejected(self) -> None:
+		tournament = Tournament.objects.create(name="Weekend Cup")
+		TournamentEntry.objects.create(tournament=tournament, user=self.player_one)
+		self._force_auth(self.player_one)
+
+		response = self.client.post(f"/api/v1/tournaments/{tournament.id}/register")
+
+		self.assertEqual(response.status_code, 409)
+		self.assertEqual(response.json()["detail"], "User is already registered.")
+
+	def test_registration_is_rejected_when_tournament_is_full(self) -> None:
+		tournament = Tournament.objects.create(name="Weekend Cup", min_players=4, max_players=4)
+		for user in (self.player_one, self.player_two, self.player_three, self.player_four):
+			TournamentEntry.objects.create(tournament=tournament, user=user)
+		extra_user = User.objects.create_user(
+			username="player_five",
+			email="player_five@example.com",
+			password="Passw0rd!",
+		)
+		self._force_auth(extra_user)
+
+		response = self.client.post(f"/api/v1/tournaments/{tournament.id}/register")
+
+		self.assertEqual(response.status_code, 409)
+		self.assertEqual(response.json()["detail"], "Tournament is full.")
+
+	def test_registration_is_rejected_for_non_open_tournament(self) -> None:
+		tournament = Tournament.objects.create(name="Weekend Cup", status=Tournament.STATUS_IN_PROGRESS)
+		self._force_auth(self.player_one)
+
+		response = self.client.post(f"/api/v1/tournaments/{tournament.id}/register")
+
+		self.assertEqual(response.status_code, 409)
+		self.assertEqual(response.json()["detail"], "Tournament registration is closed.")
+
+	def test_tournament_detail_includes_entries_and_bracket(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Weekend Cup",
+			min_players=4,
+			max_players=4,
+			start_mode=Tournament.START_MODE_MANUAL,
+		)
+		for user in (self.player_one, self.player_two, self.player_three, self.player_four):
+			TournamentEntry.objects.create(tournament=tournament, user=user)
+		self._force_auth(self.admin)
+		self.client.post(f"/api/v1/tournaments/{tournament.id}/start")
+
+		response = self.client.get(f"/api/v1/tournaments/{tournament.id}")
+
+		self.assertEqual(response.status_code, 200)
+		payload = response.json()
+		self.assertEqual(len(payload["entries"]), 4)
+		self.assertEqual(len(payload["bracket"]), 2)
+
+	def test_auto_start_generates_bracket_when_tournament_fills(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Auto Cup",
+			min_players=4,
+			max_players=4,
+			start_mode=Tournament.START_MODE_AUTO,
+			seed_mode=Tournament.SEED_MODE_JOIN_ORDER,
+		)
+		for user in (self.player_one, self.player_two, self.player_three):
+			TournamentEntry.objects.create(tournament=tournament, user=user)
+
+		self._force_auth(self.player_four)
+		response = self.client.post(f"/api/v1/tournaments/{tournament.id}/register")
+
+		self.assertEqual(response.status_code, 201)
+		tournament.refresh_from_db()
+		self.assertTrue(response.json()["auto_started"])
+		self.assertEqual(tournament.status, Tournament.STATUS_IN_PROGRESS)
+
+	def test_start_rejects_tournament_with_insufficient_players(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Small Cup",
+			min_players=4,
+			max_players=8,
+			start_mode=Tournament.START_MODE_MANUAL,
+		)
+		for user in (self.player_one, self.player_two):
+			TournamentEntry.objects.create(tournament=tournament, user=user)
+		self._force_auth(self.admin)
+
+		response = self.client.post(f"/api/v1/tournaments/{tournament.id}/start")
+
+		self.assertEqual(response.status_code, 400)
+		self.assertIn("enough registered players", response.json()["detail"])
