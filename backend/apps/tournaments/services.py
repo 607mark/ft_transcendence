@@ -123,3 +123,88 @@ def generate_tournament_bracket(tournament_id: int) -> Tournament:
 		tournament.winner_entry = None
 		tournament.save(update_fields=["status", "started_at", "winner_entry"])
 		return tournament
+
+
+def advance_tournament_after_match(match_id: int) -> Tournament | None:
+	with transaction.atomic():
+		match = (
+			Match.objects.select_for_update()
+			.select_related("tournament", "winner_participant__user")
+			.get(id=match_id)
+		)
+		tournament = match.tournament
+		if tournament is None or match.tournament_round is None or match.winner_participant_id is None:
+			return tournament
+
+		tournament = Tournament.objects.select_for_update().get(id=tournament.id)
+		participant_rows = list(
+			MatchParticipant.objects.select_for_update()
+			.select_related("user")
+			.filter(match=match)
+		)
+		if len(participant_rows) != 2 or {participant.team for participant in participant_rows} != {1, 2}:
+			raise ValueError("Tournament match must have exactly two participants with teams 1 and 2.")
+		participants = {participant.team: participant for participant in participant_rows}
+
+		winner_participant = participants[match.winner_participant.team]
+		loser_player_number = 1 if winner_participant.team == 2 else 2
+		loser_participant = participants[loser_player_number]
+
+		entries = {
+			entry.user_id: entry
+			for entry in TournamentEntry.objects.select_for_update().filter(
+				tournament=tournament,
+				user_id__in=[winner_participant.user_id, loser_participant.user_id],
+			)
+		}
+		if set(entries) != {winner_participant.user_id, loser_participant.user_id}:
+			raise ValueError("Tournament entries for finished match participants were not found.")
+
+		winner_entry = entries[winner_participant.user_id]
+		loser_entry = entries[loser_participant.user_id]
+		transition_entry_status(loser_entry, TournamentEntry.STATUS_ELIMINATED)
+
+		next_round_matches = list(
+			Match.objects.select_for_update()
+			.filter(tournament=tournament, tournament_round=match.tournament_round + 1)
+			.order_by("id")
+		)
+		if not next_round_matches:
+			transition_entry_status(winner_entry, TournamentEntry.STATUS_WON)
+			tournament.status = Tournament.STATUS_FINISHED
+			tournament.ended_at = match.ended_at or timezone.now()
+			tournament.winner_entry = winner_entry
+			tournament.save(update_fields=["status", "ended_at", "winner_entry"])
+			return tournament
+
+		current_round_match_ids = list(
+			Match.objects.select_for_update()
+			.filter(tournament=tournament, tournament_round=match.tournament_round)
+			.order_by("id")
+			.values_list("id", flat=True)
+		)
+		try:
+			current_match_index = current_round_match_ids.index(match.id)
+		except ValueError as exc:
+			raise ValueError("Finished match was not found in its tournament round.") from exc
+
+		next_match = next_round_matches[current_match_index // 2]
+		next_team = 1 if current_match_index % 2 == 0 else 2
+		if (
+			MatchParticipant.objects.select_for_update()
+			.filter(match=next_match, team=next_team)
+			.exclude(user=winner_entry.user)
+			.exists()
+		):
+			raise ValueError("Next-round team slot is already occupied by a different participant.")
+
+		MatchParticipant.objects.update_or_create(
+			match=next_match,
+			user=winner_entry.user,
+			defaults={"team": next_team},
+		)
+		winner_entry.match = next_match
+		winner_entry.save(update_fields=["match"])
+		transition_entry_status(winner_entry, TournamentEntry.STATUS_ASSIGNED)
+
+		return tournament
