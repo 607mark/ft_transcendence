@@ -311,6 +311,16 @@ class TournamentApiTests(TestCase):
 		self.assertEqual(response.status_code, 409)
 		self.assertEqual(response.json()["detail"], "Tournament registration is closed.")
 
+	def test_user_can_unregister_from_open_tournament(self) -> None:
+		tournament = Tournament.objects.create(name="Weekend Cup")
+		TournamentEntry.objects.create(tournament=tournament, user=self.player_one)
+		self._force_auth(self.player_one)
+
+		response = self.client.delete(f"/api/v1/tournaments/{tournament.id}/register")
+
+		self.assertEqual(response.status_code, 204)
+		self.assertFalse(TournamentEntry.objects.filter(tournament=tournament, user=self.player_one).exists())
+
 	def test_tournament_detail_includes_entries_and_bracket(self) -> None:
 		tournament = Tournament.objects.create(
 			name="Weekend Cup",
@@ -329,6 +339,11 @@ class TournamentApiTests(TestCase):
 		payload = response.json()
 		self.assertEqual(len(payload["entries"]), 4)
 		self.assertEqual(len(payload["bracket"]), 2)
+		first_match = payload["bracket"][0]["matches"][0]
+		self.assertEqual(first_match["participants"][0]["team"], 1)
+		self.assertEqual(first_match["participants"][1]["team"], 2)
+		self.assertIn("participant_id", first_match["participants"][0])
+		self.assertIn("user_id", first_match["participants"][0])
 
 	def test_auto_start_generates_bracket_when_tournament_fills(self) -> None:
 		tournament = Tournament.objects.create(

@@ -20,7 +20,8 @@ class TournamentCreateSerializer(serializers.ModelSerializer):
 
 def _participant_payload(participant):
 	return {
-		"id": participant.user_id,
+		"participant_id": participant.id,
+		"user_id": participant.user_id,
 		"username": participant.user.username,
 		"team": participant.team,
 		"score": participant.score,
@@ -34,7 +35,10 @@ def _match_payload(match):
 		"round": match.tournament_round,
 		"status": match.status,
 		"winner_participant_id": match.winner_participant_id,
-		"participants": [_participant_payload(participant) for participant in match.participants.all()],
+		"participants": [
+			_participant_payload(participant)
+			for participant in match.participants.order_by("team", "id")
+		],
 	}
 
 
@@ -175,7 +179,11 @@ class TournamentRegistrationView(APIView):
 				tournament.start_mode == Tournament.START_MODE_AUTO
 				and registered_count == tournament.max_players
 			):
-				tournament = generate_tournament_bracket(tournament.id)
+				try:
+					tournament = generate_tournament_bracket(tournament.id)
+				except ValueError as exc:
+					transaction.set_rollback(True)
+					return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
 				entry.refresh_from_db()
 				auto_started = True
 
@@ -190,18 +198,24 @@ class TournamentRegistrationView(APIView):
 		)
 
 	def delete(self, request, tournament_id):
-		try:
-			entry = TournamentEntry.objects.select_related("tournament").get(
-				tournament_id=tournament_id,
-				user=request.user,
-			)
-		except TournamentEntry.DoesNotExist:
-			return Response({"detail": "Registration not found."}, status=status.HTTP_404_NOT_FOUND)
+		with transaction.atomic():
+			try:
+				tournament = Tournament.objects.select_for_update().get(id=tournament_id)
+			except Tournament.DoesNotExist:
+				return Response({"detail": "Tournament not found."}, status=status.HTTP_404_NOT_FOUND)
 
-		if entry.tournament.status != Tournament.STATUS_OPEN:
-			return Response({"detail": "Tournament registration is closed."}, status=status.HTTP_409_CONFLICT)
+			if tournament.status != Tournament.STATUS_OPEN:
+				return Response({"detail": "Tournament registration is closed."}, status=status.HTTP_409_CONFLICT)
 
-		entry.delete()
+			try:
+				entry = TournamentEntry.objects.select_for_update().get(
+					tournament=tournament,
+					user=request.user,
+				)
+			except TournamentEntry.DoesNotExist:
+				return Response({"detail": "Registration not found."}, status=status.HTTP_404_NOT_FOUND)
+
+			entry.delete()
 		return Response(status=status.HTTP_204_NO_CONTENT)
 
 

@@ -116,8 +116,8 @@ Response example:
           "status": "scheduled",
           "winner_participant_id": null,
           "participants": [
-            { "id": 2, "username": "alice", "team": 1, "score": 0, "result": null },
-            { "id": 3, "username": "bob", "team": 2, "score": 0, "result": null }
+            { "participant_id": 101, "user_id": 2, "username": "alice", "team": 1, "score": 0, "result": null },
+            { "participant_id": 102, "user_id": 3, "username": "bob", "team": 2, "score": 0, "result": null }
           ]
         }
       ]
@@ -162,6 +162,10 @@ Bracket generation behavior:
 - creates round 1 `match_participants`
 - assigns each entry to its round 1 match
 - changes tournament status to `in_progress`
+
+Bracket payload notes:
+- `winner_participant_id` refers to `participants[].participant_id`
+- `participants` are returned in stable `team` order
 
 ## Seeding
 
