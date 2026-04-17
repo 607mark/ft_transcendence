@@ -36,17 +36,19 @@ def get_user_game_settings(user) -> dict[str, object]:
 
 
 def save_user_game_settings(user, updates: dict[str, object]) -> dict[str, object]:
-	settings_record = user.game_settings.order_by("-created_at", "-id").first()
-	settings = _merge_game_settings(settings_record.settings_json if settings_record is not None else None)
-	settings.update(updates)
+	with transaction.atomic():
+		user.__class__.objects.select_for_update().get(pk=user.pk)
+		settings_record = user.game_settings.select_for_update().order_by("-created_at", "-id").first()
+		settings = _merge_game_settings(settings_record.settings_json if settings_record is not None else None)
+		settings.update(updates)
 
-	if settings_record is None:
-		user.game_settings.create(settings_json=settings)
-	else:
-		settings_record.settings_json = settings
-		settings_record.save(update_fields=["settings_json"])
+		if settings_record is None:
+			user.game_settings.create(settings_json=settings)
+		else:
+			settings_record.settings_json = settings
+			settings_record.save(update_fields=["settings_json"])
 
-	return settings
+		return settings
 
 
 def create_active_match(player_slots: list[tuple[int, int]]) -> int:
