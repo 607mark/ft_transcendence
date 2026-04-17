@@ -8,6 +8,7 @@ from apps.game.models import Match, MatchParticipant
 from apps.game.services import finalize_match_result
 from apps.tournaments.models import Tournament, TournamentEntry
 from apps.tournaments.services import (
+	advance_tournament_after_match,
 	can_transition_entry_status,
 	generate_tournament_bracket,
 	registration_count_can_start,
@@ -222,6 +223,38 @@ class TournamentBracketGenerationTests(TestCase):
 		self.assertEqual(len(final_participants), 1)
 		self.assertEqual(final_participants[0].user_id, self.users[0].id)
 		self.assertEqual(final_participants[0].team, 1)
+
+	def test_finished_round_one_match_corrects_stale_next_round_team_assignment(self) -> None:
+		tournament = generate_tournament_bracket(self.tournament.id)
+		round_one_matches = list(Match.objects.filter(tournament=tournament, tournament_round=1).order_by("id"))
+		final_match = Match.objects.get(tournament=tournament, tournament_round=2)
+		winner_entry = TournamentEntry.objects.get(tournament=tournament, user=self.users[0])
+
+		MatchParticipant.objects.create(match=final_match, user=winner_entry.user, team=2)
+		finalize_match_result(round_one_matches[0].id, [11, 7], 1)
+
+		final_participant = MatchParticipant.objects.get(match=final_match, user=winner_entry.user)
+		winner_entry.refresh_from_db()
+		self.assertEqual(final_participant.team, 1)
+		self.assertEqual(winner_entry.match_id, final_match.id)
+		self.assertEqual(winner_entry.status, TournamentEntry.STATUS_ASSIGNED)
+
+	def test_advance_rejects_malformed_tournament_match_participants(self) -> None:
+		tournament = generate_tournament_bracket(self.tournament.id)
+		match = Match.objects.filter(tournament=tournament, tournament_round=1).order_by("id").first()
+		self.assertIsNotNone(match)
+		match = Match.objects.get(id=match.id)
+		extra_user = User.objects.create_user(
+			username="malformed_extra_player",
+			email="malformed_extra_player@example.com",
+			password="Passw0rd!",
+		)
+		MatchParticipant.objects.create(match=match, user=extra_user, team=1)
+		match.winner_participant = MatchParticipant.objects.filter(match=match, team=1).order_by("id").first()
+		match.save(update_fields=["winner_participant"])
+
+		with self.assertRaises(ValueError):
+			advance_tournament_after_match(match.id)
 
 	def test_final_match_completion_finishes_tournament_and_sets_winner(self) -> None:
 		tournament = generate_tournament_bracket(self.tournament.id)

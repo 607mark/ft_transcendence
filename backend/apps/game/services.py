@@ -49,15 +49,14 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 		if match.status == Match.STATUS_FINISHED or match.ended_at is not None:
 			return
 
-		participants = {
-			participant.team: participant
-			for participant in MatchParticipant.objects.select_for_update()
+		participant_rows = list(
+			MatchParticipant.objects.select_for_update()
 			.select_related("user")
 			.filter(match=match)
-		}
-
-		if set(participants) != {1, 2}:
+		)
+		if len(participant_rows) != 2 or {participant.team for participant in participant_rows} != {1, 2}:
 			raise ValueError("Match must have exactly two participants with teams 1 and 2.")
+		participants = {participant.team: participant for participant in participant_rows}
 
 		ended_at = timezone.now()
 		winner_participant = participants[winner_player_number]

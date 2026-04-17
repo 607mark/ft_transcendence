@@ -137,14 +137,14 @@ def advance_tournament_after_match(match_id: int) -> Tournament | None:
 			return tournament
 
 		tournament = Tournament.objects.select_for_update().get(id=tournament.id)
-		participants = {
-			participant.team: participant
-			for participant in MatchParticipant.objects.select_for_update()
+		participant_rows = list(
+			MatchParticipant.objects.select_for_update()
 			.select_related("user")
 			.filter(match=match)
-		}
-		if set(participants) != {1, 2}:
+		)
+		if len(participant_rows) != 2 or {participant.team for participant in participant_rows} != {1, 2}:
 			raise ValueError("Tournament match must have exactly two participants with teams 1 and 2.")
+		participants = {participant.team: participant for participant in participant_rows}
 
 		winner_participant = participants[match.winner_participant.team]
 		loser_player_number = 1 if winner_participant.team == 2 else 2
@@ -190,14 +190,21 @@ def advance_tournament_after_match(match_id: int) -> Tournament | None:
 
 		next_match = next_round_matches[current_match_index // 2]
 		next_team = 1 if current_match_index % 2 == 0 else 2
+		if (
+			MatchParticipant.objects.select_for_update()
+			.filter(match=next_match, team=next_team)
+			.exclude(user=winner_entry.user)
+			.exists()
+		):
+			raise ValueError("Next-round team slot is already occupied by a different participant.")
 
-		MatchParticipant.objects.get_or_create(
+		MatchParticipant.objects.update_or_create(
 			match=next_match,
 			user=winner_entry.user,
 			defaults={"team": next_team},
 		)
 		winner_entry.match = next_match
-		winner_entry.status = TournamentEntry.STATUS_ASSIGNED
-		winner_entry.save(update_fields=["match", "status"])
+		winner_entry.save(update_fields=["match"])
+		transition_entry_status(winner_entry, TournamentEntry.STATUS_ASSIGNED)
 
 		return tournament
