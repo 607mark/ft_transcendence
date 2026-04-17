@@ -41,6 +41,7 @@ urlpatterns = [
     # Explicit room creation for online Pong. WebSocket joins must target
     # an existing code from this endpoint; raw socket connects no longer
     # create rooms implicitly.
+    path('api/v1/game/settings', game_views.GameSettingsView.as_view()),
     path('api/v1/game/rooms', game_views.CreateRoomView.as_view()),
 ]
 

@@ -22,7 +22,7 @@ from apps.game.consumers import (
 	PlayerSession,
 	validate_resume_payload,
 )
-from apps.game.models import Match, MatchParticipant, UserStats
+from apps.game.models import GameSettings, Match, MatchParticipant, UserStats
 from apps.game.registry import (
 	FINISHED_ROOM_TTL_SECONDS,
 	OPEN_ROOM_TTL_SECONDS,
@@ -437,6 +437,114 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 
 		self.assertEqual(response["code"], "ROOM_CLOSED")
 		await communicator.wait()
+
+
+@override_settings(SECRET_KEY="test-secret-key")
+class GameSettingsApiTests(TestCase):
+	def setUp(self) -> None:
+		self.user_model = get_user_model()
+		self.user = self.user_model.objects.create_user(
+			username="settings_user",
+			email="settings_user@example.com",
+			password="Passw0rd!123",
+		)
+		self.token = Token.objects.create(user=self.user)
+		self.client = APIClient()
+		self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+	def test_get_returns_defaults_when_user_has_no_saved_settings(self) -> None:
+		response = self.client.get("/api/v1/game/settings")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(
+			response.data,
+			{
+				"ball_speed": 300,
+				"paddle_speed": 400,
+				"background_color": "#0a0a0f",
+				"center_line_color": "#1a1a2e",
+				"paddle_color": "#e0e0f0",
+				"ball_color": "#ffffff",
+			},
+		)
+
+	def test_get_ignores_unknown_keys_from_stored_json(self) -> None:
+		GameSettings.objects.create(
+			owner_user=self.user,
+			settings_json={
+				"ball_speed": 360,
+				"debug_only": "ignore-me",
+			},
+		)
+
+		response = self.client.get("/api/v1/game/settings")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["ball_speed"], 360)
+		self.assertNotIn("debug_only", response.data)
+
+	def test_put_creates_and_returns_saved_settings(self) -> None:
+		response = self.client.put(
+			"/api/v1/game/settings",
+			{
+				"ball_speed": 360,
+				"paddle_speed": 420,
+				"background_color": "#101820",
+			},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["ball_speed"], 360)
+		self.assertEqual(response.data["paddle_speed"], 420)
+		self.assertEqual(response.data["background_color"], "#101820")
+		self.assertEqual(response.data["center_line_color"], "#1a1a2e")
+		self.assertEqual(GameSettings.objects.filter(owner_user=self.user).count(), 1)
+
+	def test_patch_updates_existing_settings_without_creating_new_row(self) -> None:
+		self.client.put(
+			"/api/v1/game/settings",
+			{"ball_speed": 360, "background_color": "#101820"},
+			format="json",
+		)
+
+		response = self.client.patch(
+			"/api/v1/game/settings",
+			{"ball_color": "#123456"},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["ball_speed"], 360)
+		self.assertEqual(response.data["background_color"], "#101820")
+		self.assertEqual(response.data["ball_color"], "#123456")
+		self.assertEqual(GameSettings.objects.filter(owner_user=self.user).count(), 1)
+
+	def test_put_rejects_invalid_color(self) -> None:
+		response = self.client.put(
+			"/api/v1/game/settings",
+			{"ball_color": "blue"},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, 400)
+		self.assertIn("ball_color", response.data)
+
+	def test_put_rejects_invalid_speed(self) -> None:
+		response = self.client.put(
+			"/api/v1/game/settings",
+			{"ball_speed": 50},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, 400)
+		self.assertIn("ball_speed", response.data)
+
+	def test_authentication_is_required(self) -> None:
+		client = APIClient()
+		response = client.get("/api/v1/game/settings")
+
+		self.assertEqual(response.status_code, 401)
 
 
 @override_settings(SECRET_KEY="test-secret-key")

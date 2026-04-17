@@ -1,4 +1,67 @@
-# Game WebSocket API
+# Game API
+
+## Game Settings API
+
+### Endpoints
+
+- `GET https://localhost/api/v1/game/settings`
+- `PUT https://localhost/api/v1/game/settings`
+- `PATCH https://localhost/api/v1/game/settings`
+
+Auth is required for all settings requests. The API always returns the full effective settings object.
+
+If the user has never saved settings before, `GET` returns the built-in defaults.
+
+Default settings:
+
+```json
+{
+  "ball_speed": 300,
+  "paddle_speed": 400,
+  "background_color": "#0a0a0f",
+  "center_line_color": "#1a1a2e",
+  "paddle_color": "#e0e0f0",
+  "ball_color": "#ffffff"
+}
+```
+
+Allowed ranges:
+- `ball_speed`: `150..600`
+- `paddle_speed`: `200..800`
+- color fields: hex `#RRGGBB`
+
+`PUT` and `PATCH` both merge the provided fields into the user's current settings. Unspecified fields keep their current value (or the default if none has been saved yet).
+
+### Example: load current settings
+
+```bash
+curl -k https://localhost/api/v1/game/settings \
+  -H "Authorization: Token ${ALICE_TOKEN}"
+```
+
+### Example: save settings
+
+```bash
+curl -k -X PUT https://localhost/api/v1/game/settings \
+  -H "Authorization: Token ${ALICE_TOKEN}" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "ball_speed": 360,
+    "paddle_speed": 420,
+    "background_color": "#101820",
+    "ball_color": "#ffd166"
+  }'
+```
+
+### Validation error example
+
+```json
+{
+  "ball_color": ["This value does not match the required pattern."]
+}
+```
+
+## Game WebSocket API
 
 ## Endpoint
 
