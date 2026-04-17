@@ -480,6 +480,46 @@ If you get `404`, rebuild nginx and django-web (`docker compose up --build -d ng
 
 ---
 
+## Game Settings
+
+Full settings API details:
+- `docs/api/game.md`
+
+**Get current game settings**
+```bash
+curl -k -i https://localhost/api/v1/game/settings \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Expected success (200):
+```json
+{
+  "ball_speed": 300,
+  "paddle_speed": 400,
+  "background_color": "#0a0a0f",
+  "center_line_color": "#1a1a2e",
+  "paddle_color": "#e0e0f0",
+  "ball_color": "#ffffff"
+}
+```
+
+**Save game settings**
+```bash
+curl -k -i -X PUT https://localhost/api/v1/game/settings \
+  -H "Authorization: Token TOKEN_VALUE" \
+  -H "Content-Type: application/json" \
+  -d '{"ball_speed":360,"paddle_speed":420,"background_color":"#101820"}'
+```
+
+Notes:
+- `PUT` and `PATCH` both merge the provided fields into the user's current settings.
+- Valid ranges:
+  - `ball_speed`: `150..600`
+  - `paddle_speed`: `200..800`
+- Color fields must be hex `#RRGGBB`.
+
+---
+
 ## Game WebSocket
 
 The online Pong API is a WebSocket endpoint, not a normal HTTP endpoint.

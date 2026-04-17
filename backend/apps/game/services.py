@@ -1,9 +1,52 @@
 from __future__ import annotations
 
+import copy
+
 from django.db import transaction
 from django.utils import timezone
 
 from .models import Match, MatchParticipant, UserStats
+
+DEFAULT_GAME_SETTINGS = {
+	"ball_speed": 300,
+	"paddle_speed": 400,
+	"background_color": "#0a0a0f",
+	"center_line_color": "#1a1a2e",
+	"paddle_color": "#e0e0f0",
+	"ball_color": "#ffffff",
+}
+
+
+def default_game_settings() -> dict[str, object]:
+	return copy.deepcopy(DEFAULT_GAME_SETTINGS)
+
+
+def _merge_game_settings(settings_json: dict[str, object] | None) -> dict[str, object]:
+	settings = default_game_settings()
+	if settings_json:
+		for key in DEFAULT_GAME_SETTINGS:
+			if key in settings_json:
+				settings[key] = settings_json[key]
+	return settings
+
+
+def get_user_game_settings(user) -> dict[str, object]:
+	settings_record = user.game_settings.order_by("-created_at", "-id").first()
+	return _merge_game_settings(settings_record.settings_json if settings_record is not None else None)
+
+
+def save_user_game_settings(user, updates: dict[str, object]) -> dict[str, object]:
+	settings_record = user.game_settings.order_by("-created_at", "-id").first()
+	settings = _merge_game_settings(settings_record.settings_json if settings_record is not None else None)
+	settings.update(updates)
+
+	if settings_record is None:
+		user.game_settings.create(settings_json=settings)
+	else:
+		settings_record.settings_json = settings
+		settings_record.save(update_fields=["settings_json"])
+
+	return settings
 
 
 def create_active_match(player_slots: list[tuple[int, int]]) -> int:
