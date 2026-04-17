@@ -4,7 +4,8 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from apps.game.models import Match
+from apps.game.models import Match, MatchParticipant
+from apps.game.services import finalize_match_result
 from apps.tournaments.models import Tournament, TournamentEntry
 from apps.tournaments.services import (
 	can_transition_entry_status,
@@ -202,6 +203,84 @@ class TournamentBracketGenerationTests(TestCase):
 			4,
 		)
 		self.assertEqual(TournamentEntry.objects.filter(tournament=tournament, match__isnull=False).count(), 4)
+
+	def test_finished_round_one_match_assigns_winner_to_next_round(self) -> None:
+		tournament = generate_tournament_bracket(self.tournament.id)
+		round_one_matches = list(Match.objects.filter(tournament=tournament, tournament_round=1).order_by("id"))
+		final_match = Match.objects.get(tournament=tournament, tournament_round=2)
+
+		finalize_match_result(round_one_matches[0].id, [11, 7], 1)
+
+		winner_entry = TournamentEntry.objects.get(tournament=tournament, user=self.users[0])
+		loser_entry = TournamentEntry.objects.get(tournament=tournament, user=self.users[3])
+		final_participants = list(MatchParticipant.objects.filter(match=final_match).order_by("team"))
+
+		self.assertEqual(tournament.status, Tournament.STATUS_IN_PROGRESS)
+		self.assertEqual(winner_entry.status, TournamentEntry.STATUS_ASSIGNED)
+		self.assertEqual(winner_entry.match_id, final_match.id)
+		self.assertEqual(loser_entry.status, TournamentEntry.STATUS_ELIMINATED)
+		self.assertEqual(len(final_participants), 1)
+		self.assertEqual(final_participants[0].user_id, self.users[0].id)
+		self.assertEqual(final_participants[0].team, 1)
+
+	def test_final_match_completion_finishes_tournament_and_sets_winner(self) -> None:
+		tournament = generate_tournament_bracket(self.tournament.id)
+		round_one_matches = list(Match.objects.filter(tournament=tournament, tournament_round=1).order_by("id"))
+		final_match = Match.objects.get(tournament=tournament, tournament_round=2)
+
+		finalize_match_result(round_one_matches[0].id, [11, 7], 1)
+		finalize_match_result(round_one_matches[1].id, [11, 8], 1)
+		finalize_match_result(final_match.id, [11, 9], 1)
+
+		tournament.refresh_from_db()
+		winner_entry = TournamentEntry.objects.get(tournament=tournament, user=self.users[0])
+		finalist_loser_entry = TournamentEntry.objects.get(tournament=tournament, user=self.users[1])
+		first_round_loser_entry = TournamentEntry.objects.get(tournament=tournament, user=self.users[2])
+
+		self.assertEqual(tournament.status, Tournament.STATUS_FINISHED)
+		self.assertIsNotNone(tournament.ended_at)
+		self.assertEqual(tournament.winner_entry_id, winner_entry.id)
+		self.assertEqual(winner_entry.status, TournamentEntry.STATUS_WON)
+		self.assertEqual(finalist_loser_entry.status, TournamentEntry.STATUS_ELIMINATED)
+		self.assertEqual(first_round_loser_entry.status, TournamentEntry.STATUS_ELIMINATED)
+
+	def test_eight_player_bracket_advances_winners_into_correct_semifinals(self) -> None:
+		users = [
+			User.objects.create_user(
+				username=f"eight_player_{index}",
+				email=f"eight_player_{index}@example.com",
+				password="Passw0rd!",
+			)
+			for index in range(8)
+		]
+		tournament = Tournament.objects.create(
+			name="Eight Player Cup",
+			min_players=8,
+			max_players=8,
+			start_mode=Tournament.START_MODE_MANUAL,
+			seed_mode=Tournament.SEED_MODE_JOIN_ORDER,
+		)
+		for user in users:
+			TournamentEntry.objects.create(tournament=tournament, user=user)
+
+		tournament = generate_tournament_bracket(tournament.id)
+		round_one_matches = list(Match.objects.filter(tournament=tournament, tournament_round=1).order_by("id"))
+		semifinals = list(Match.objects.filter(tournament=tournament, tournament_round=2).order_by("id"))
+
+		for match in round_one_matches:
+			finalize_match_result(match.id, [11, 7], 1)
+
+		semifinal_one_participants = list(MatchParticipant.objects.filter(match=semifinals[0]).order_by("team"))
+		semifinal_two_participants = list(MatchParticipant.objects.filter(match=semifinals[1]).order_by("team"))
+
+		self.assertEqual(
+			[(participant.user_id, participant.team) for participant in semifinal_one_participants],
+			[(users[0].id, 1), (users[1].id, 2)],
+		)
+		self.assertEqual(
+			[(participant.user_id, participant.team) for participant in semifinal_two_participants],
+			[(users[2].id, 1), (users[3].id, 2)],
+		)
 
 
 class TournamentApiTests(TestCase):

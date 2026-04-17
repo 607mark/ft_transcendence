@@ -42,6 +42,8 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 	if winner_player_number not in (1, 2):
 		raise ValueError("Winner player number must be 1 or 2.")
 
+	from apps.tournaments.services import advance_tournament_after_match
+
 	with transaction.atomic():
 		match = Match.objects.select_for_update().get(id=match_id)
 		if match.status == Match.STATUS_FINISHED or match.ended_at is not None:
@@ -81,3 +83,6 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 		match.ended_at = ended_at
 		match.winner_participant = winner_participant
 		match.save(update_fields=["status", "ended_at", "winner_participant"])
+
+		if match.tournament_id is not None:
+			advance_tournament_after_match(match.id)

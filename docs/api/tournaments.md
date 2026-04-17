@@ -166,6 +166,10 @@ Bracket generation behavior:
 Bracket payload notes:
 - `winner_participant_id` refers to `participants[].participant_id`
 - `participants` are returned in stable `team` order
+- when a tournament match finishes:
+  - the losing entry becomes `eliminated`
+  - the winning entry is assigned to the next-round placeholder match
+  - when the final match finishes, the tournament becomes `finished` and `winner_entry_id` is set
 
 ## Seeding
 
