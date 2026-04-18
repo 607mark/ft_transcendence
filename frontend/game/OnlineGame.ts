@@ -1,6 +1,7 @@
 import type { GameState } from './GameEngine'
 import { Renderer } from './renderer'
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './physics'
+import { DEFAULT_GAME_SETTINGS, settingsFromApi, type GameSettingsApiPayload } from './settings'
 
 const TICK_MS = 1000 / 60
 const DEFAULT_RECONNECT_GRACE_MS = 10_000
@@ -26,6 +27,7 @@ type JoinEvent = {
   connected_players: number
   room_status: 'waiting' | 'ready' | 'playing'
   resumed: boolean
+  settings: GameSettingsApiPayload
 }
 
 type DisconnectEvent = {
@@ -159,6 +161,7 @@ export class OnlineGame {
   private renderRafId = 0
   private reconnectTimerId: number | null = null
   private reconnectDeadlineAt: number | null = null
+  private settings = DEFAULT_GAME_SETTINGS
 
   private connectionState: OnlineConnectionState = 'connecting'
   private connectedPlayers = 0
@@ -180,7 +183,7 @@ export class OnlineGame {
   private readonly renderFrame: (timestamp: number) => void
 
   constructor(options: OnlineGameOptions) {
-    this.renderer = new Renderer(options.canvas)
+    this.renderer = new Renderer(options.canvas, this.settings)
     this.roomId = options.roomId
     this.token = options.token
     this.reconnectGraceMs = options.reconnectGraceMs ?? DEFAULT_RECONNECT_GRACE_MS
@@ -355,6 +358,8 @@ export class OnlineGame {
     this.playerNumber = payload.player_number
     this.connectedPlayers = payload.connected_players
     this.resumed = payload.resumed
+    this.settings = settingsFromApi(payload.settings)
+    this.renderer.setSettings(this.settings)
     this.shouldAttemptResume = false
     this.reconnectDeadlineAt = null
     this.clearReconnectTimer()
