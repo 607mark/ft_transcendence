@@ -19,6 +19,7 @@ GameStatus = Literal["waiting", "playing", "scored", "finished"]
 
 WIN_SCORE = 11
 INITIAL_SPEED = 300
+DEFAULT_PADDLE_SPEED = 400
 SERVE_DELAY = 1.5
 
 
@@ -27,21 +28,23 @@ class GameInputs(TypedDict):
 	p2: PaddleInput
 
 
-def random_serve_velocity(to_player: int) -> tuple[float, float]:
+def random_serve_velocity(to_player: int, initial_speed: int = INITIAL_SPEED) -> tuple[float, float]:
 	angle = (random.random() * math.pi) / 4 - math.pi / 8
 	direction = 1 if to_player == 2 else -1
 	vertical_sign = 1 if random.random() < 0.5 else -1
 	return (
-		direction * INITIAL_SPEED * math.cos(angle),
-		INITIAL_SPEED * math.sin(angle) * vertical_sign,
+		direction * initial_speed * math.cos(angle),
+		initial_speed * math.sin(angle) * vertical_sign,
 	)
 
 
 class GameEngine:
-	def __init__(self) -> None:
+	def __init__(self, ball_speed: int = INITIAL_SPEED, paddle_speed: int = DEFAULT_PADDLE_SPEED) -> None:
+		self.ball_speed = ball_speed
+		self.paddle_speed = paddle_speed
 		self.ball = Ball(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 0, 0)
-		self.paddle1 = Paddle(1, 20, CANVAS_HEIGHT / 2 - 40)
-		self.paddle2 = Paddle(2, CANVAS_WIDTH - 32, CANVAS_HEIGHT / 2 - 40)
+		self.paddle1 = Paddle(1, 20, CANVAS_HEIGHT / 2 - 40, speed=paddle_speed)
+		self.paddle2 = Paddle(2, CANVAS_WIDTH - 32, CANVAS_HEIGHT / 2 - 40, speed=paddle_speed)
 		self.score: list[int] = [0, 0]
 		self.status: GameStatus = "waiting"
 		self.winner: int | None = None
@@ -157,7 +160,7 @@ class GameEngine:
 		self.serve()
 
 	def serve(self) -> None:
-		vx, vy = random_serve_velocity(self.next_serve)
+		vx, vy = random_serve_velocity(self.next_serve, self.ball_speed)
 		self.ball.x = CANVAS_WIDTH / 2
 		self.ball.y = CANVAS_HEIGHT / 2
 		self.ball.vx = vx
