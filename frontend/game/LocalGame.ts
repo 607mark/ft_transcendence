@@ -28,6 +28,7 @@ import { GameEngine } from './GameEngine';
 import type { GameInputs } from './GameEngine';
 import { Renderer } from './renderer';
 import type { PaddleInput } from './entities/Paddle';
+import { DEFAULT_GAME_SETTINGS, type GameCustomizationSettings } from './settings';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -71,9 +72,12 @@ export class LocalGame {
   private readonly onKeyDown: (e: KeyboardEvent) => void;
   private readonly onKeyUp:   (e: KeyboardEvent) => void;
 
-  constructor(canvas: HTMLCanvasElement) {
-    this.engine   = new GameEngine();
-    this.renderer = new Renderer(canvas);
+  constructor(canvas: HTMLCanvasElement, settings: GameCustomizationSettings = DEFAULT_GAME_SETTINGS) {
+    this.engine = new GameEngine({
+      ballSpeed: settings.ballSpeed,
+      paddleSpeed: settings.paddleSpeed,
+    });
+    this.renderer = new Renderer(canvas, settings);
 
     this.onKeyDown = this.handleKeyDown.bind(this);
     this.onKeyUp   = this.handleKeyUp.bind(this);

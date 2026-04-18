@@ -64,18 +64,24 @@ export interface GameState {
 
 const WIN_SCORE    = 11;
 const INITIAL_SPEED = 300;   // px/s
+const DEFAULT_PADDLE_SPEED = 400;
 const SERVE_DELAY   = 1.5;   // seconds pause after a point before next serve
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-function randomServeVelocity(toPlayer: 1 | 2): { vx: number; vy: number } {
+function randomServeVelocity(toPlayer: 1 | 2, initialSpeed: number): { vx: number; vy: number } {
   // Random angle ±22.5° so the ball never goes perfectly horizontal or vertical.
   const angle     = (Math.random() * Math.PI) / 4 - Math.PI / 8;
   const direction = toPlayer === 2 ? 1 : -1; // positive vx → moving right (toward P2)
   return {
-    vx: direction * INITIAL_SPEED * Math.cos(angle),
-    vy: INITIAL_SPEED * Math.sin(angle) * (Math.random() < 0.5 ? 1 : -1),
+    vx: direction * initialSpeed * Math.cos(angle),
+    vy: initialSpeed * Math.sin(angle) * (Math.random() < 0.5 ? 1 : -1),
   };
+}
+
+export interface GameEngineOptions {
+  ballSpeed?: number;
+  paddleSpeed?: number;
 }
 
 // ─── Engine ───────────────────────────────────────────────────────────────────
@@ -96,11 +102,15 @@ export class GameEngine {
 
   private serveTimer = 0;
   private nextServe:  1 | 2 = 1;
+  private readonly ballSpeed: number;
+  private readonly paddleSpeed: number;
 
-  constructor() {
+  constructor(options: GameEngineOptions = {}) {
+    this.ballSpeed = options.ballSpeed ?? INITIAL_SPEED;
+    this.paddleSpeed = options.paddleSpeed ?? DEFAULT_PADDLE_SPEED;
     this.ball    = new Ball(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 0, 0);
-    this.paddle1 = new Paddle(1,  20,                CANVAS_HEIGHT / 2 - 40);
-    this.paddle2 = new Paddle(2,  CANVAS_WIDTH - 32, CANVAS_HEIGHT / 2 - 40);
+    this.paddle1 = new Paddle(1,  20,                CANVAS_HEIGHT / 2 - 40, 12, 80, this.paddleSpeed);
+    this.paddle2 = new Paddle(2,  CANVAS_WIDTH - 32, CANVAS_HEIGHT / 2 - 40, 12, 80, this.paddleSpeed);
     this.serve();
   }
 
@@ -233,7 +243,7 @@ export class GameEngine {
   // ─── Private ──────────────────────────────────────────────────────────────
 
   private serve(): void {
-    const v      = randomServeVelocity(this.nextServe);
+    const v      = randomServeVelocity(this.nextServe, this.ballSpeed);
     this.ball.x  = CANVAS_WIDTH  / 2;
     this.ball.y  = CANVAS_HEIGHT / 2;
     this.ball.vx = v.vx;

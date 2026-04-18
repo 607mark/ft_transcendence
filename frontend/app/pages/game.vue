@@ -158,7 +158,8 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { LocalGame } from '../../game/LocalGame'
 import { OnlineGame, type OnlineGameSnapshot } from '../../game/OnlineGame'
-import { apiCreateGameRoom } from '@/services/game'
+import { DEFAULT_GAME_SETTINGS, type GameCustomizationSettings } from '../../game/settings'
+import { apiCreateGameRoom, apiGetGameSettings } from '@/services/game'
 import { useUserStore } from '@/stores/user'
 
 definePageMeta({ layout: false })
@@ -315,7 +316,22 @@ async function mountGame() {
 
   const nextRoomId = roomId.value
   if (!nextRoomId) {
-    const localGame = new LocalGame(canvasRef.value)
+    let localGameSettings: GameCustomizationSettings | undefined
+    if (userStore.getToken) {
+      try {
+        localGameSettings = await apiGetGameSettings(userStore.getToken)
+      } catch (error) {
+        toast.add({
+          title: 'Settings unavailable',
+          description: error instanceof Error ? error.message : 'Using default game settings.',
+          color: 'warning'
+        })
+      }
+    }
+    const localGame = new LocalGame(
+      canvasRef.value,
+      localGameSettings ?? DEFAULT_GAME_SETTINGS
+    )
     game = localGame
     localGame.start()
     return

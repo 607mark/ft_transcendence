@@ -24,7 +24,7 @@ from .registry import (
 	normalize_room_code,
 	set_room_instance,
 )
-from .services import create_active_match, finalize_match_result
+from .services import create_active_match, default_game_settings, finalize_match_result
 
 logger = logging.getLogger(__name__)
 
@@ -82,9 +82,15 @@ def validate_resume_payload(resume: Any) -> dict[str, Any] | None:
 
 
 class GameRoom:
-	def __init__(self, room_id: str):
+	def __init__(self, room_id: str, settings: dict[str, object] | None = None):
 		self.room_id = normalize_room_code(room_id)
-		self.engine = GameEngine()
+		self.settings = default_game_settings()
+		if settings is not None:
+			self.settings.update(settings)
+		self.engine = GameEngine(
+			ball_speed=int(self.settings["ball_speed"]),
+			paddle_speed=int(self.settings["paddle_speed"]),
+		)
 		self.players: dict[int, PlayerSession] = {}
 		self.disconnect_tasks: dict[int, asyncio.Task[None]] = {}
 		self.current_match_id: int | None = None
@@ -238,6 +244,7 @@ class GameRoom:
 			"connected_players": self.active_player_count,
 			"room_status": room_status,
 			"resumed": resumed,
+			"settings": dict(self.settings),
 		}
 
 	async def start_loop(self) -> None:
@@ -558,7 +565,7 @@ class GameConsumer(AsyncWebsocketConsumer):
 				)
 				await self.close()
 				return
-			room = GameRoom(self.room_id)
+			room = GameRoom(self.room_id, entry.settings)
 			set_room_instance(self.room_id, room)
 		try:
 			join_payload = await room.join(self, user_id, resume)

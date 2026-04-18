@@ -38,7 +38,10 @@ class CreateRoomView(APIView):
 	permission_classes = [IsAuthenticated]
 
 	def post(self, request):
-		entry, created = create_room_entry(request.user.id)
+		entry, created = create_room_entry(
+			request.user.id,
+			get_user_game_settings(request.user),
+		)
 		expires_in_seconds = OPEN_ROOM_TTL_SECONDS
 		if entry.expires_at is not None:
 			expires_in_seconds = max(0, int((entry.expires_at - timezone.now()).total_seconds()))

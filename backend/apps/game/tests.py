@@ -32,7 +32,7 @@ from apps.game.registry import (
 	RoomRegistryEntry,
 	normalize_room_code,
 )
-from apps.game.services import create_active_match, finalize_match_result
+from apps.game.services import create_active_match, default_game_settings, finalize_match_result
 
 
 def register_test_room(room: GameRoom, state: str = ROOM_STATE_OPEN) -> RoomRegistryEntry:
@@ -48,6 +48,7 @@ def register_test_room(room: GameRoom, state: str = ROOM_STATE_OPEN) -> RoomRegi
 			if state == ROOM_STATE_OPEN
 			else now + timedelta(seconds=FINISHED_ROOM_TTL_SECONDS)
 		),
+		settings=default_game_settings(),
 		room=room,
 	)
 	ROOM_REGISTRY[code] = entry
@@ -121,6 +122,15 @@ class GameEngineTests(SimpleTestCase):
 		self.assertEqual(engine.status, "playing")
 		self.assertAlmostEqual(engine.ball.x, CANVAS_WIDTH / 2 + 20.0)
 		self.assertAlmostEqual(engine.ball.y, 300.0)
+
+	def test_custom_settings_change_serve_and_paddle_speed(self) -> None:
+		with patch("apps.game.engine.engine.random_serve_velocity", return_value=(450.0, 0.0)) as serve_mock:
+			engine = GameEngine(ball_speed=450, paddle_speed=520)
+
+		self.assertEqual(engine.paddle1.speed, 520)
+		self.assertEqual(engine.paddle2.speed, 520)
+		self.assertEqual(engine.ball.vx, 450.0)
+		self.assertEqual(serve_mock.call_args.args, (1, 450))
 
 
 class FakeConsumer:
@@ -407,6 +417,12 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 			state=ROOM_STATE_OPEN,
 			created_at=now,
 			expires_at=now + timedelta(seconds=OPEN_ROOM_TTL_SECONDS),
+			settings={
+				**default_game_settings(),
+				"ball_speed": 420,
+				"paddle_speed": 610,
+				"background_color": "#112233",
+			},
 			room=None,
 		)
 
@@ -420,7 +436,11 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 
 		self.assertEqual(response["type"], "join")
 		self.assertEqual(response["room_status"], "waiting")
+		self.assertEqual(response["settings"]["ball_speed"], 420)
+		self.assertEqual(response["settings"]["background_color"], "#112233")
 		self.assertIsNotNone(ROOM_REGISTRY["AB12"].room)
+		self.assertEqual(ROOM_REGISTRY["AB12"].room.engine.ball_speed, 420)
+		self.assertEqual(ROOM_REGISTRY["AB12"].room.engine.paddle1.speed, 610)
 		await communicator.disconnect()
 
 	async def test_finished_room_is_closed_to_new_connects(self) -> None:
@@ -574,7 +594,28 @@ class GameRoomApiTests(TestCase):
 		self.assertIsNotNone(entry)
 		self.assertEqual(entry.created_by_user_id, self.user.id)
 		self.assertEqual(entry.state, ROOM_STATE_OPEN)
+		self.assertEqual(entry.settings, default_game_settings())
 		self.assertIsNone(entry.room)
+
+	def test_create_room_snapshots_owner_settings(self) -> None:
+		GameSettings.objects.create(
+			owner_user=self.user,
+			settings_json={
+				"ball_speed": 360,
+				"paddle_speed": 470,
+				"background_color": "#101820",
+			},
+		)
+
+		response = self.client.post("/api/v1/game/rooms")
+
+		self.assertEqual(response.status_code, 201)
+		entry = ROOM_REGISTRY.get(response.data["room_code"])
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.settings["ball_speed"], 360)
+		self.assertEqual(entry.settings["paddle_speed"], 470)
+		self.assertEqual(entry.settings["background_color"], "#101820")
+		self.assertEqual(entry.settings["ball_color"], "#ffffff")
 
 	def test_create_room_reuses_existing_open_room_for_same_user(self) -> None:
 		first_response = self.client.post("/api/v1/game/rooms")

@@ -32,6 +32,7 @@ class RoomRegistryEntry:
 	state: str
 	created_at: datetime
 	expires_at: datetime | None
+	settings: dict[str, object]
 	room: "GameRoom | None" = None
 
 
@@ -65,7 +66,7 @@ def normalize_room_code(code: str) -> str:
 	return code.strip().upper()
 
 
-def create_room_entry(created_by_user_id: int) -> tuple[RoomRegistryEntry, bool]:
+def create_room_entry(created_by_user_id: int, settings: dict[str, object]) -> tuple[RoomRegistryEntry, bool]:
 	with _REGISTRY_LOCK:
 		now = timezone.now()
 		_cleanup_expired_locked(now)
@@ -83,6 +84,7 @@ def create_room_entry(created_by_user_id: int) -> tuple[RoomRegistryEntry, bool]
 					state=ROOM_STATE_OPEN,
 					created_at=now,
 					expires_at=_open_expiry(now),
+					settings=dict(settings),
 				)
 				ROOM_REGISTRY[code] = entry
 				return entry, True

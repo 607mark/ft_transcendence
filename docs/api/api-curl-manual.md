@@ -8,6 +8,7 @@ Notes:
 - For local nginx with self-signed TLS, use `-k` with curl.
 - Token auth header: `Authorization: Token <token>`.
 - Media files (`/media/...`) are served directly by nginx from `/app/media` (bind-mounted from `./backend/media`).
+- Saved game settings affect local matches immediately and are snapshotted into newly created online rooms.
 
 ---
 
