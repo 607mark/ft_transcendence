@@ -2,7 +2,7 @@ import toastedFetch from "~/utils/toastedFetch";
 import { useUserStore } from "~/stores/user";
 
 
-const singinSignUpSuccess = async (response : any, redirectTo : string = '/') =>{
+const signinSignUpSuccess = async (response : any, redirectTo : string = '/') =>{
         const store = useUserStore();
         // TODO: rework backend to respond with user and at least partial profile info
         const responseData = await response.json();
@@ -30,7 +30,7 @@ export async function apiSignIn(formData : { email : string, password : string},
         },
         method: "post",
         body: JSON.stringify(formData)
-    }, (response: any) => singinSignUpSuccess(response, redirectTo), onFail)
+    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail)
 }
 export async function apiSignUp(formData : { username: string, email : string, password : string }, redirectTo : string = '/')
 {
@@ -51,7 +51,7 @@ export async function apiSignUp(formData : { username: string, email : string, p
         },
         method: "post",
         body: JSON.stringify(formData)
-    }, (response: any) => singinSignUpSuccess(response, redirectTo), onFail)
+    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail)
 }
 
 export async function apiProfileSetData(formData : { email : string, password : string})

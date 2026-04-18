@@ -321,7 +321,6 @@ async function mountGame() {
     return
   }
 
-  await userStore.setTokenRetrieveProfile()
   resetOnlineSnapshot(nextRoomId)
 
   if (!userStore.getToken) {
@@ -453,30 +452,39 @@ async function goToSignup() {
   })
 }
 
+async function copyToClipboard(value: string, successTitle: string) {
+  try {
+    await navigator.clipboard.writeText(value)
+    toast.add({
+      title: successTitle,
+      description: value,
+      color: 'success'
+    })
+  } catch {
+    toast.add({
+      title: 'Copy failed',
+      description: 'Clipboard access is unavailable in this browser or context.',
+      color: 'error'
+    })
+  }
+}
+
 async function copyRoomLink() {
   if (!roomId.value) return
   const roomUrl = `${window.location.origin}/game?room=${encodeURIComponent(roomId.value)}`
-  await navigator.clipboard.writeText(roomUrl)
-  toast.add({
-    title: 'Room link copied',
-    description: roomUrl,
-    color: 'success'
-  })
+  await copyToClipboard(roomUrl, 'Room link copied')
 }
 
 async function copyRoomCode() {
   if (!roomId.value) return
-  await navigator.clipboard.writeText(roomId.value)
-  toast.add({
-    title: 'Room code copied',
-    description: roomId.value,
-    color: 'success'
-  })
+  await copyToClipboard(roomId.value, 'Room code copied')
 }
 
 onMounted(() => {
-  void userStore.setTokenRetrieveProfile()
-  void mountGame()
+  void (async () => {
+    await userStore.setTokenRetrieveProfile()
+    await mountGame()
+  })()
 })
 
 onUnmounted(() => {

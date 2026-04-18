@@ -97,6 +97,10 @@ type OnlineGameOptions = {
 
 function getFriendlyErrorMessage(code: string, fallback: string): string {
   switch (code) {
+    case 'CONNECTION_FAILED':
+      return 'WebSocket connection failed.'
+    case 'DISCONNECT_TIMEOUT':
+      return 'Reconnect window expired.'
     case 'ROOM_CLOSED':
       return 'This match is already over.'
     case 'ROOM_FULL':
@@ -282,7 +286,13 @@ export class OnlineGame {
 
     socket.onerror = () => {
       if (!this.running) return
-      if (!this.errorMessage) {
+      if (!this.joined || this.playerNumber === null) {
+        this.connectionState = 'error'
+        this.errorCode = 'CONNECTION_FAILED'
+        this.errorMessage = getFriendlyErrorMessage('CONNECTION_FAILED', 'WebSocket connection failed.')
+        this.shouldAttemptResume = false
+        this.clearReconnectTimer()
+      } else if (!this.errorMessage) {
         this.errorMessage = 'WebSocket connection failed.'
       }
       this.emitUpdate()
@@ -474,13 +484,19 @@ export class OnlineGame {
 
   private scheduleReconnect(): void {
     if (!this.shouldAttemptResume || this.playerNumber === null) return
-    if (this.reconnectDeadlineAt !== null && Date.now() >= this.reconnectDeadlineAt) return
+    if (this.reconnectDeadlineAt !== null && Date.now() >= this.reconnectDeadlineAt) {
+      this.handleReconnectTimeout()
+      return
+    }
     if (this.reconnectTimerId !== null) return
 
     this.reconnectTimerId = window.setTimeout(() => {
       this.reconnectTimerId = null
       if (!this.running || !this.shouldAttemptResume || this.playerNumber === null) return
-      if (this.reconnectDeadlineAt !== null && Date.now() >= this.reconnectDeadlineAt) return
+      if (this.reconnectDeadlineAt !== null && Date.now() >= this.reconnectDeadlineAt) {
+        this.handleReconnectTimeout()
+        return
+      }
 
       this.openSocket({
         last_tick: Math.max(this.lastTick, 0),
@@ -493,6 +509,16 @@ export class OnlineGame {
     if (this.reconnectTimerId === null) return
     window.clearTimeout(this.reconnectTimerId)
     this.reconnectTimerId = null
+  }
+
+  private handleReconnectTimeout(): void {
+    this.connectionState = 'error'
+    this.errorCode = 'DISCONNECT_TIMEOUT'
+    this.errorMessage = getFriendlyErrorMessage('DISCONNECT_TIMEOUT', 'Reconnect window expired.')
+    this.shouldAttemptResume = false
+    this.reconnectDeadlineAt = null
+    this.clearReconnectTimer()
+    this.emitUpdate()
   }
 
   private renderLoop(timestamp: number): void {
