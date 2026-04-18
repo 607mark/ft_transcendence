@@ -120,7 +120,15 @@ Join response:
   "player_number": 1,
   "connected_players": 2,
   "room_status": "playing",
-  "resumed": true
+  "resumed": true,
+  "settings": {
+    "ball_speed": 300,
+    "paddle_speed": 400,
+    "background_color": "#0a0a0f",
+    "center_line_color": "#1a1a2e",
+    "paddle_color": "#e0e0f0",
+    "ball_color": "#ffffff"
+  }
 }
 ```
 

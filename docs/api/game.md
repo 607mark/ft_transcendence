@@ -32,6 +32,11 @@ Allowed ranges:
 
 `PUT` and `PATCH` both merge the provided fields into the user's current settings. Unspecified fields keep their current value (or the default if none has been saved yet).
 
+Effect rules:
+- local matches use the authenticated user's saved settings
+- creating an online room snapshots the creator's current settings into that room
+- all players joining the same online room receive the same room settings for rendering and authoritative gameplay speeds
+
 ### Example: load current settings
 
 ```bash
@@ -130,6 +135,8 @@ Expected response:
 }
 ```
 
+The room snapshots the creator's current game settings at creation time. Reusing an existing open room keeps that same snapshot.
+
 If the same authenticated user already has an open room, the API returns that existing code again instead of creating a new one.
 
 Then export the code for the WebSocket examples:
@@ -160,7 +167,15 @@ Expected server message:
   "player_number": 1,
   "connected_players": 1,
   "room_status": "waiting",
-  "resumed": false
+  "resumed": false,
+  "settings": {
+    "ball_speed": 300,
+    "paddle_speed": 400,
+    "background_color": "#0a0a0f",
+    "center_line_color": "#1a1a2e",
+    "paddle_color": "#e0e0f0",
+    "ball_color": "#ffffff"
+  }
 }
 ```
 
@@ -434,5 +449,9 @@ Suggested frontend behavior:
 ### Room and start behavior
 
 - Room ID is provided by the route or frontend flow.
+- Creating a room snapshots the creator's current saved game settings into that room.
+- All players in the same room use that same room settings snapshot for gameplay speeds and rendering colors.
+- Reusing an existing open room for the same user does **not** refresh the snapshot.
+- If the creator changes settings later, frontend should assume those changes apply only to newly created rooms, not to an already open room.
 - Match starts automatically when two players are connected.
 - No separate `start_match` event exists.

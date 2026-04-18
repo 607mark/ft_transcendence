@@ -114,7 +114,15 @@ Sent after a successful `connect`. Can also be used after reconnect to confirm t
   "player_number": 1,
   "connected_players": 2,
   "room_status": "ready",
-  "resumed": false
+  "resumed": false,
+  "settings": {
+    "ball_speed": 300,
+    "paddle_speed": 400,
+    "background_color": "#0a0a0f",
+    "center_line_color": "#1a1a2e",
+    "paddle_color": "#e0e0f0",
+    "ball_color": "#ffffff"
+  }
 }
 ```
 
@@ -125,6 +133,7 @@ Sent after a successful `connect`. Can also be used after reconnect to confirm t
 | `connected_players` | integer | yes | Number of players currently connected |
 | `room_status` | string | yes | `"waiting"`, `"ready"`, or `"playing"` |
 | `resumed` | boolean | yes | `true` when connection was restored from `resume` |
+| `settings` | object | yes | Effective room settings snapshot used for gameplay speeds and theme rendering |
 
 ### `disconnect`
 
