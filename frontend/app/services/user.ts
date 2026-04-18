@@ -2,16 +2,16 @@ import toastedFetch from "~/utils/toastedFetch";
 import { useUserStore } from "~/stores/user";
 
 
-const singinSignUpSuccess = async (response : any) =>{
+const signinSignUpSuccess = async (response : any, redirectTo : string = '/') =>{
         const store = useUserStore();
         // TODO: rework backend to respond with user and at least partial profile info
         const responseData = await response.json();
         store.signIn(responseData);
         const router = useRouter();
-        router.push('/');
+        router.push(redirectTo);
     }
 
-export async function apiSignIn(formData : { email : string, password : string})
+export async function apiSignIn(formData : { email : string, password : string}, redirectTo : string = '/')
 {
     const onFail = async (response : any) => {
         const returnable : string[] = [];
@@ -30,9 +30,9 @@ export async function apiSignIn(formData : { email : string, password : string})
         },
         method: "post",
         body: JSON.stringify(formData)
-    }, singinSignUpSuccess, onFail)
+    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail)
 }
-export async function apiSignUp(formData : { email : string, password : string })
+export async function apiSignUp(formData : { username: string, email : string, password : string }, redirectTo : string = '/')
 {
     const onFail = async (response : any) => {
         const returnable : string[] = [];
@@ -51,7 +51,7 @@ export async function apiSignUp(formData : { email : string, password : string }
         },
         method: "post",
         body: JSON.stringify(formData)
-    }, singinSignUpSuccess, onFail)
+    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail)
 }
 
 export async function apiProfileSetData(formData : { email : string, password : string})

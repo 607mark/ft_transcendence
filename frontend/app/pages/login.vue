@@ -17,6 +17,7 @@ useSeoMeta({
 })
 
 const toast = useToast()
+const route = useRoute()
 
 const fields = [{
   name: 'email',
@@ -56,9 +57,14 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
+const redirectTarget = computed(() => {
+  const redirect = route.query.redirect
+  return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
+})
+
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   const formData = payload.data;
-  await apiSignIn(formData)
+  await apiSignIn(formData, redirectTarget.value)
 }
 </script>
 

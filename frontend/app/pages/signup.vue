@@ -3,7 +3,7 @@ import * as z from 'zod'
 import type { FormSubmitEvent } from '@nuxt/ui'
 //import { useUserStore } from '@/stores/user';
 import { apiSignUp } from '@/services/user'
-const router = useRouter();
+const route = useRoute()
 
 definePageMeta({
   layout: 'auth'
@@ -64,12 +64,21 @@ const schema = z.object({
 
 type Schema = z.output<typeof schema>
 
+const redirectTarget = computed(() => {
+  const redirect = route.query.redirect
+  return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
+})
+
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   console.log('Submitted', payload.data)
   
   try {
     const formData = payload.data;
-    await apiSignUp(formData)
+    await apiSignUp({
+      username: formData.username,
+      email: formData.email,
+      password: formData.password
+    }, redirectTarget.value)
   }
   catch (err)
   {
