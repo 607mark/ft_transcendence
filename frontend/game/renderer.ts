@@ -16,7 +16,7 @@ import type { GameState } from './GameEngine';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from './physics';
 
 export interface RenderOptions {
-  showRestartHint?: boolean
+  showRestartHint?: boolean;
 }
 
 // ─── Palette ──────────────────────────────────────────────────────────────────
