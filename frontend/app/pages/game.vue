@@ -158,7 +158,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { LocalGame } from '../../game/LocalGame'
 import { OnlineGame, type OnlineGameSnapshot } from '../../game/OnlineGame'
-import type { GameCustomizationSettings } from '../../game/settings'
+import { DEFAULT_GAME_SETTINGS, type GameCustomizationSettings } from '../../game/settings'
 import { apiCreateGameRoom, apiGetGameSettings } from '@/services/game'
 import { useUserStore } from '@/stores/user'
 
@@ -328,7 +328,10 @@ async function mountGame() {
         })
       }
     }
-    const localGame = new LocalGame(canvasRef.value, localGameSettings)
+    const localGame = new LocalGame(
+      canvasRef.value,
+      localGameSettings ?? DEFAULT_GAME_SETTINGS
+    )
     game = localGame
     localGame.start()
     return
