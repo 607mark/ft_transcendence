@@ -34,10 +34,12 @@ export const useUserStore = defineStore('user', {
   actions: {
     async retrievePersistedData()
     {
+      const persistedUserId = localStorage.getItem("user_id")
+      const parsedUserId = persistedUserId === null ? NaN : Number(persistedUserId)
       this.token = localStorage.getItem("user_token") ?? ""
       this.user.username = localStorage.getItem("user_username") ?? ""
       this.user.email = localStorage.getItem("user_email") ?? ""
-      this.user.id = Number(localStorage.getItem("user_id")) ?? -1
+      this.user.id = Number.isFinite(parsedUserId) ? parsedUserId : -1
       this.user.is_staff = localStorage.getItem("user_is_staff") === "true"
       this.user.profile.display_name = localStorage.getItem("user_profile_display_name") ?? ""
       this.user.profile.bio = localStorage.getItem("user_profile_bio") ?? ""
