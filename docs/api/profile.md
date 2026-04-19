@@ -22,6 +22,7 @@ If profile does not exist, backend creates it.
   "id": 1,
   "username": "alice",
   "email": "alice@example.com",
+  "is_staff": false,
   "profile": {
     "display_name": "Alice",
     "bio": "Hello",
@@ -78,4 +79,3 @@ Set avatar to null:
 
 - `400 Bad Request` for invalid field values or invalid avatar file
 - `401 Unauthorized` when token is missing or invalid
-

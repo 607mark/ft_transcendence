@@ -13,6 +13,7 @@ export const useUserStore = defineStore('user', {
       id: -1,
       username: "",
       email: "",
+      is_staff: false,
       profile: {
         display_name: "",
         bio: "",
@@ -26,16 +27,20 @@ export const useUserStore = defineStore('user', {
     isLoggedIn: (state) => state.user.id != -1,
     getUsername: (state) => state.user.username,
     getEmail: (state) => state.user.email,
+    getIsStaff: (state) => state.user.is_staff,
     getUser: (state) => state.user,
     getToken: (state) => state.token
   },    
   actions: {
     async retrievePersistedData()
     {
+      const persistedUserId = localStorage.getItem("user_id")
+      const parsedUserId = persistedUserId === null ? NaN : Number(persistedUserId)
       this.token = localStorage.getItem("user_token") ?? ""
       this.user.username = localStorage.getItem("user_username") ?? ""
       this.user.email = localStorage.getItem("user_email") ?? ""
-      this.user.id = Number(localStorage.getItem("user_id")) ?? -1
+      this.user.id = Number.isFinite(parsedUserId) ? parsedUserId : -1
+      this.user.is_staff = localStorage.getItem("user_is_staff") === "true"
       this.user.profile.display_name = localStorage.getItem("user_profile_display_name") ?? ""
       this.user.profile.bio = localStorage.getItem("user_profile_bio") ?? ""
       this.user.profile.avatarUrl = localStorage.getItem("user_profile_avatarUrl") ?? ""
@@ -51,6 +56,7 @@ export const useUserStore = defineStore('user', {
       localStorage.setItem("user_username", this.user.username ?? "")
       localStorage.setItem("user_email", this.user.email ?? "")
       localStorage.setItem("user_id", (this.user.id ?? -1 ) + "")
+      localStorage.setItem("user_is_staff", String(this.user.is_staff ?? false))
       localStorage.setItem("user_profile_display_name", this.user.profile.display_name ?? "")
       localStorage.setItem("user_profile_bio", this.user.profile.bio ?? "")
       localStorage.setItem("user_profile_avatarUrl", this.user.profile.avatarUrl ?? "")
@@ -61,6 +67,7 @@ export const useUserStore = defineStore('user', {
       localStorage.removeItem("user_username")
       localStorage.removeItem("user_email")
       localStorage.removeItem("user_id")
+      localStorage.removeItem("user_is_staff")
       localStorage.removeItem("user_profile_display_name")
       localStorage.removeItem("user_profile_bio")
       localStorage.removeItem("user_profile_avatarUrl")
@@ -74,12 +81,14 @@ export const useUserStore = defineStore('user', {
         await this.fetchProfile();
       }
     },
-    async signIn({token, user: {username, email, id}} : {token: string, user: {username: string, email: string, id: number}}) {
+    async signIn({token, user: {username, email, id, is_staff}} : {token: string, user: {username: string, email: string, id: number, is_staff: boolean}}) {
       this.token = token;
       localStorage.setItem("user_token", token);
       this.user.username = username;
       this.user.email = email;
       this.user.id = id;
+      this.user.is_staff = is_staff;
+      localStorage.setItem("user_is_staff", String(is_staff));
       this.fetchProfile();
     },
     async signOut(redirectFn: Function)
@@ -135,6 +144,7 @@ export const useUserStore = defineStore('user', {
           this.user.username = dataJson.username ?? "";
           this.user.email = dataJson.email ?? "";
           this.user.id = dataJson.id ?? -1;
+          this.user.is_staff = Boolean(dataJson.is_staff);
           this.persistData();
         }
         //add case for when the token is expired

@@ -34,7 +34,8 @@
   "user": {
     "id": 1,
     "username": "alice",
-    "email": "alice@example.com"
+    "email": "alice@example.com",
+    "is_staff": false
   }
 }
 ```
@@ -73,7 +74,8 @@
   "user": {
     "id": 1,
     "username": "alice",
-    "email": "alice@example.com"
+    "email": "alice@example.com",
+    "is_staff": false
   }
 }
 ```
@@ -106,4 +108,3 @@
 ### Common Errors
 
 - `401 Unauthorized` when token is missing or invalid
-

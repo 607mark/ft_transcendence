@@ -24,6 +24,9 @@ const items = computed(() => {
     label: 'Home',
     to: '/'
   }, {
+    label: 'Tournaments',
+    to: '/tournaments'
+  }, {
     label: 'Leaderboard',
     to: '/leaderboard'
   }, {
