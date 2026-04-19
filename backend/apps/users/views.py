@@ -75,7 +75,12 @@ class SignupView(APIView):
 		return Response(
 			{
 				"token": token.key,
-				"user": {"id": user.id, "username": user.username, "email": user.email},
+				"user": {
+					"id": user.id,
+					"username": user.username,
+					"email": user.email,
+					"is_staff": user.is_staff,
+				},
 			},
 			status=status.HTTP_201_CREATED,
 		)
@@ -100,7 +105,12 @@ class LoginView(APIView):
 		return Response(
 			{
 				"token": token.key,
-				"user": {"id": user.id, "username": user.username, "email": user.email},
+				"user": {
+					"id": user.id,
+					"username": user.username,
+					"email": user.email,
+					"is_staff": user.is_staff,
+				},
 			}
 		)
 
@@ -191,6 +201,7 @@ class ProfileView(APIView):
 				"id": request.user.id,
 				"username": request.user.username,
 				"email": request.user.email,
+				"is_staff": request.user.is_staff,
 				"profile": serializer.data,
 			}
 		)
@@ -205,6 +216,7 @@ class ProfileView(APIView):
 				"id": request.user.id,
 				"username": request.user.username,
 				"email": request.user.email,
+				"is_staff": request.user.is_staff,
 				"profile": serializer.data,
 			}
 		)
