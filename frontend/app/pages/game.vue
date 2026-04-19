@@ -62,6 +62,16 @@
           </button>
         </div>
       </div>
+
+      <div class="lobby-section">
+        <div class="lobby-section-copy">
+          <span class="status-label">Tournaments</span>
+          <p>Browse admin-created tournaments, register for open brackets, and inspect current matchups.</p>
+        </div>
+        <NuxtLink class="lobby-button lobby-button-secondary" to="/tournaments">
+          Browse tournaments
+        </NuxtLink>
+      </div>
     </div>
 
     <template v-else>
