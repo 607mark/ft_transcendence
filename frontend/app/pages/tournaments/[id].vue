@@ -154,7 +154,7 @@
                     class="participant-row"
                     :class="{
                       'participant-row-empty': !slot.participant,
-                      'participant-row-winner': slot.participant?.participant_id === match.winner_participant_id
+                      'participant-row-winner': slot.participant?.result === 'win'
                     }"
                   >
                     <span class="participant-name">{{ slot.participant?.username ?? 'TBD' }}</span>
