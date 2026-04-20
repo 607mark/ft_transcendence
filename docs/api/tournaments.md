@@ -9,6 +9,7 @@ This API covers:
 - admin creation
 - user registration
 - admin start / bracket generation
+- tournament match room creation
 - bracket detail for frontend rendering
 
 Tournament matches are stored in the existing `matches` table:
@@ -170,6 +171,37 @@ Bracket payload notes:
   - the losing entry becomes `eliminated`
   - the winning entry is assigned to the next-round placeholder match
   - when the final match finishes, the tournament becomes `finished` and `winner_entry_id` is set
+
+### `POST /api/v1/tournaments/matches/<match_id>/room`
+
+Authenticated, assigned-player only.
+
+Creates or reuses an online room for a specific tournament match.
+
+Rules:
+- match must exist
+- match must belong to a tournament
+- match must not already be finished or canceled
+- match must already have exactly two assigned participants
+- only those two assigned users can create or reuse the room
+- the room is bound to the existing `matches` row and does not create a new match record
+
+Response example:
+
+```json
+{
+  "room_code": "AB12",
+  "status": "open",
+  "expires_in_seconds": 600,
+  "match_id": 41
+}
+```
+
+Behavior notes:
+- repeated calls for the same `match_id` reuse the same open/active room
+- only the assigned tournament players can join the room over WebSocket
+- when the game ends, the existing tournament match is finalized and normal tournament progression runs
+- tournament match rooms always use default game settings for fairness; player customization does not apply
 
 ## Seeding
 

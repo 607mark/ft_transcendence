@@ -259,6 +259,16 @@ Expected success: `204 No Content`
 Full API details:
 - `docs/api/tournaments.md`
 
+**Create or reuse a tournament match room**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments/matches/41/room \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Expected success:
+- `201 Created` when a new room is allocated
+- `200 OK` when an open/active room for that tournament match already exists
+
 **List tournaments**
 ```bash
 curl -k -i https://localhost/api/v1/tournaments
