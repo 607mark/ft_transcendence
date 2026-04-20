@@ -1,0 +1,681 @@
+<template>
+  <div class="stats-page">
+    <section class="stats-shell">
+      <header class="page-header">
+        <div>
+          <p class="page-eyebrow">Stats</p>
+          <h1>Leaderboard and match history</h1>
+          <p class="page-copy">
+            Only persisted matches count here. Local/offline games are excluded.
+          </p>
+        </div>
+        <NuxtLink to="/game" class="page-link">Back to game lobby</NuxtLink>
+      </header>
+
+      <section class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Leaderboard</h2>
+            <p class="section-copy">
+              Top 10 players by persisted results in the selected mode.
+              <span v-if="isRefreshingLeaderboard" class="inline-status" aria-label="Updating leaderboard">
+                <span class="inline-spinner" aria-hidden="true"></span>
+              </span>
+            </p>
+          </div>
+          <div class="tab-row" role="tablist" aria-label="Leaderboard mode">
+            <button
+              v-for="mode in statsModes"
+              :key="`leaderboard-${mode.value}`"
+              class="tab-button"
+              :class="{ 'tab-button-active': leaderboardMode === mode.value }"
+              type="button"
+              @click="setLeaderboardMode(mode.value)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="leaderboardError" class="state-card state-card-error">
+          <p class="state-title">Could not load leaderboard</p>
+          <p class="state-copy">{{ leaderboardError }}</p>
+          <button class="action-button" type="button" @click="loadLeaderboard">Try again</button>
+        </div>
+
+        <div v-else-if="isLoadingLeaderboard" class="state-card">
+          <p class="state-title">Loading leaderboard…</p>
+          <p class="state-copy">Fetching the latest rankings.</p>
+        </div>
+
+        <div v-else-if="leaderboard.length === 0" class="state-card">
+          <p class="state-title">No ranked matches yet</p>
+          <p class="state-copy">{{ leaderboardEmptyCopy }}</p>
+        </div>
+
+        <div v-else class="leaderboard-table">
+          <div class="leaderboard-row leaderboard-row-head">
+            <span>#</span>
+            <span>Player</span>
+            <span>Wins</span>
+            <span>Losses</span>
+            <span>Win rate</span>
+            <span>Last match</span>
+          </div>
+          <div v-for="(entry, index) in leaderboard" :key="entry.user_id" class="leaderboard-row">
+            <span class="rank-cell">{{ index + 1 }}</span>
+            <span class="player-cell">{{ entry.username }}</span>
+            <span>{{ entry.wins }}</span>
+            <span>{{ entry.losses }}</span>
+            <span>{{ formatWinRate(entry.win_rate) }}</span>
+            <span>{{ formatDate(entry.last_match_at) }}</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Match history</h2>
+            <p class="section-copy">
+              Your 10 most recent persisted matches in the selected mode.
+              <span v-if="isRefreshingHistory" class="inline-status" aria-label="Updating match history">
+                <span class="inline-spinner" aria-hidden="true"></span>
+              </span>
+            </p>
+          </div>
+          <div class="tab-row" role="tablist" aria-label="History mode">
+            <button
+              v-for="mode in statsModes"
+              :key="`history-${mode.value}`"
+              class="tab-button"
+              :class="{ 'tab-button-active': historyMode === mode.value }"
+              type="button"
+              :disabled="!isLoggedIn"
+              @click="setHistoryMode(mode.value)"
+            >
+              {{ mode.label }}
+            </button>
+          </div>
+        </div>
+
+        <div v-if="!isLoggedIn" class="state-card">
+          <p class="state-title">Sign in to see your history</p>
+          <p class="state-copy">
+            Match history is private to your account. Log in or create an account to review your recent online and tournament matches.
+          </p>
+          <div class="card-actions">
+            <NuxtLink class="action-button" :to="loginLink">Log in</NuxtLink>
+            <NuxtLink class="action-button action-button-secondary" :to="signupLink">Sign up</NuxtLink>
+          </div>
+        </div>
+
+        <div v-else-if="historyError" class="state-card state-card-error">
+          <p class="state-title">Could not load history</p>
+          <p class="state-copy">{{ historyError }}</p>
+          <button class="action-button" type="button" @click="loadHistory">Try again</button>
+        </div>
+
+        <div v-else-if="isLoadingHistory" class="state-card">
+          <p class="state-title">Loading history…</p>
+          <p class="state-copy">Fetching your recent matches.</p>
+        </div>
+
+        <div v-else-if="history.length === 0" class="state-card">
+          <p class="state-title">No matches in this tab</p>
+          <p class="state-copy">{{ historyEmptyCopy }}</p>
+        </div>
+
+        <div v-else class="history-list">
+          <article v-for="entry in history" :key="entry.match_id" class="history-card">
+            <div class="history-card-top">
+              <div>
+                <p class="history-title">Match #{{ entry.match_id }}</p>
+                <p class="history-date">{{ formatDate(entry.ended_at) }}</p>
+              </div>
+              <div class="history-pills">
+                <span class="mode-pill" :class="`mode-pill-${entry.mode}`">{{ modeLabel(entry.mode) }}</span>
+                <span class="result-pill" :class="resultClass(entry.result)">{{ resultLabel(entry.result) }}</span>
+              </div>
+            </div>
+
+            <div class="history-grid">
+              <div class="history-item">
+                <span class="meta-label">Opponent</span>
+                <strong>{{ entry.opponent?.username ?? 'Unknown' }}</strong>
+              </div>
+              <div class="history-item">
+                <span class="meta-label">Score</span>
+                <strong>{{ entry.my_score }} - {{ entry.opponent_score ?? '—' }}</strong>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+    </section>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
+import {
+  apiGetLeaderboard,
+  apiGetMatchHistory,
+  type LeaderboardEntry,
+  type MatchHistoryEntry,
+  type StatsMode
+} from '@/services/stats'
+import { useUserStore } from '@/stores/user'
+
+useSeoMeta({
+  title: 'Leaderboard',
+  description: 'Review the global leaderboard and your recent persisted Pong matches.'
+})
+
+const statsModes = [
+  { label: 'All', value: 'all' as const },
+  { label: 'Online', value: 'online' as const },
+  { label: 'Tournament', value: 'tournament' as const }
+]
+
+const userStore = useUserStore()
+
+const leaderboardMode = ref<StatsMode>('all')
+const historyMode = ref<StatsMode>('all')
+
+const leaderboard = ref<LeaderboardEntry[]>([])
+const history = ref<MatchHistoryEntry[]>([])
+const leaderboardCache = ref<Record<StatsMode, LeaderboardEntry[] | null>>({
+  all: null,
+  online: null,
+  tournament: null
+})
+const historyCache = ref<Record<StatsMode, MatchHistoryEntry[] | null>>({
+  all: null,
+  online: null,
+  tournament: null
+})
+
+const isLoadingLeaderboard = ref(true)
+const isLoadingHistory = ref(false)
+const isRefreshingLeaderboard = ref(false)
+const isRefreshingHistory = ref(false)
+const hasBootstrapped = ref(false)
+
+const leaderboardError = ref<string | null>(null)
+const historyError = ref<string | null>(null)
+
+const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const loginLink = computed(() => `/login?redirect=${encodeURIComponent('/leaderboard')}`)
+const signupLink = computed(() => `/signup?redirect=${encodeURIComponent('/leaderboard')}`)
+
+const leaderboardEmptyCopy = computed(() => {
+  switch (leaderboardMode.value) {
+    case 'online':
+      return 'No persisted online matches have been completed yet.'
+    case 'tournament':
+      return 'No tournament matches have been completed yet.'
+    default:
+      return 'No persisted matches have been completed yet.'
+  }
+})
+
+const historyEmptyCopy = computed(() => {
+  switch (historyMode.value) {
+    case 'online':
+      return 'You have not completed any persisted online matches yet.'
+    case 'tournament':
+      return 'You have not completed any tournament matches yet.'
+    default:
+      return 'You have not completed any persisted matches yet.'
+  }
+})
+
+function modeLabel(mode: Exclude<StatsMode, 'all'>) {
+  return mode === 'tournament' ? 'Tournament' : 'Online'
+}
+
+function resultLabel(result: MatchHistoryEntry['result']) {
+  switch (result) {
+    case 'win':
+      return 'Win'
+    case 'loss':
+      return 'Loss'
+    case 'draw':
+      return 'Draw'
+    default:
+      return 'Unknown'
+  }
+}
+
+function resultClass(result: MatchHistoryEntry['result']) {
+  if (result === 'win') return 'result-pill-win'
+  if (result === 'loss') return 'result-pill-loss'
+  return 'result-pill-draw'
+}
+
+function formatDate(value: string | null) {
+  if (!value) return '—'
+  return new Intl.DateTimeFormat(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  }).format(new Date(value))
+}
+
+function formatWinRate(value: number) {
+  return `${Math.round(value * 100)}%`
+}
+
+async function loadLeaderboard(mode: StatsMode = leaderboardMode.value, options: { background?: boolean } = {}) {
+  const background = options.background === true
+  if (background) {
+    isRefreshingLeaderboard.value = true
+  } else {
+    isLoadingLeaderboard.value = true
+    isRefreshingLeaderboard.value = false
+  }
+  if (leaderboardMode.value === mode) {
+    leaderboardError.value = null
+  }
+  try {
+    const response = await apiGetLeaderboard(mode, 10)
+    leaderboardCache.value[mode] = response.results
+    if (leaderboardMode.value === mode) {
+      leaderboard.value = response.results
+    }
+  } catch (error) {
+    if (leaderboardMode.value === mode) {
+      leaderboardError.value = error instanceof Error ? error.message : 'Could not load leaderboard.'
+    }
+  } finally {
+    if (leaderboardMode.value === mode) {
+      if (background) {
+        isRefreshingLeaderboard.value = false
+      } else {
+        isLoadingLeaderboard.value = false
+      }
+    }
+  }
+}
+
+async function loadHistory(mode: StatsMode = historyMode.value, options: { background?: boolean } = {}) {
+  if (!userStore.getToken) {
+    history.value = []
+    historyError.value = null
+    isLoadingHistory.value = false
+    isRefreshingHistory.value = false
+    return
+  }
+
+  const background = options.background === true
+  if (background) {
+    isRefreshingHistory.value = true
+  } else {
+    isLoadingHistory.value = true
+    isRefreshingHistory.value = false
+  }
+  if (historyMode.value === mode) {
+    historyError.value = null
+  }
+  try {
+    const response = await apiGetMatchHistory(mode, 10, userStore.getToken)
+    historyCache.value[mode] = response.results
+    if (historyMode.value === mode) {
+      history.value = response.results
+    }
+  } catch (error) {
+    if (historyMode.value === mode) {
+      historyError.value = error instanceof Error ? error.message : 'Could not load match history.'
+    }
+  } finally {
+    if (historyMode.value === mode) {
+      if (background) {
+        isRefreshingHistory.value = false
+      } else {
+        isLoadingHistory.value = false
+      }
+    }
+  }
+}
+
+function setLeaderboardMode(mode: StatsMode) {
+  if (leaderboardMode.value === mode) return
+  leaderboardMode.value = mode
+  leaderboardError.value = null
+  isRefreshingLeaderboard.value = false
+  const cached = leaderboardCache.value[mode]
+  if (cached !== null) {
+    leaderboard.value = cached
+    isLoadingLeaderboard.value = false
+    void loadLeaderboard(mode, { background: true })
+    return
+  }
+  void loadLeaderboard(mode)
+}
+
+function setHistoryMode(mode: StatsMode) {
+  if (historyMode.value === mode || !isLoggedIn.value) return
+  historyMode.value = mode
+  historyError.value = null
+  isRefreshingHistory.value = false
+  const cached = historyCache.value[mode]
+  if (cached !== null) {
+    history.value = cached
+    isLoadingHistory.value = false
+    void loadHistory(mode, { background: true })
+    return
+  }
+  void loadHistory(mode)
+}
+
+watch(
+  () => userStore.getToken,
+  (nextToken, previousToken) => {
+    if (!hasBootstrapped.value || nextToken === previousToken) return
+    if (nextToken && nextToken !== previousToken) {
+      historyCache.value = { all: null, online: null, tournament: null }
+      void loadHistory()
+      return
+    }
+    if (!nextToken) {
+      history.value = []
+      historyError.value = null
+      isLoadingHistory.value = false
+      isRefreshingHistory.value = false
+      historyCache.value = { all: null, online: null, tournament: null }
+    }
+  }
+)
+
+onMounted(() => {
+  void (async () => {
+    await userStore.setTokenRetrieveProfile()
+    await loadLeaderboard()
+    await loadHistory()
+    hasBootstrapped.value = true
+  })()
+})
+</script>
+
+<style scoped>
+.stats-page {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #06060b 0%, #0a0a12 100%);
+  padding: 32px 16px 48px;
+}
+
+.stats-shell {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.page-header,
+.content-card,
+.state-card {
+  border: 1px solid #1a1a2e;
+  border-radius: 16px;
+  background: rgba(12, 12, 20, 0.92);
+  color: #f4f4ff;
+}
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 24px;
+}
+
+.page-eyebrow {
+  margin: 0;
+  color: #6e6ea0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+
+.page-header h1,
+.section-header h2,
+.state-title,
+.history-title {
+  margin: 8px 0;
+  color: #f4f4ff;
+}
+
+.page-copy,
+.section-copy,
+.state-copy,
+.history-date {
+  margin: 0;
+  color: #9b9bc7;
+  line-height: 1.5;
+}
+
+.inline-status {
+  margin-left: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
+.inline-spinner {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  border: 2px solid rgba(165, 180, 252, 0.28);
+  border-top-color: #a5b4fc;
+  animation: stats-spin 0.8s linear infinite;
+}
+
+.page-link,
+.action-button,
+.tab-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid #2e2e56;
+  border-radius: 10px;
+  background: #1d1d38;
+  color: #f0f0ff;
+  font-family: monospace;
+  font-size: 13px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+
+.page-link:hover,
+.action-button:hover,
+.tab-button:hover {
+  background: #26264a;
+}
+
+.action-button-secondary {
+  background: transparent;
+}
+
+.content-card,
+.state-card {
+  padding: 22px;
+}
+
+.state-card-error {
+  border-color: #4a1f2c;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab-button-active {
+  border-color: #7b7be0;
+  background: #2f2f58;
+}
+
+.leaderboard-table {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.leaderboard-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: center;
+  padding: 14px 16px;
+  border: 1px solid #1a1a2e;
+  border-radius: 12px;
+  background: rgba(8, 8, 14, 0.78);
+  color: #d8d8ee;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.leaderboard-row-head {
+  background: rgba(20, 20, 34, 0.92);
+  color: #8e8eb8;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.rank-cell {
+  font-size: 18px;
+  font-weight: 700;
+  color: #f7d774;
+}
+
+.player-cell {
+  color: #f4f4ff;
+  font-weight: 600;
+}
+
+.history-list {
+  display: grid;
+  gap: 12px;
+}
+
+.history-card {
+  padding: 18px;
+  border: 1px solid #1a1a2e;
+  border-radius: 14px;
+  background: rgba(8, 8, 14, 0.78);
+}
+
+.history-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 14px;
+}
+
+.history-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mode-pill,
+.result-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-family: monospace;
+  border: 1px solid #2e2e56;
+}
+
+.mode-pill-online {
+  background: rgba(26, 74, 95, 0.32);
+  color: #87d8ff;
+}
+
+.mode-pill-tournament {
+  background: rgba(84, 46, 102, 0.32);
+  color: #d9a3ff;
+}
+
+.result-pill-win {
+  background: rgba(32, 99, 63, 0.32);
+  color: #9bffb4;
+}
+
+.result-pill-loss {
+  background: rgba(112, 38, 59, 0.32);
+  color: #ffb1c3;
+}
+
+.result-pill-draw {
+  background: rgba(89, 89, 125, 0.32);
+  color: #d3d3f0;
+}
+
+.history-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.meta-label {
+  color: #6e6ea0;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 11px;
+}
+
+.card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+@media (max-width: 860px) {
+  .page-header,
+  .section-header,
+  .history-card-top {
+    flex-direction: column;
+  }
+
+  .leaderboard-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .leaderboard-row-head {
+    display: none;
+  }
+}
+
+@keyframes stats-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+</style>
