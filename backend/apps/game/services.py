@@ -51,6 +51,94 @@ def save_user_game_settings(user, updates: dict[str, object]) -> dict[str, objec
 		return settings
 
 
+USER_STATS_AGGREGATE_FIELDS = [
+	"wins",
+	"losses",
+	"last_match_at",
+	"online_wins",
+	"online_losses",
+	"online_last_match_at",
+	"tournament_wins",
+	"tournament_losses",
+	"tournament_last_match_at",
+]
+
+
+def _reset_stats_aggregates(stats: UserStats) -> None:
+	stats.wins = 0
+	stats.losses = 0
+	stats.last_match_at = None
+	stats.online_wins = 0
+	stats.online_losses = 0
+	stats.online_last_match_at = None
+	stats.tournament_wins = 0
+	stats.tournament_losses = 0
+	stats.tournament_last_match_at = None
+
+
+def _apply_match_result_to_stats(
+	stats: UserStats,
+	result: str | None,
+	ended_at,
+	*,
+	is_tournament_match: bool,
+) -> None:
+	if ended_at is not None:
+		stats.last_match_at = ended_at
+
+	if result == MatchParticipant.RESULT_WIN:
+		stats.wins += 1
+	elif result == MatchParticipant.RESULT_LOSS:
+		stats.losses += 1
+
+	if is_tournament_match:
+		if ended_at is not None:
+			stats.tournament_last_match_at = ended_at
+		if result == MatchParticipant.RESULT_WIN:
+			stats.tournament_wins += 1
+		elif result == MatchParticipant.RESULT_LOSS:
+			stats.tournament_losses += 1
+	else:
+		if ended_at is not None:
+			stats.online_last_match_at = ended_at
+		if result == MatchParticipant.RESULT_WIN:
+			stats.online_wins += 1
+		elif result == MatchParticipant.RESULT_LOSS:
+			stats.online_losses += 1
+
+
+def rebuild_user_stats_from_matches() -> None:
+	with transaction.atomic():
+		stats_by_user_id = {
+			stats.user_id: stats
+			for stats in UserStats.objects.select_for_update().select_related("user")
+		}
+		for stats in stats_by_user_id.values():
+			_reset_stats_aggregates(stats)
+
+		participant_rows = (
+			MatchParticipant.objects.select_related("match", "user")
+			.filter(match__status=Match.STATUS_FINISHED, match__ended_at__isnull=False)
+			.exclude(result__isnull=True)
+			.order_by("match__ended_at", "match_id", "id")
+		)
+
+		for participant in participant_rows:
+			stats = stats_by_user_id.get(participant.user_id)
+			if stats is None:
+				stats = UserStats.objects.create(user=participant.user)
+				stats_by_user_id[participant.user_id] = stats
+			_apply_match_result_to_stats(
+				stats,
+				participant.result,
+				participant.match.ended_at,
+				is_tournament_match=participant.match.tournament_id is not None,
+			)
+
+		for stats in stats_by_user_id.values():
+			stats.save(update_fields=USER_STATS_AGGREGATE_FIELDS)
+
+
 def create_active_match(player_slots: list[tuple[int, int]]) -> int:
 	if len(player_slots) != 2:
 		raise ValueError("Exactly two player slots are required.")
@@ -160,35 +248,13 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 			participant.save(update_fields=["score", "result"])
 
 			stats, _ = UserStats.objects.select_for_update().get_or_create(user=participant.user)
-			update_fields = ["last_match_at"]
-			if player_number == winner_player_number:
-				stats.wins += 1
-				update_fields.append("wins")
-			else:
-				stats.losses += 1
-				update_fields.append("losses")
-			stats.last_match_at = ended_at
-
-			if is_tournament_match:
-				if player_number == winner_player_number:
-					stats.tournament_wins += 1
-					update_fields.append("tournament_wins")
-				else:
-					stats.tournament_losses += 1
-					update_fields.append("tournament_losses")
-				stats.tournament_last_match_at = ended_at
-				update_fields.append("tournament_last_match_at")
-			else:
-				if player_number == winner_player_number:
-					stats.online_wins += 1
-					update_fields.append("online_wins")
-				else:
-					stats.online_losses += 1
-					update_fields.append("online_losses")
-				stats.online_last_match_at = ended_at
-				update_fields.append("online_last_match_at")
-
-			stats.save(update_fields=update_fields)
+			_apply_match_result_to_stats(
+				stats,
+				participant.result,
+				ended_at,
+				is_tournament_match=is_tournament_match,
+			)
+			stats.save(update_fields=USER_STATS_AGGREGATE_FIELDS)
 
 		match.status = Match.STATUS_FINISHED
 		match.ended_at = ended_at

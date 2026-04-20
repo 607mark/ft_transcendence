@@ -32,7 +32,12 @@ from apps.game.registry import (
 	RoomRegistryEntry,
 	normalize_room_code,
 )
-from apps.game.services import create_active_match, default_game_settings, finalize_match_result
+from apps.game.services import (
+	create_active_match,
+	default_game_settings,
+	finalize_match_result,
+	rebuild_user_stats_from_matches,
+)
 from apps.tournaments.models import Tournament, TournamentEntry
 
 
@@ -874,6 +879,107 @@ class GamePersistenceServiceTests(TestCase):
 		self.assertEqual(player_two_stats.losses, 1)
 		self.assertEqual(player_two_stats.tournament_wins, 0)
 		self.assertEqual(player_two_stats.tournament_losses, 1)
+
+	def test_rebuild_user_stats_from_matches_backfills_split_aggregates(self) -> None:
+		first_finished_at = timezone.now() - timedelta(hours=2)
+		second_finished_at = timezone.now() - timedelta(hours=1)
+		tournament = Tournament.objects.create(name="Backfill Cup", min_players=4, max_players=4)
+
+		online_match = Match.objects.create(
+			status=Match.STATUS_FINISHED,
+			started_at=first_finished_at - timedelta(minutes=5),
+			ended_at=first_finished_at,
+		)
+		online_p1 = MatchParticipant.objects.create(
+			match=online_match,
+			user=self.player_one,
+			team=1,
+			score=11,
+			result=MatchParticipant.RESULT_WIN,
+		)
+		MatchParticipant.objects.create(
+			match=online_match,
+			user=self.player_two,
+			team=2,
+			score=7,
+			result=MatchParticipant.RESULT_LOSS,
+		)
+		online_match.winner_participant = online_p1
+		online_match.save(update_fields=["winner_participant"])
+
+		tournament_match = Match.objects.create(
+			status=Match.STATUS_FINISHED,
+			tournament=tournament,
+			tournament_round=1,
+			started_at=second_finished_at - timedelta(minutes=5),
+			ended_at=second_finished_at,
+		)
+		tournament_p1 = MatchParticipant.objects.create(
+			match=tournament_match,
+			user=self.player_one,
+			team=1,
+			score=11,
+			result=MatchParticipant.RESULT_WIN,
+		)
+		MatchParticipant.objects.create(
+			match=tournament_match,
+			user=self.player_two,
+			team=2,
+			score=9,
+			result=MatchParticipant.RESULT_LOSS,
+		)
+		tournament_match.winner_participant = tournament_p1
+		tournament_match.save(update_fields=["winner_participant"])
+
+		player_one_stats = UserStats.objects.create(
+			user=self.player_one,
+			wins=99,
+			losses=99,
+			online_wins=99,
+			online_losses=99,
+			tournament_wins=99,
+			tournament_losses=99,
+			last_match_at=None,
+			online_last_match_at=None,
+			tournament_last_match_at=None,
+		)
+		player_two_stats = UserStats.objects.create(
+			user=self.player_two,
+			wins=88,
+			losses=88,
+			online_wins=88,
+			online_losses=88,
+			tournament_wins=88,
+			tournament_losses=88,
+			last_match_at=None,
+			online_last_match_at=None,
+			tournament_last_match_at=None,
+		)
+
+		rebuild_user_stats_from_matches()
+
+		player_one_stats.refresh_from_db()
+		player_two_stats.refresh_from_db()
+
+		self.assertEqual(player_one_stats.wins, 2)
+		self.assertEqual(player_one_stats.losses, 0)
+		self.assertEqual(player_one_stats.online_wins, 1)
+		self.assertEqual(player_one_stats.online_losses, 0)
+		self.assertEqual(player_one_stats.tournament_wins, 1)
+		self.assertEqual(player_one_stats.tournament_losses, 0)
+		self.assertEqual(player_one_stats.last_match_at, second_finished_at)
+		self.assertEqual(player_one_stats.online_last_match_at, first_finished_at)
+		self.assertEqual(player_one_stats.tournament_last_match_at, second_finished_at)
+
+		self.assertEqual(player_two_stats.wins, 0)
+		self.assertEqual(player_two_stats.losses, 2)
+		self.assertEqual(player_two_stats.online_wins, 0)
+		self.assertEqual(player_two_stats.online_losses, 1)
+		self.assertEqual(player_two_stats.tournament_wins, 0)
+		self.assertEqual(player_two_stats.tournament_losses, 1)
+		self.assertEqual(player_two_stats.last_match_at, second_finished_at)
+		self.assertEqual(player_two_stats.online_last_match_at, first_finished_at)
+		self.assertEqual(player_two_stats.tournament_last_match_at, second_finished_at)
 
 
 @override_settings(SECRET_KEY="test-secret-key")
