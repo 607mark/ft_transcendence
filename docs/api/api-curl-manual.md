@@ -186,6 +186,23 @@ curl -k -i https://localhost/api/v1/friends \
   -H "Authorization: Token TOKEN_VALUE"
 ```
 
+---
+
+## Stats
+
+**Leaderboard**
+```bash
+curl -k "https://localhost/api/v1/stats/leaderboard?mode=all&limit=10"
+curl -k "https://localhost/api/v1/stats/leaderboard?mode=online&limit=10"
+curl -k "https://localhost/api/v1/stats/leaderboard?mode=tournament&limit=10"
+```
+
+Notes:
+- `mode` supports `all`, `online`, and `tournament`
+- only persisted matches are counted
+- local/offline matches are not included
+- see `docs/api/stats.md` for response details
+
 Expected success (200):
 ```json
 {
