@@ -71,10 +71,19 @@
             </p>
             <div class="card-actions">
               <button
+                v-if="assignedMatchId !== null"
+                class="action-button"
+                type="button"
+                :disabled="isLaunchingMatch || isMutating"
+                @click="playAssignedMatch"
+              >
+                {{ isLaunchingMatch ? 'Opening match…' : `Play assigned match #${assignedMatchId}` }}
+              </button>
+              <button
                 v-if="isStaff && tournament.status === 'open'"
                 class="action-button"
                 type="button"
-                :disabled="!tournament.can_start || isMutating"
+                :disabled="!tournament.can_start || isMutating || isLaunchingMatch"
                 @click="startTournament"
               >
                 {{ isMutating ? 'Starting…' : 'Start tournament' }}
@@ -83,7 +92,7 @@
                 v-if="isLoggedIn && tournament.status === 'open' && tournament.is_registered"
                 class="action-button action-button-secondary"
                 type="button"
-                :disabled="isMutating"
+                :disabled="isMutating || isLaunchingMatch"
                 @click="unregister"
               >
                 {{ isMutating ? 'Leaving…' : 'Unregister' }}
@@ -92,7 +101,7 @@
                 v-else-if="tournament.status === 'open'"
                 class="action-button"
                 type="button"
-                :disabled="!isLoggedIn || !tournament.can_register || isMutating"
+                :disabled="!isLoggedIn || !tournament.can_register || isMutating || isLaunchingMatch"
                 @click="register"
               >
                 {{ isMutating ? 'Joining…' : 'Register' }}
@@ -173,6 +182,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import {
+  apiCreateTournamentMatchRoom,
   apiStartTournament,
   apiGetTournament,
   apiRegisterTournament,
@@ -185,12 +195,14 @@ import {
 import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
+const router = useRouter()
 const toast = useToast()
 const userStore = useUserStore()
 
 const tournament = ref<TournamentDetail | null>(null)
 const isLoading = ref(true)
 const isMutating = ref(false)
+const isLaunchingMatch = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const tournamentId = computed(() => Number(route.params.id))
@@ -260,6 +272,12 @@ const myEntrySummary = computed(() => {
     bits.push(`Match #${myEntry.value.match_id}`)
   }
   return bits.join(' · ')
+})
+
+const assignedMatchId = computed(() => {
+  if (!myEntry.value || tournament.value?.status !== 'in_progress') return null
+  if (myEntry.value.status !== 'assigned' || myEntry.value.match_id === null) return null
+  return myEntry.value.match_id
 })
 
 const winnerEntryLabel = computed(() => {
@@ -359,6 +377,26 @@ async function startTournament() {
     })
   } finally {
     isMutating.value = false
+  }
+}
+
+async function playAssignedMatch() {
+  if (!userStore.getToken || assignedMatchId.value === null) {
+    return
+  }
+
+  isLaunchingMatch.value = true
+  try {
+    const payload = await apiCreateTournamentMatchRoom(assignedMatchId.value, userStore.getToken)
+    await router.push(`/game?room=${encodeURIComponent(payload.room_code)}`)
+  } catch (error) {
+    toast.add({
+      title: 'Could not open match room',
+      description: error instanceof Error ? error.message : 'Could not open the assigned tournament match.',
+      color: 'error'
+    })
+  } finally {
+    isLaunchingMatch.value = false
   }
 }
 

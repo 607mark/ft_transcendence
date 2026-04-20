@@ -63,6 +63,13 @@ export type TournamentCreatePayload = {
   seed_mode: TournamentSummary['seed_mode']
 }
 
+export type TournamentMatchRoomResponse = {
+  room_code: string
+  status: 'open' | 'active' | 'finished'
+  expires_in_seconds: number
+  match_id: number
+}
+
 function buildAuthHeaders(token?: string) {
   if (!token) return undefined
   return {
@@ -154,6 +161,19 @@ export async function apiStartTournament(id: number, token: string): Promise<Tou
 
   if (!response.ok) {
     throw await parseError(response, 'Could not start tournament.')
+  }
+
+  return await response.json()
+}
+
+export async function apiCreateTournamentMatchRoom(matchId: number, token: string): Promise<TournamentMatchRoomResponse> {
+  const response = await fetch(`/api/v1/tournaments/matches/${matchId}/room`, {
+    method: 'POST',
+    headers: buildAuthHeaders(token)
+  })
+
+  if (!response.ok) {
+    throw await parseError(response, 'Could not open tournament match room.')
   }
 
   return await response.json()
