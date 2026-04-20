@@ -1,11 +1,85 @@
 from django.utils import timezone
+from django.db.models import F
 from rest_framework import serializers, status
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .models import UserStats
 from .registry import OPEN_ROOM_TTL_SECONDS, create_room_entry
 from .services import get_user_game_settings, save_user_game_settings
+
+
+class LeaderboardQuerySerializer(serializers.Serializer):
+	MODE_ALL = "all"
+	MODE_ONLINE = "online"
+	MODE_TOURNAMENT = "tournament"
+	MODE_CHOICES = (
+		(MODE_ALL, "All"),
+		(MODE_ONLINE, "Online"),
+		(MODE_TOURNAMENT, "Tournament"),
+	)
+
+	mode = serializers.ChoiceField(choices=MODE_CHOICES, required=False, default=MODE_ALL)
+	limit = serializers.IntegerField(required=False, min_value=1, max_value=100, default=10)
+
+
+class LeaderboardView(APIView):
+	permission_classes = [AllowAny]
+
+	def get(self, request):
+		query = LeaderboardQuerySerializer(data=request.query_params)
+		query.is_valid(raise_exception=True)
+
+		mode = query.validated_data["mode"]
+		limit = query.validated_data["limit"]
+		wins_field, losses_field, last_match_field = _leaderboard_field_names(mode)
+
+		queryset = UserStats.objects.select_related("user")
+		queryset = queryset.exclude(**{wins_field: 0, losses_field: 0})
+		queryset = queryset.order_by(
+			f"-{wins_field}",
+			losses_field,
+			F(last_match_field).desc(nulls_last=True),
+			"user__username",
+		)[:limit]
+
+		results = [
+			_build_leaderboard_row(stats, mode)
+			for stats in queryset
+		]
+		return Response(
+			{
+				"mode": mode,
+				"count": len(results),
+				"results": results,
+			}
+		)
+
+
+def _leaderboard_field_names(mode: str) -> tuple[str, str, str]:
+	if mode == LeaderboardQuerySerializer.MODE_ONLINE:
+		return ("online_wins", "online_losses", "online_last_match_at")
+	if mode == LeaderboardQuerySerializer.MODE_TOURNAMENT:
+		return ("tournament_wins", "tournament_losses", "tournament_last_match_at")
+	return ("wins", "losses", "last_match_at")
+
+
+def _build_leaderboard_row(stats: UserStats, mode: str) -> dict[str, object]:
+	wins_field, losses_field, last_match_field = _leaderboard_field_names(mode)
+	wins = getattr(stats, wins_field)
+	losses = getattr(stats, losses_field)
+	total_games = wins + losses
+	win_rate = round(wins / total_games, 3) if total_games else 0.0
+
+	return {
+		"user_id": stats.user_id,
+		"username": stats.user.username,
+		"wins": wins,
+		"losses": losses,
+		"win_rate": win_rate,
+		"last_match_at": getattr(stats, last_match_field),
+	}
 
 
 class GameSettingsSerializer(serializers.Serializer):
