@@ -136,6 +136,7 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 		match = Match.objects.select_for_update().get(id=match_id)
 		if match.status == Match.STATUS_FINISHED or match.ended_at is not None:
 			return
+		is_tournament_match = match.tournament_id is not None
 
 		participant_rows = list(
 			MatchParticipant.objects.select_for_update()
@@ -159,12 +160,35 @@ def finalize_match_result(match_id: int, final_score: list[int], winner_player_n
 			participant.save(update_fields=["score", "result"])
 
 			stats, _ = UserStats.objects.select_for_update().get_or_create(user=participant.user)
+			update_fields = ["last_match_at"]
 			if player_number == winner_player_number:
 				stats.wins += 1
+				update_fields.append("wins")
 			else:
 				stats.losses += 1
+				update_fields.append("losses")
 			stats.last_match_at = ended_at
-			stats.save(update_fields=["wins", "losses", "last_match_at"])
+
+			if is_tournament_match:
+				if player_number == winner_player_number:
+					stats.tournament_wins += 1
+					update_fields.append("tournament_wins")
+				else:
+					stats.tournament_losses += 1
+					update_fields.append("tournament_losses")
+				stats.tournament_last_match_at = ended_at
+				update_fields.append("tournament_last_match_at")
+			else:
+				if player_number == winner_player_number:
+					stats.online_wins += 1
+					update_fields.append("online_wins")
+				else:
+					stats.online_losses += 1
+					update_fields.append("online_losses")
+				stats.online_last_match_at = ended_at
+				update_fields.append("online_last_match_at")
+
+			stats.save(update_fields=update_fields)
 
 		match.status = Match.STATUS_FINISHED
 		match.ended_at = ended_at

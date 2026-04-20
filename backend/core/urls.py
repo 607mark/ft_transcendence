@@ -40,6 +40,7 @@ urlpatterns = [
     path('api/v1/tournaments/<int:tournament_id>/register', tournament_views.TournamentRegistrationView.as_view()),
     path('api/v1/tournaments/<int:tournament_id>/start', tournament_views.TournamentStartView.as_view()),
     path('api/v1/tournaments/matches/<int:match_id>/room', tournament_views.TournamentMatchRoomView.as_view()),
+    path('api/v1/stats/leaderboard', game_views.LeaderboardView.as_view()),
     # Explicit room creation for online Pong. WebSocket joins must target
     # an existing code from this endpoint; raw socket connects no longer
     # create rooms implicitly.

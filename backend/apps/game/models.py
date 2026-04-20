@@ -120,9 +120,15 @@ class UserStats(models.Model):
 	)
 	wins = models.PositiveIntegerField(default=0)
 	losses = models.PositiveIntegerField(default=0)
+	online_wins = models.PositiveIntegerField(default=0)
+	online_losses = models.PositiveIntegerField(default=0)
+	tournament_wins = models.PositiveIntegerField(default=0)
+	tournament_losses = models.PositiveIntegerField(default=0)
 	rank = models.PositiveIntegerField(null=True, blank=True)
 	level = models.PositiveIntegerField(null=True, blank=True)
 	last_match_at = models.DateTimeField(null=True, blank=True)
+	online_last_match_at = models.DateTimeField(null=True, blank=True)
+	tournament_last_match_at = models.DateTimeField(null=True, blank=True)
 
 	class Meta:
 		db_table = "user_stats"

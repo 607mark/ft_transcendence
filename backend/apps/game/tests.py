@@ -33,6 +33,7 @@ from apps.game.registry import (
 	normalize_room_code,
 )
 from apps.game.services import create_active_match, default_game_settings, finalize_match_result
+from apps.tournaments.models import Tournament, TournamentEntry
 
 
 def register_test_room(room: GameRoom, state: str = ROOM_STATE_OPEN) -> RoomRegistryEntry:
@@ -816,3 +817,161 @@ class GamePersistenceServiceTests(TestCase):
 
 		self.assertEqual(player_one_stats.wins, 1)
 		self.assertEqual(player_two_stats.losses, 1)
+
+	def test_finalize_match_result_updates_mode_specific_online_stats(self) -> None:
+		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
+
+		finalize_match_result(match_id, [11, 7], 1)
+
+		player_one_stats = UserStats.objects.get(user=self.player_one)
+		player_two_stats = UserStats.objects.get(user=self.player_two)
+
+		self.assertEqual(player_one_stats.online_wins, 1)
+		self.assertEqual(player_one_stats.online_losses, 0)
+		self.assertIsNotNone(player_one_stats.online_last_match_at)
+		self.assertEqual(player_one_stats.tournament_wins, 0)
+		self.assertEqual(player_one_stats.tournament_losses, 0)
+		self.assertIsNone(player_one_stats.tournament_last_match_at)
+		self.assertEqual(player_two_stats.online_wins, 0)
+		self.assertEqual(player_two_stats.online_losses, 1)
+
+	def test_finalize_match_result_updates_mode_specific_tournament_stats(self) -> None:
+		tournament = Tournament.objects.create(name="Stats Cup", min_players=4, max_players=4)
+		match_id = create_active_match([(1, self.player_one.id), (2, self.player_two.id)])
+		match = Match.objects.get(id=match_id)
+		match.tournament = tournament
+		match.tournament_round = 1
+		match.save(update_fields=["tournament", "tournament_round"])
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_one,
+			seed=1,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_two,
+			seed=2,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+
+		finalize_match_result(match_id, [11, 4], 1)
+
+		player_one_stats = UserStats.objects.get(user=self.player_one)
+		player_two_stats = UserStats.objects.get(user=self.player_two)
+
+		self.assertEqual(player_one_stats.wins, 1)
+		self.assertEqual(player_one_stats.losses, 0)
+		self.assertEqual(player_one_stats.tournament_wins, 1)
+		self.assertEqual(player_one_stats.tournament_losses, 0)
+		self.assertIsNotNone(player_one_stats.tournament_last_match_at)
+		self.assertEqual(player_one_stats.online_wins, 0)
+		self.assertEqual(player_one_stats.online_losses, 0)
+		self.assertIsNone(player_one_stats.online_last_match_at)
+		self.assertEqual(player_two_stats.wins, 0)
+		self.assertEqual(player_two_stats.losses, 1)
+		self.assertEqual(player_two_stats.tournament_wins, 0)
+		self.assertEqual(player_two_stats.tournament_losses, 1)
+
+
+@override_settings(SECRET_KEY="test-secret-key")
+class LeaderboardApiTests(TestCase):
+	def setUp(self) -> None:
+		self.user_model = get_user_model()
+		self.alpha = self.user_model.objects.create_user(
+			username="alpha",
+			email="alpha@example.com",
+			password="Passw0rd!123",
+		)
+		self.beta = self.user_model.objects.create_user(
+			username="beta",
+			email="beta@example.com",
+			password="Passw0rd!123",
+		)
+		self.gamma = self.user_model.objects.create_user(
+			username="gamma",
+			email="gamma@example.com",
+			password="Passw0rd!123",
+		)
+		UserStats.objects.create(
+			user=self.alpha,
+			wins=5,
+			losses=2,
+			online_wins=4,
+			online_losses=1,
+			tournament_wins=1,
+			tournament_losses=1,
+			last_match_at=timezone.now(),
+			online_last_match_at=timezone.now(),
+			tournament_last_match_at=timezone.now(),
+		)
+		UserStats.objects.create(
+			user=self.beta,
+			wins=3,
+			losses=1,
+			online_wins=1,
+			online_losses=1,
+			tournament_wins=2,
+			tournament_losses=0,
+			last_match_at=timezone.now(),
+			online_last_match_at=timezone.now(),
+			tournament_last_match_at=timezone.now(),
+		)
+		UserStats.objects.create(
+			user=self.gamma,
+			wins=1,
+			losses=4,
+			online_wins=0,
+			online_losses=0,
+			tournament_wins=1,
+			tournament_losses=4,
+			last_match_at=timezone.now(),
+			tournament_last_match_at=timezone.now(),
+		)
+		self.client = APIClient()
+
+	def test_leaderboard_returns_all_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/leaderboard?mode=all&limit=10")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "all")
+		self.assertEqual(response.data["count"], 3)
+		self.assertEqual([row["username"] for row in response.data["results"]], ["alpha", "beta", "gamma"])
+		self.assertEqual(response.data["results"][0]["wins"], 5)
+		self.assertEqual(response.data["results"][0]["losses"], 2)
+
+	def test_leaderboard_returns_online_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/leaderboard?mode=online&limit=10")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "online")
+		self.assertEqual(response.data["count"], 2)
+		self.assertEqual([row["username"] for row in response.data["results"]], ["alpha", "beta"])
+		self.assertEqual(response.data["results"][0]["wins"], 4)
+		self.assertEqual(response.data["results"][0]["losses"], 1)
+
+	def test_leaderboard_returns_tournament_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/leaderboard?mode=tournament&limit=10")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "tournament")
+		self.assertEqual(response.data["count"], 3)
+		self.assertEqual([row["username"] for row in response.data["results"]], ["beta", "alpha", "gamma"])
+		self.assertEqual(response.data["results"][0]["wins"], 2)
+		self.assertEqual(response.data["results"][0]["losses"], 0)
+
+	def test_leaderboard_defaults_to_all_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/leaderboard")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "all")
+		self.assertEqual(response.data["count"], 3)
+		self.assertEqual([row["username"] for row in response.data["results"]], ["alpha", "beta", "gamma"])
+
+	def test_leaderboard_rejects_invalid_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/leaderboard?mode=local")
+
+		self.assertEqual(response.status_code, 400)
+		self.assertIn("mode", response.data)

@@ -252,54 +252,6 @@ curl -k -i -X POST https://localhost/api/v1/friends \
 ```
 Expected success: `204 No Content`
 
----
-
-## Tournaments
-
-Full API details:
-- `docs/api/tournaments.md`
-
-**Create or reuse a tournament match room**
-```bash
-curl -k -i -X POST https://localhost/api/v1/tournaments/matches/41/room \
-  -H "Authorization: Token TOKEN_VALUE"
-```
-
-Expected success:
-- `201 Created` when a new room is allocated
-- `200 OK` when an open/active room for that tournament match already exists
-
-**List tournaments**
-```bash
-curl -k -i https://localhost/api/v1/tournaments
-```
-
-**Create tournament (admin token required)**
-```bash
-curl -k -i -X POST https://localhost/api/v1/tournaments \
-  -H "Authorization: Token ADMIN_TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Weekend Cup","min_players":4,"max_players":8,"start_mode":"manual","seed_mode":"join_order"}'
-```
-
-**Register current user**
-```bash
-curl -k -i -X POST https://localhost/api/v1/tournaments/1/register \
-  -H "Authorization: Token TOKEN_VALUE"
-```
-
-**Unregister current user**
-```bash
-curl -k -i -X DELETE https://localhost/api/v1/tournaments/1/register \
-  -H "Authorization: Token TOKEN_VALUE"
-```
-
-**Start tournament and generate bracket (admin token required)**
-```bash
-curl -k -i -X POST https://localhost/api/v1/tournaments/1/start \
-  -H "Authorization: Token ADMIN_TOKEN"
-```
-
 **Remove friend (unfriend)**
 ```bash
 curl -k -i -X POST https://localhost/api/v1/friends \
@@ -353,6 +305,89 @@ Common errors:
 - Missing token:
 ```json
 { "detail": "Authentication credentials were not provided." }
+```
+
+---
+
+## Stats
+
+**Leaderboard**
+```bash
+curl -k "https://localhost/api/v1/stats/leaderboard?mode=all&limit=10"
+curl -k "https://localhost/api/v1/stats/leaderboard?mode=online&limit=10"
+curl -k "https://localhost/api/v1/stats/leaderboard?mode=tournament&limit=10"
+```
+
+Notes:
+- `mode` supports `all`, `online`, and `tournament`
+- only persisted matches are counted
+- local/offline matches are not included
+- see `docs/api/stats.md` for response details
+
+Expected success (200):
+```json
+{
+  "mode": "all",
+  "count": 2,
+  "results": [
+    {
+      "user_id": 7,
+      "username": "alice",
+      "wins": 5,
+      "losses": 1,
+      "win_rate": 0.833,
+      "last_match_at": "2026-04-21T12:34:56Z"
+    }
+  ]
+}
+```
+
+---
+
+## Tournaments
+
+Full API details:
+- `docs/api/tournaments.md`
+
+**Create or reuse a tournament match room**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments/matches/41/room \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Expected success:
+- `201 Created` when a new room is allocated
+- `200 OK` when an open/active room for that tournament match already exists
+
+**List tournaments**
+```bash
+curl -k -i https://localhost/api/v1/tournaments
+```
+
+**Create tournament (admin token required)**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments \
+  -H "Authorization: Token ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Weekend Cup","min_players":4,"max_players":8,"start_mode":"manual","seed_mode":"join_order"}'
+```
+
+**Register current user**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments/1/register \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+**Unregister current user**
+```bash
+curl -k -i -X DELETE https://localhost/api/v1/tournaments/1/register \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+**Start tournament and generate bracket (admin token required)**
+```bash
+curl -k -i -X POST https://localhost/api/v1/tournaments/1/start \
+  -H "Authorization: Token ADMIN_TOKEN"
 ```
 
 ---
