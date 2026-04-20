@@ -5,7 +5,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import MatchParticipant, UserStats
+from .models import Match, MatchParticipant, UserStats
 from .registry import OPEN_ROOM_TTL_SECONDS, create_room_entry
 from .services import get_user_game_settings, save_user_game_settings
 
@@ -94,7 +94,12 @@ class MatchHistoryView(APIView):
 
 		queryset = (
 			MatchParticipant.objects.select_related("match", "user")
-			.filter(user=request.user, match__status="finished")
+			.filter(
+				user=request.user,
+				match__status=Match.STATUS_FINISHED,
+				match__ended_at__isnull=False,
+			)
+			.exclude(result__isnull=True)
 			.prefetch_related("match__participants__user")
 		)
 		if mode == StatsQuerySerializer.MODE_ONLINE:
@@ -102,7 +107,10 @@ class MatchHistoryView(APIView):
 		elif mode == StatsQuerySerializer.MODE_TOURNAMENT:
 			queryset = queryset.filter(match__tournament__isnull=False)
 
-		queryset = queryset.order_by("-match__ended_at", "-match_id")[:limit]
+		queryset = queryset.order_by(
+			F("match__ended_at").desc(nulls_last=True),
+			"-match_id",
+		)[:limit]
 		results = [_build_history_row(participant) for participant in queryset]
 		return Response(
 			{
