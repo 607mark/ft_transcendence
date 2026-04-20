@@ -5,12 +5,12 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import UserStats
+from .models import MatchParticipant, UserStats
 from .registry import OPEN_ROOM_TTL_SECONDS, create_room_entry
 from .services import get_user_game_settings, save_user_game_settings
 
 
-class LeaderboardQuerySerializer(serializers.Serializer):
+class StatsQuerySerializer(serializers.Serializer):
 	MODE_ALL = "all"
 	MODE_ONLINE = "online"
 	MODE_TOURNAMENT = "tournament"
@@ -28,7 +28,7 @@ class LeaderboardView(APIView):
 	permission_classes = [AllowAny]
 
 	def get(self, request):
-		query = LeaderboardQuerySerializer(data=request.query_params)
+		query = StatsQuerySerializer(data=request.query_params)
 		query.is_valid(raise_exception=True)
 
 		mode = query.validated_data["mode"]
@@ -58,9 +58,9 @@ class LeaderboardView(APIView):
 
 
 def _leaderboard_field_names(mode: str) -> tuple[str, str, str]:
-	if mode == LeaderboardQuerySerializer.MODE_ONLINE:
+	if mode == StatsQuerySerializer.MODE_ONLINE:
 		return ("online_wins", "online_losses", "online_last_match_at")
-	if mode == LeaderboardQuerySerializer.MODE_TOURNAMENT:
+	if mode == StatsQuerySerializer.MODE_TOURNAMENT:
 		return ("tournament_wins", "tournament_losses", "tournament_last_match_at")
 	return ("wins", "losses", "last_match_at")
 
@@ -79,6 +79,63 @@ def _build_leaderboard_row(stats: UserStats, mode: str) -> dict[str, object]:
 		"losses": losses,
 		"win_rate": win_rate,
 		"last_match_at": getattr(stats, last_match_field),
+	}
+
+
+class MatchHistoryView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def get(self, request):
+		query = StatsQuerySerializer(data=request.query_params)
+		query.is_valid(raise_exception=True)
+
+		mode = query.validated_data["mode"]
+		limit = query.validated_data["limit"]
+
+		queryset = (
+			MatchParticipant.objects.select_related("match", "user")
+			.filter(user=request.user, match__status="finished")
+			.prefetch_related("match__participants__user")
+		)
+		if mode == StatsQuerySerializer.MODE_ONLINE:
+			queryset = queryset.filter(match__tournament__isnull=True)
+		elif mode == StatsQuerySerializer.MODE_TOURNAMENT:
+			queryset = queryset.filter(match__tournament__isnull=False)
+
+		queryset = queryset.order_by("-match__ended_at", "-match_id")[:limit]
+		results = [_build_history_row(participant) for participant in queryset]
+		return Response(
+			{
+				"mode": mode,
+				"count": len(results),
+				"results": results,
+			}
+		)
+
+
+def _build_history_row(participant: MatchParticipant) -> dict[str, object]:
+	match = participant.match
+	opponent = next(
+		(other for other in match.participants.all() if other.user_id != participant.user_id),
+		None,
+	)
+	mode = StatsQuerySerializer.MODE_TOURNAMENT if match.tournament_id is not None else StatsQuerySerializer.MODE_ONLINE
+
+	return {
+		"match_id": match.id,
+		"ended_at": match.ended_at,
+		"mode": mode,
+		"result": participant.result,
+		"my_score": participant.score,
+		"opponent_score": opponent.score if opponent is not None else None,
+		"opponent": (
+			{
+				"user_id": opponent.user_id,
+				"username": opponent.user.username,
+			}
+			if opponent is not None
+			else None
+		),
 	}
 
 

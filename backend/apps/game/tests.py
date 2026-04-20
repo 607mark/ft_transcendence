@@ -975,3 +975,126 @@ class LeaderboardApiTests(TestCase):
 
 		self.assertEqual(response.status_code, 400)
 		self.assertIn("mode", response.data)
+
+
+@override_settings(SECRET_KEY="test-secret-key")
+class MatchHistoryApiTests(TestCase):
+	def setUp(self) -> None:
+		self.user_model = get_user_model()
+		self.user = self.user_model.objects.create_user(
+			username="history_user",
+			email="history_user@example.com",
+			password="Passw0rd!123",
+		)
+		self.online_opponent = self.user_model.objects.create_user(
+			username="online_opponent",
+			email="online_opponent@example.com",
+			password="Passw0rd!123",
+		)
+		self.tournament_opponent = self.user_model.objects.create_user(
+			username="tournament_opponent",
+			email="tournament_opponent@example.com",
+			password="Passw0rd!123",
+		)
+		self.token = Token.objects.create(user=self.user)
+		self.client = APIClient()
+		self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+		self.tournament = Tournament.objects.create(name="History Cup", min_players=4, max_players=4)
+
+		self._create_finished_match(
+			ended_at=timezone.now() - timedelta(hours=2),
+			opponent=self.online_opponent,
+			my_score=11,
+			opponent_score=8,
+			my_result=MatchParticipant.RESULT_WIN,
+			tournament=None,
+		)
+		self._create_finished_match(
+			ended_at=timezone.now() - timedelta(hours=1),
+			opponent=self.tournament_opponent,
+			my_score=9,
+			opponent_score=11,
+			my_result=MatchParticipant.RESULT_LOSS,
+			tournament=self.tournament,
+		)
+
+	def _create_finished_match(
+		self,
+		*,
+		ended_at,
+		opponent,
+		my_score: int,
+		opponent_score: int,
+		my_result: str,
+		tournament: Tournament | None,
+	) -> None:
+		match = Match.objects.create(
+			status=Match.STATUS_FINISHED,
+			tournament=tournament,
+			tournament_round=1 if tournament is not None else None,
+			started_at=ended_at - timedelta(minutes=5),
+			ended_at=ended_at,
+		)
+		my_participant = MatchParticipant.objects.create(
+			match=match,
+			user=self.user,
+			team=1,
+			score=my_score,
+			result=my_result,
+		)
+		opponent_result = MatchParticipant.RESULT_LOSS if my_result == MatchParticipant.RESULT_WIN else MatchParticipant.RESULT_WIN
+		opponent_participant = MatchParticipant.objects.create(
+			match=match,
+			user=opponent,
+			team=2,
+			score=opponent_score,
+			result=opponent_result,
+		)
+		match.winner_participant = my_participant if my_result == MatchParticipant.RESULT_WIN else opponent_participant
+		match.save(update_fields=["winner_participant"])
+
+	def test_history_returns_all_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/history?mode=all&limit=10")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "all")
+		self.assertEqual(response.data["count"], 2)
+		self.assertEqual([row["mode"] for row in response.data["results"]], ["tournament", "online"])
+		self.assertEqual(response.data["results"][0]["opponent"]["username"], "tournament_opponent")
+
+	def test_history_returns_online_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/history?mode=online&limit=10")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "online")
+		self.assertEqual(response.data["count"], 1)
+		self.assertEqual(response.data["results"][0]["mode"], "online")
+		self.assertEqual(response.data["results"][0]["result"], MatchParticipant.RESULT_WIN)
+
+	def test_history_returns_tournament_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/history?mode=tournament&limit=10")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "tournament")
+		self.assertEqual(response.data["count"], 1)
+		self.assertEqual(response.data["results"][0]["mode"], "tournament")
+		self.assertEqual(response.data["results"][0]["result"], MatchParticipant.RESULT_LOSS)
+
+	def test_history_defaults_to_all_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/history")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["mode"], "all")
+		self.assertEqual(response.data["count"], 2)
+
+	def test_history_rejects_invalid_mode(self) -> None:
+		response = self.client.get("/api/v1/stats/history?mode=local")
+
+		self.assertEqual(response.status_code, 400)
+		self.assertIn("mode", response.data)
+
+	def test_history_requires_authentication(self) -> None:
+		client = APIClient()
+		response = client.get("/api/v1/stats/history")
+
+		self.assertEqual(response.status_code, 401)
