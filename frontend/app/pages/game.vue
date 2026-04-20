@@ -63,6 +63,154 @@
         </div>
       </div>
 
+      <button
+        class="settings-toggle"
+        type="button"
+        aria-label="Open customization settings"
+        @click="toggleCustomizationPanel"
+      >
+        <span aria-hidden="true">⚙</span>
+      </button>
+
+      <div
+        v-if="showCustomizationPanel"
+        class="settings-backdrop"
+        aria-hidden="true"
+        @click="closeCustomizationPanel"
+      />
+
+      <div v-if="showCustomizationPanel" class="settings-popover">
+        <div class="settings-popover-header">
+          <div>
+            <p class="settings-popover-title">Customization</p>
+            <p class="settings-popover-copy">
+              Save your speeds and colors before starting a local match or creating an online room.
+              Existing open rooms keep their previous settings snapshot.
+            </p>
+          </div>
+          <button class="settings-close" type="button" @click="closeCustomizationPanel">
+            Close
+          </button>
+        </div>
+
+        <div v-if="!isLoggedIn" class="auth-room-actions">
+          <button class="lobby-button" type="button" @click="goToLogin">
+            Log in
+          </button>
+          <button class="lobby-button lobby-button-secondary" type="button" @click="goToSignup">
+            Sign up
+          </button>
+        </div>
+
+        <div v-else class="settings-panel">
+          <div class="settings-grid">
+            <label class="settings-field">
+              <span class="settings-label">Ball speed</span>
+              <input
+                v-model.number="gameSettings.ballSpeed"
+                class="settings-range"
+                type="range"
+                min="150"
+                max="600"
+                step="10"
+              >
+              <span class="settings-value">{{ gameSettings.ballSpeed }}</span>
+            </label>
+
+            <label class="settings-field">
+              <span class="settings-label">Paddle speed</span>
+              <input
+                v-model.number="gameSettings.paddleSpeed"
+                class="settings-range"
+                type="range"
+                min="200"
+                max="800"
+                step="10"
+              >
+              <span class="settings-value">{{ gameSettings.paddleSpeed }}</span>
+            </label>
+
+            <label class="settings-field settings-field-color">
+              <span class="settings-label">Background</span>
+              <div class="settings-color-row">
+                <input v-model="gameSettings.backgroundColor" class="settings-color-input" type="color">
+                <code class="settings-color-code">{{ gameSettings.backgroundColor }}</code>
+              </div>
+            </label>
+
+            <label class="settings-field settings-field-color">
+              <span class="settings-label">Center line</span>
+              <div class="settings-color-row">
+                <input v-model="gameSettings.centerLineColor" class="settings-color-input" type="color">
+                <code class="settings-color-code">{{ gameSettings.centerLineColor }}</code>
+              </div>
+            </label>
+
+            <label class="settings-field settings-field-color">
+              <span class="settings-label">Paddle</span>
+              <div class="settings-color-row">
+                <input v-model="gameSettings.paddleColor" class="settings-color-input" type="color">
+                <code class="settings-color-code">{{ gameSettings.paddleColor }}</code>
+              </div>
+            </label>
+
+            <label class="settings-field settings-field-color">
+              <span class="settings-label">Ball</span>
+              <div class="settings-color-row">
+                <input v-model="gameSettings.ballColor" class="settings-color-input" type="color">
+                <code class="settings-color-code">{{ gameSettings.ballColor }}</code>
+              </div>
+            </label>
+          </div>
+
+          <div class="settings-preview">
+            <span class="status-label">Preview</span>
+            <div
+              class="settings-preview-canvas"
+              :style="{
+                background: gameSettings.backgroundColor,
+                borderColor: gameSettings.centerLineColor
+              }"
+            >
+              <span
+                class="settings-preview-line"
+                :style="{ background: gameSettings.centerLineColor }"
+              />
+              <span
+                class="settings-preview-paddle settings-preview-paddle-left"
+                :style="{ background: gameSettings.paddleColor }"
+              />
+              <span
+                class="settings-preview-paddle settings-preview-paddle-right"
+                :style="{ background: gameSettings.paddleColor }"
+              />
+              <span
+                class="settings-preview-ball"
+                :style="{ background: gameSettings.ballColor, boxShadow: `0 0 14px ${gameSettings.ballColor}` }"
+              />
+            </div>
+          </div>
+
+          <div class="lobby-actions settings-actions">
+            <button
+              class="lobby-button lobby-button-secondary"
+              type="button"
+              :disabled="isLoadingGameSettings || isSavingGameSettings"
+              @click="resetGameSettingsForm"
+            >
+              Restore defaults
+            </button>
+            <button
+              class="lobby-button"
+              type="button"
+              :disabled="isLoadingGameSettings || isSavingGameSettings || !hasUnsavedGameSettings"
+              @click="saveGameSettings"
+            >
+              {{ isSavingGameSettings ? 'Saving…' : 'Save settings' }}
+            </button>
+          </div>
+        </div>
+      </div>
       <div class="lobby-section">
         <div class="lobby-section-copy">
           <span class="status-label">Tournaments</span>
@@ -169,7 +317,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { LocalGame } from '../../game/LocalGame'
 import { OnlineGame, type OnlineGameSnapshot } from '../../game/OnlineGame'
 import { DEFAULT_GAME_SETTINGS, type GameCustomizationSettings } from '../../game/settings'
-import { apiCreateGameRoom, apiGetGameSettings } from '@/services/game'
+import { apiCreateGameRoom, apiGetGameSettings, apiSaveGameSettings } from '@/services/game'
 import { useUserStore } from '@/stores/user'
 
 definePageMeta({ layout: false })
@@ -185,6 +333,11 @@ const toast = useToast()
 const userStore = useUserStore()
 const roomDraft = ref('')
 const showJoinRoomInput = ref(false)
+const showCustomizationPanel = ref(false)
+const isLoadingGameSettings = ref(false)
+const isSavingGameSettings = ref(false)
+const gameSettings = ref<GameCustomizationSettings>({ ...DEFAULT_GAME_SETTINGS })
+const savedGameSettings = ref<GameCustomizationSettings>({ ...DEFAULT_GAME_SETTINGS })
 
 const roomId = computed(() => {
   const value = route.query.room
@@ -201,6 +354,9 @@ const ROOM_CODE_PATTERN = /^[A-Z0-9]{4}$/
 const canJoinRoom = computed(() => ROOM_CODE_PATTERN.test(roomDraft.value) && isLoggedIn.value)
 const authRedirectPath = computed(() => route.fullPath || '/game')
 const showOnlineAuthPrompt = computed(() => isOnlineMode.value && onlineSnapshot.value.errorCode === 'AUTH_REQUIRED')
+const hasUnsavedGameSettings = computed(() =>
+  JSON.stringify(gameSettings.value) !== JSON.stringify(savedGameSettings.value)
+)
 
 const onlineSnapshot = ref<OnlineGameSnapshot>({
   connectionState: 'connecting',
@@ -288,6 +444,88 @@ const matchEndMessage = computed(() => {
 
 let game: RunningGame | null = null
 
+function cloneGameSettings(settings: GameCustomizationSettings): GameCustomizationSettings {
+  return { ...settings }
+}
+
+function applyGameSettings(settings: GameCustomizationSettings) {
+  gameSettings.value = cloneGameSettings(settings)
+}
+
+async function loadGameSettings() {
+  if (!userStore.getToken) {
+    savedGameSettings.value = cloneGameSettings(DEFAULT_GAME_SETTINGS)
+    applyGameSettings(DEFAULT_GAME_SETTINGS)
+    return
+  }
+
+  isLoadingGameSettings.value = true
+  try {
+    const settings = await apiGetGameSettings(userStore.getToken)
+    savedGameSettings.value = cloneGameSettings(settings)
+    applyGameSettings(settings)
+  } catch (error) {
+    savedGameSettings.value = cloneGameSettings(DEFAULT_GAME_SETTINGS)
+    applyGameSettings(DEFAULT_GAME_SETTINGS)
+    toast.add({
+      title: 'Settings unavailable',
+      description: error instanceof Error ? error.message : 'Using default game settings.',
+      color: 'warning'
+    })
+  } finally {
+    isLoadingGameSettings.value = false
+  }
+}
+
+function resetGameSettingsForm() {
+  applyGameSettings(DEFAULT_GAME_SETTINGS)
+}
+
+function toggleCustomizationPanel() {
+  if (showCustomizationPanel.value) {
+    closeCustomizationPanel()
+    return
+  }
+  showCustomizationPanel.value = true
+}
+
+function closeCustomizationPanel() {
+  applyGameSettings(savedGameSettings.value)
+  showCustomizationPanel.value = false
+}
+
+async function saveGameSettings() {
+  if (!userStore.getToken) {
+    toast.add({
+      title: 'Login required',
+      description: 'You need to log in before saving game settings.',
+      color: 'warning'
+    })
+    return
+  }
+
+  isSavingGameSettings.value = true
+  try {
+    const saved = await apiSaveGameSettings(userStore.getToken, gameSettings.value)
+    savedGameSettings.value = cloneGameSettings(saved)
+    applyGameSettings(saved)
+    toast.add({
+      title: 'Settings saved',
+      description: 'Customization changes will apply to local games and newly created online rooms.',
+      color: 'success'
+    })
+    closeCustomizationPanel()
+  } catch (error) {
+    toast.add({
+      title: 'Save failed',
+      description: error instanceof Error ? error.message : 'Could not save game settings.',
+      color: 'error'
+    })
+  } finally {
+    isSavingGameSettings.value = false
+  }
+}
+
 function resetOnlineSnapshot(nextRoomId: string | null) {
   onlineSnapshot.value = {
     connectionState: 'connecting',
@@ -326,21 +564,9 @@ async function mountGame() {
 
   const nextRoomId = roomId.value
   if (!nextRoomId) {
-    let localGameSettings: GameCustomizationSettings | undefined
-    if (userStore.getToken) {
-      try {
-        localGameSettings = await apiGetGameSettings(userStore.getToken)
-      } catch (error) {
-        toast.add({
-          title: 'Settings unavailable',
-          description: error instanceof Error ? error.message : 'Using default game settings.',
-          color: 'warning'
-        })
-      }
-    }
     const localGame = new LocalGame(
       canvasRef.value,
-      localGameSettings ?? DEFAULT_GAME_SETTINGS
+      savedGameSettings.value
     )
     game = localGame
     localGame.start()
@@ -509,6 +735,7 @@ async function copyRoomCode() {
 onMounted(() => {
   void (async () => {
     await userStore.setTokenRetrieveProfile()
+    await loadGameSettings()
     await mountGame()
   })()
 })
@@ -547,6 +774,7 @@ watch(isLocalMode, () => {
 }
 
 .lobby-card {
+  position: relative;
   width: min(720px, 100%);
   padding: 28px;
   border: 1px solid #1a1a2e;
@@ -601,11 +829,206 @@ watch(isLocalMode, () => {
   gap: 12px;
 }
 
+.settings-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.settings-backdrop {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: rgba(5, 5, 10, 0.32);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 2;
+}
+
+.settings-popover {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(560px, calc(100% - 56px));
+  padding: 18px;
+  border: 1px solid #252540;
+  border-radius: 12px;
+  background: rgba(10, 10, 18, 0.98);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  z-index: 4;
+}
+
+.settings-popover-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.settings-popover-title {
+  margin: 0;
+  color: #f4f4ff;
+  font-size: 18px;
+}
+
+.settings-popover-copy {
+  margin: 6px 0 0;
+  color: #8f8fb5;
+  line-height: 1.5;
+}
+
+.settings-close,
+.settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #252540;
+  border-radius: 8px;
+  background: #111120;
+  color: #d8d8f0;
+  cursor: pointer;
+  font-family: monospace;
+}
+
+.settings-close {
+  padding: 8px 12px;
+}
+
+.settings-toggle {
+  position: absolute;
+  right: 28px;
+  top: 28px;
+  width: 42px;
+  height: 42px;
+  font-size: 22px;
+  z-index: 3;
+}
+
+.settings-close:hover,
+.settings-toggle:hover {
+  background: #1a1a2e;
+}
+
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+}
+
+.settings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #1a1a2e;
+  border-radius: 8px;
+  background: rgba(12, 12, 20, 0.8);
+}
+
+.settings-label {
+  color: #9b9bc7;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.settings-range {
+  width: 100%;
+}
+
+.settings-value {
+  color: #f0f0ff;
+  font-size: 14px;
+}
+
+.settings-field-color {
+  justify-content: space-between;
+}
+
+.settings-color-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-color-input {
+  width: 48px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid #252540;
+  border-radius: 6px;
+  background: transparent;
+}
+
+.settings-color-code {
+  color: #d0d0ef;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.settings-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-preview-canvas {
+  position: relative;
+  width: 100%;
+  height: 120px;
+  border: 1px solid;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.settings-preview-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  transform: translateX(-50%);
+  opacity: 0.7;
+}
+
+.settings-preview-paddle {
+  position: absolute;
+  width: 12px;
+  height: 42px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-radius: 4px;
+}
+
+.settings-preview-paddle-left {
+  left: 20px;
+}
+
+.settings-preview-paddle-right {
+  right: 20px;
+}
+
+.settings-preview-ball {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+}
+
 .lobby-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
+}
+
+.settings-actions {
+  justify-content: flex-end;
 }
 
 .lobby-input {
@@ -836,6 +1259,15 @@ kbd {
 }
 
 @media (max-width: 768px) {
+  .settings-popover {
+    width: min(560px, calc(100% - 32px));
+  }
+
+  .settings-toggle {
+    right: 16px;
+    top: 16px;
+  }
+
   .room-panel {
     flex-direction: column;
   }
