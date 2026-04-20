@@ -24,7 +24,7 @@ from .registry import (
 	normalize_room_code,
 	set_room_instance,
 )
-from .services import create_active_match, default_game_settings, finalize_match_result
+from .services import activate_existing_match, create_active_match, default_game_settings, finalize_match_result
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +63,10 @@ class InvalidResumeError(Exception):
 	pass
 
 
+class RoomAccessDeniedError(Exception):
+	pass
+
+
 # --- Resume payload validation ---
 def validate_resume_payload(resume: Any) -> dict[str, Any] | None:
 	if resume is None:
@@ -82,7 +86,13 @@ def validate_resume_payload(resume: Any) -> dict[str, Any] | None:
 
 
 class GameRoom:
-	def __init__(self, room_id: str, settings: dict[str, object] | None = None):
+	def __init__(
+		self,
+		room_id: str,
+		settings: dict[str, object] | None = None,
+		current_match_id: int | None = None,
+		fixed_player_slots: dict[int, int] | None = None,
+	):
 		self.room_id = normalize_room_code(room_id)
 		self.settings = default_game_settings()
 		if settings is not None:
@@ -93,7 +103,8 @@ class GameRoom:
 		)
 		self.players: dict[int, PlayerSession] = {}
 		self.disconnect_tasks: dict[int, asyncio.Task[None]] = {}
-		self.current_match_id: int | None = None
+		self.current_match_id: int | None = current_match_id
+		self.fixed_player_slots = dict(fixed_player_slots) if fixed_player_slots is not None else None
 		self.running = False
 		self.loop_task: asyncio.Task[None] | None = None
 
@@ -134,7 +145,9 @@ class GameRoom:
 		if not self.players:
 			# Room registry stays alive after players leave so the same code
 			# cannot silently recreate a fresh match on reload.
-			if self.engine.status == "finished" or self.current_match_id is not None:
+			if self.engine.status == "finished":
+				mark_room_finished(self.room_id, None)
+			elif self.current_match_id is not None and self.fixed_player_slots is None:
 				mark_room_finished(self.room_id, None)
 			else:
 				mark_room_open(self.room_id, None)
@@ -221,10 +234,15 @@ class GameRoom:
 			session.input_action = "stop"
 			resumed = resume_requested
 		else:
+			if self.fixed_player_slots is not None:
+				player_number = self.fixed_player_slots.get(user_id)
+				if player_number is None:
+					raise RoomAccessDeniedError("You are not assigned to this tournament match.")
+			else:
+				player_number = self._next_player_number()
+
 			if resume_requested:
 				raise InvalidResumeError("Resume requested but no existing session was found for this room.")
-
-			player_number = self._next_player_number()
 			if player_number is None:
 				raise RoomFullError("Room is full.")
 
@@ -252,6 +270,8 @@ class GameRoom:
 			return
 		if self.current_match_id is None:
 			self.current_match_id = await create_match_record(self._player_slots())
+		else:
+			await activate_match_record(self.current_match_id, self._player_slots())
 		mark_room_active(self.room_id, self)
 		self.running = True
 		self.loop_task = asyncio.create_task(self._game_loop())
@@ -380,6 +400,11 @@ def get_user_id_from_token(token_key: str) -> int | None:
 @database_sync_to_async
 def create_match_record(player_slots: list[tuple[int, int]]) -> int:
 	return create_active_match(player_slots)
+
+
+@database_sync_to_async
+def activate_match_record(match_id: int, player_slots: list[tuple[int, int]]) -> int:
+	return activate_existing_match(match_id, player_slots)
 
 
 @database_sync_to_async
@@ -565,7 +590,12 @@ class GameConsumer(AsyncWebsocketConsumer):
 				)
 				await self.close()
 				return
-			room = GameRoom(self.room_id, entry.settings)
+			room = GameRoom(
+				self.room_id,
+				entry.settings,
+				current_match_id=entry.match_id,
+				fixed_player_slots=entry.allowed_player_slots,
+			)
 			set_room_instance(self.room_id, room)
 		try:
 			join_payload = await room.join(self, user_id, resume)
@@ -594,6 +624,28 @@ class GameConsumer(AsyncWebsocketConsumer):
 				{
 					"type": "error",
 					"code": "INVALID_RESUME",
+					"message": str(exc),
+				}
+			)
+			await self.close()
+			return
+		except RoomAccessDeniedError as exc:
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "ROOM_FORBIDDEN",
+					"message": str(exc),
+				}
+			)
+			await self.close()
+			return
+		except ValueError as exc:
+			if room.fixed_player_slots is not None:
+				mark_room_finished(self.room_id, None)
+			await self.send_json(
+				{
+					"type": "error",
+					"code": "ROOM_CLOSED",
 					"message": str(exc),
 				}
 			)

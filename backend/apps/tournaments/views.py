@@ -1,15 +1,17 @@
 from collections import defaultdict
 
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from rest_framework import serializers, status
 from rest_framework.permissions import AllowAny, IsAuthenticated, IsAuthenticatedOrReadOnly
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.game.registry import OPEN_ROOM_TTL_SECONDS
 from apps.game.models import Match
 
 from .models import Tournament, TournamentEntry
-from .services import generate_tournament_bracket, registration_count_can_start
+from .services import create_or_reuse_tournament_match_room, generate_tournament_bracket, registration_count_can_start
 
 
 class TournamentCreateSerializer(serializers.ModelSerializer):
@@ -240,4 +242,31 @@ class TournamentStartView(APIView):
 				include_entries=True,
 				include_bracket=True,
 			)
+		)
+
+
+class TournamentMatchRoomView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def post(self, request, match_id):
+		try:
+			entry, created = create_or_reuse_tournament_match_room(match_id, request.user.id)
+		except Match.DoesNotExist:
+			return Response({"detail": "Match not found."}, status=status.HTTP_404_NOT_FOUND)
+		except PermissionError:
+			return Response({"detail": "You are not assigned to this tournament match."}, status=status.HTTP_403_FORBIDDEN)
+		except ValueError as exc:
+			return Response({"detail": str(exc)}, status=status.HTTP_409_CONFLICT)
+
+		expires_in_seconds = OPEN_ROOM_TTL_SECONDS
+		if entry.expires_at is not None:
+			expires_in_seconds = max(0, int((entry.expires_at - timezone.now()).total_seconds()))
+		return Response(
+			{
+				"room_code": entry.code,
+				"status": entry.state,
+				"expires_in_seconds": expires_in_seconds,
+				"match_id": entry.match_id,
+			},
+			status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
 		)

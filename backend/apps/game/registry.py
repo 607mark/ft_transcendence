@@ -34,6 +34,8 @@ class RoomRegistryEntry:
 	expires_at: datetime | None
 	settings: dict[str, object]
 	room: "GameRoom | None" = None
+	match_id: int | None = None
+	allowed_player_slots: dict[int, int] | None = None
 
 
 ROOM_REGISTRY: dict[str, RoomRegistryEntry] = {}
@@ -72,7 +74,11 @@ def create_room_entry(created_by_user_id: int, settings: dict[str, object]) -> t
 		_cleanup_expired_locked(now)
 
 		for entry in ROOM_REGISTRY.values():
-			if entry.created_by_user_id == created_by_user_id and entry.state == ROOM_STATE_OPEN:
+			if (
+				entry.created_by_user_id == created_by_user_id
+				and entry.state == ROOM_STATE_OPEN
+				and entry.match_id is None
+			):
 				return entry, False
 
 		for _ in range(128):
@@ -85,6 +91,39 @@ def create_room_entry(created_by_user_id: int, settings: dict[str, object]) -> t
 					created_at=now,
 					expires_at=_open_expiry(now),
 					settings=dict(settings),
+				)
+				ROOM_REGISTRY[code] = entry
+				return entry, True
+
+	raise RuntimeError("Failed to allocate a unique room code.")
+
+
+def create_tournament_match_room_entry(
+	match_id: int,
+	created_by_user_id: int,
+	player_slots: dict[int, int],
+	settings: dict[str, object],
+) -> tuple[RoomRegistryEntry, bool]:
+	with _REGISTRY_LOCK:
+		now = timezone.now()
+		_cleanup_expired_locked(now)
+
+		for entry in ROOM_REGISTRY.values():
+			if entry.match_id == match_id and entry.state in {ROOM_STATE_OPEN, ROOM_STATE_ACTIVE}:
+				return entry, False
+
+		for _ in range(128):
+			code = "".join(choice(ROOM_CODE_ALPHABET) for _ in range(ROOM_CODE_LENGTH))
+			if code not in ROOM_REGISTRY:
+				entry = RoomRegistryEntry(
+					code=code,
+					created_by_user_id=created_by_user_id,
+					state=ROOM_STATE_OPEN,
+					created_at=now,
+					expires_at=_open_expiry(now),
+					settings=dict(settings),
+					match_id=match_id,
+					allowed_player_slots=dict(player_slots),
 				)
 				ROOM_REGISTRY[code] = entry
 				return entry, True

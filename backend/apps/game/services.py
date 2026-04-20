@@ -81,6 +81,49 @@ def create_active_match(player_slots: list[tuple[int, int]]) -> int:
 		return match.id
 
 
+def activate_existing_match(match_id: int, player_slots: list[tuple[int, int]]) -> int:
+	if len(player_slots) != 2:
+		raise ValueError("Exactly two player slots are required.")
+	player_numbers = [player_number for player_number, _ in player_slots]
+	user_ids = [user_id for _, user_id in player_slots]
+	if set(player_numbers) != {1, 2}:
+		raise ValueError("Player slots must use player numbers 1 and 2 exactly once.")
+	if len(set(user_ids)) != 2:
+		raise ValueError("Player slots must contain two distinct users.")
+
+	with transaction.atomic():
+		match = Match.objects.select_for_update().get(id=match_id)
+		if match.status == Match.STATUS_FINISHED or match.ended_at is not None:
+			raise ValueError("Match is already finished.")
+		if match.status == Match.STATUS_CANCELED:
+			raise ValueError("Match is canceled.")
+
+		participant_rows = list(
+			MatchParticipant.objects.select_for_update()
+			.filter(match=match)
+			.order_by("team", "id")
+		)
+		if len(participant_rows) != 2 or {participant.team for participant in participant_rows} != {1, 2}:
+			raise ValueError("Match must have exactly two assigned participants with teams 1 and 2.")
+
+		expected_slots = {player_number: user_id for player_number, user_id in player_slots}
+		actual_slots = {participant.team: participant.user_id for participant in participant_rows}
+		if actual_slots != expected_slots:
+			raise ValueError("Match participants do not match the assigned room players.")
+
+		update_fields: list[str] = []
+		if match.status != Match.STATUS_ACTIVE:
+			match.status = Match.STATUS_ACTIVE
+			update_fields.append("status")
+		if match.started_at is None:
+			match.started_at = timezone.now()
+			update_fields.append("started_at")
+		if update_fields:
+			match.save(update_fields=update_fields)
+
+		return match.id
+
+
 def finalize_match_result(match_id: int, final_score: list[int], winner_player_number: int) -> None:
 	if len(final_score) != 2:
 		raise ValueError("Final score must contain exactly two entries.")

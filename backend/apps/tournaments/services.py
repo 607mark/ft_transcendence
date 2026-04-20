@@ -4,7 +4,9 @@ import random
 from django.db import transaction
 from django.utils import timezone
 
+from apps.game.registry import RoomRegistryEntry, create_tournament_match_room_entry
 from apps.game.models import Match, MatchParticipant
+from apps.game.services import default_game_settings
 from apps.tournaments.models import ALLOWED_PLAYER_COUNTS, Tournament, TournamentEntry
 
 
@@ -125,18 +127,57 @@ def generate_tournament_bracket(tournament_id: int) -> Tournament:
 		return tournament
 
 
+def create_or_reuse_tournament_match_room(match_id: int, requester_user_id: int) -> tuple[RoomRegistryEntry, bool]:
+	with transaction.atomic():
+		match = Match.objects.select_for_update().get(id=match_id)
+		if match.tournament_id is None:
+			raise ValueError("Match is not part of a tournament.")
+		if match.status == Match.STATUS_FINISHED or match.ended_at is not None:
+			raise ValueError("Tournament match is already finished.")
+		if match.status == Match.STATUS_CANCELED:
+			raise ValueError("Tournament match is not available.")
+
+		participant_rows = list(
+			MatchParticipant.objects.select_for_update()
+			.filter(match=match)
+			.order_by("team", "id")
+		)
+		if len(participant_rows) != 2 or {participant.team for participant in participant_rows} != {1, 2}:
+			raise ValueError("Tournament match is not ready for play.")
+
+		player_slots = {participant.user_id: participant.team for participant in participant_rows}
+		if requester_user_id not in player_slots:
+			raise PermissionError("You are not assigned to this tournament match.")
+
+		assigned_entry_count = (
+			TournamentEntry.objects.select_for_update()
+			.filter(
+				tournament_id=match.tournament_id,
+				match=match,
+				status=TournamentEntry.STATUS_ASSIGNED,
+				user_id__in=player_slots.keys(),
+			)
+			.count()
+		)
+		if assigned_entry_count != 2:
+			raise ValueError("Tournament match is not ready for play.")
+
+	entry, created = create_tournament_match_room_entry(
+		match.id,
+		requester_user_id,
+		player_slots,
+		default_game_settings(),
+	)
+	return entry, created
+
+
 def advance_tournament_after_match(match_id: int) -> Tournament | None:
 	with transaction.atomic():
-		match = (
-			Match.objects.select_for_update()
-			.select_related("tournament", "winner_participant__user")
-			.get(id=match_id)
-		)
-		tournament = match.tournament
-		if tournament is None or match.tournament_round is None or match.winner_participant_id is None:
-			return tournament
+		match = Match.objects.select_for_update().get(id=match_id)
+		if match.tournament_id is None or match.tournament_round is None or match.winner_participant_id is None:
+			return None
 
-		tournament = Tournament.objects.select_for_update().get(id=tournament.id)
+		tournament = Tournament.objects.select_for_update().get(id=match.tournament_id)
 		participant_rows = list(
 			MatchParticipant.objects.select_for_update()
 			.select_related("user")
@@ -146,7 +187,12 @@ def advance_tournament_after_match(match_id: int) -> Tournament | None:
 			raise ValueError("Tournament match must have exactly two participants with teams 1 and 2.")
 		participants = {participant.team: participant for participant in participant_rows}
 
-		winner_participant = participants[match.winner_participant.team]
+		winner_participant = next(
+			(participant for participant in participant_rows if participant.id == match.winner_participant_id),
+			None,
+		)
+		if winner_participant is None:
+			raise ValueError("Tournament winner participant was not found among match participants.")
 		loser_player_number = 1 if winner_participant.team == 2 else 2
 		loser_participant = participants[loser_player_number]
 
