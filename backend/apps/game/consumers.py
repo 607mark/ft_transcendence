@@ -640,6 +640,8 @@ class GameConsumer(AsyncWebsocketConsumer):
 			await self.close()
 			return
 		except ValueError as exc:
+			if room.fixed_player_slots is not None:
+				mark_room_finished(self.room_id, None)
 			await self.send_json(
 				{
 					"type": "error",

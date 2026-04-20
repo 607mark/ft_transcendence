@@ -533,6 +533,48 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		self.assertEqual(response["code"], "ROOM_FORBIDDEN")
 		await communicator.wait()
 
+	async def test_tournament_room_is_marked_finished_if_match_activation_fails(self) -> None:
+		now = timezone.now()
+		ROOM_REGISTRY["TOUR"] = RoomRegistryEntry(
+			code="TOUR",
+			created_by_user_id=1,
+			state=ROOM_STATE_OPEN,
+			created_at=now,
+			expires_at=now + timedelta(seconds=OPEN_ROOM_TTL_SECONDS),
+			settings=default_game_settings(),
+			match_id=123,
+			allowed_player_slots={1: 1, 2: 2},
+			room=None,
+		)
+
+		communicator_one = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/TOUR/")
+		connected, _ = await communicator_one.connect()
+		self.assertTrue(connected)
+
+		with (
+			patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)),
+			patch("apps.game.consumers.activate_match_record", new=AsyncMock(side_effect=ValueError("Tournament match is no longer playable."))),
+		):
+			await communicator_one.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
+			first_response = await communicator_one.receive_json_from()
+
+			self.assertEqual(first_response["type"], "join")
+			self.assertEqual(first_response["room_status"], "waiting")
+
+			communicator_two = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/TOUR/")
+			connected, _ = await communicator_two.connect()
+			self.assertTrue(connected)
+
+			with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=2)):
+				await communicator_two.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
+				second_response = await communicator_two.receive_json_from()
+
+		self.assertEqual(second_response["code"], "ROOM_CLOSED")
+		self.assertEqual(ROOM_REGISTRY["TOUR"].state, ROOM_STATE_FINISHED)
+		self.assertIsNone(ROOM_REGISTRY["TOUR"].room)
+		await communicator_two.wait()
+		await communicator_one.disconnect()
+
 
 @override_settings(SECRET_KEY="test-secret-key")
 class GameSettingsApiTests(TestCase):
