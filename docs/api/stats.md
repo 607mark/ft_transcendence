@@ -54,3 +54,53 @@ Example response:
   ]
 }
 ```
+
+## Match History
+
+Endpoint:
+
+```text
+GET /api/v1/stats/history
+```
+
+Query parameters:
+- `mode`: `all` | `online` | `tournament` (default: `all`)
+- `limit`: `1..100` (default: `10`)
+
+Auth:
+- token required
+
+Notes:
+- returns history for the current logged-in user only
+- only persisted finished matches are included
+- local/offline matches are not included
+
+Example:
+
+```bash
+curl -k "https://localhost/api/v1/stats/history?mode=all&limit=10" \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Example response:
+
+```json
+{
+  "mode": "all",
+  "count": 2,
+  "results": [
+    {
+      "match_id": 31,
+      "ended_at": "2026-04-21T15:30:00Z",
+      "mode": "tournament",
+      "result": "win",
+      "my_score": 11,
+      "opponent_score": 7,
+      "opponent": {
+        "user_id": 18,
+        "username": "bob"
+      }
+    }
+  ]
+}
+```

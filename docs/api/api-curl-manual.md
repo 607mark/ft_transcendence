@@ -342,6 +342,21 @@ Expected success (200):
 }
 ```
 
+**Match history**
+```bash
+curl -k "https://localhost/api/v1/stats/history?mode=all&limit=10" \
+  -H "Authorization: Token TOKEN_VALUE"
+curl -k "https://localhost/api/v1/stats/history?mode=online&limit=10" \
+  -H "Authorization: Token TOKEN_VALUE"
+curl -k "https://localhost/api/v1/stats/history?mode=tournament&limit=10" \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Notes:
+- token required
+- returns the current logged-in user's recent persisted matches
+- see `docs/api/stats.md` for response details
+
 ---
 
 ## Tournaments
