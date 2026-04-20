@@ -4,6 +4,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from rest_framework.test import APIClient
 
+from apps.game.registry import ROOM_REGISTRY, ROOM_STATE_OPEN
 from apps.game.models import Match, MatchParticipant
 from apps.game.services import finalize_match_result
 from apps.tournaments.models import Tournament, TournamentEntry
@@ -318,6 +319,7 @@ class TournamentBracketGenerationTests(TestCase):
 
 class TournamentApiTests(TestCase):
 	def setUp(self) -> None:
+		ROOM_REGISTRY.clear()
 		self.client = APIClient()
 		self.admin = User.objects.create_user(
 			username="tournament_admin",
@@ -345,6 +347,9 @@ class TournamentApiTests(TestCase):
 			email="player_four@example.com",
 			password="Passw0rd!",
 		)
+
+	def tearDown(self) -> None:
+		ROOM_REGISTRY.clear()
 
 	def _force_auth(self, user):
 		self.client.force_authenticate(user=user)
@@ -491,3 +496,143 @@ class TournamentApiTests(TestCase):
 
 		self.assertEqual(response.status_code, 400)
 		self.assertIn("enough registered players", response.json()["detail"])
+
+	def test_assigned_player_can_create_tournament_match_room(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Weekend Cup",
+			status=Tournament.STATUS_IN_PROGRESS,
+			min_players=4,
+			max_players=4,
+		)
+		match = Match.objects.create(
+			status=Match.STATUS_SCHEDULED,
+			tournament=tournament,
+			tournament_round=1,
+		)
+		MatchParticipant.objects.create(match=match, user=self.player_one, team=1)
+		MatchParticipant.objects.create(match=match, user=self.player_two, team=2)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_one,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_two,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		self._force_auth(self.player_one)
+
+		response = self.client.post(f"/api/v1/tournaments/matches/{match.id}/room")
+
+		self.assertEqual(response.status_code, 201)
+		self.assertEqual(response.json()["match_id"], match.id)
+		entry = ROOM_REGISTRY.get(response.json()["room_code"])
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.state, ROOM_STATE_OPEN)
+		self.assertEqual(entry.match_id, match.id)
+		self.assertEqual(entry.allowed_player_slots, {self.player_one.id: 1, self.player_two.id: 2})
+
+	def test_tournament_match_room_is_reused_for_same_match(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Weekend Cup",
+			status=Tournament.STATUS_IN_PROGRESS,
+			min_players=4,
+			max_players=4,
+		)
+		match = Match.objects.create(
+			status=Match.STATUS_SCHEDULED,
+			tournament=tournament,
+			tournament_round=1,
+		)
+		MatchParticipant.objects.create(match=match, user=self.player_one, team=1)
+		MatchParticipant.objects.create(match=match, user=self.player_two, team=2)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_one,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_two,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+
+		self._force_auth(self.player_one)
+		first_response = self.client.post(f"/api/v1/tournaments/matches/{match.id}/room")
+		self._force_auth(self.player_two)
+		second_response = self.client.post(f"/api/v1/tournaments/matches/{match.id}/room")
+
+		self.assertEqual(first_response.status_code, 201)
+		self.assertEqual(second_response.status_code, 200)
+		self.assertEqual(first_response.json()["room_code"], second_response.json()["room_code"])
+
+	def test_unassigned_user_cannot_create_tournament_match_room(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Weekend Cup",
+			status=Tournament.STATUS_IN_PROGRESS,
+			min_players=4,
+			max_players=4,
+		)
+		match = Match.objects.create(
+			status=Match.STATUS_SCHEDULED,
+			tournament=tournament,
+			tournament_round=1,
+		)
+		MatchParticipant.objects.create(match=match, user=self.player_one, team=1)
+		MatchParticipant.objects.create(match=match, user=self.player_two, team=2)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_one,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_two,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		self._force_auth(self.player_three)
+
+		response = self.client.post(f"/api/v1/tournaments/matches/{match.id}/room")
+
+		self.assertEqual(response.status_code, 403)
+		self.assertEqual(response.json()["detail"], "You are not assigned to this tournament match.")
+
+	def test_finished_tournament_match_cannot_create_room(self) -> None:
+		tournament = Tournament.objects.create(
+			name="Weekend Cup",
+			status=Tournament.STATUS_IN_PROGRESS,
+			min_players=4,
+			max_players=4,
+		)
+		match = Match.objects.create(
+			status=Match.STATUS_FINISHED,
+			tournament=tournament,
+			tournament_round=1,
+		)
+		MatchParticipant.objects.create(match=match, user=self.player_one, team=1)
+		MatchParticipant.objects.create(match=match, user=self.player_two, team=2)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_one,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.player_two,
+			status=TournamentEntry.STATUS_ASSIGNED,
+			match=match,
+		)
+		self._force_auth(self.player_one)
+
+		response = self.client.post(f"/api/v1/tournaments/matches/{match.id}/room")
+
+		self.assertEqual(response.status_code, 409)
+		self.assertEqual(response.json()["detail"], "Tournament match is already finished.")

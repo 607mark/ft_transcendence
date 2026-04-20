@@ -280,6 +280,56 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 		self.assertEqual(entry.state, ROOM_STATE_OPEN)
 		self.assertIsNone(entry.room)
 
+	async def test_empty_casual_room_with_active_match_is_marked_finished(self) -> None:
+		room = GameRoom("room-casual-empty")
+		room.current_match_id = 123
+		register_test_room(room)
+
+		room._cleanup_if_empty()
+
+		entry = ROOM_REGISTRY.get(room.room_id)
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.state, ROOM_STATE_FINISHED)
+		self.assertIsNone(entry.room)
+
+	async def test_empty_tournament_room_stays_open_before_match_finishes(self) -> None:
+		room = GameRoom("room-tournament-empty", current_match_id=456, fixed_player_slots={1: 1, 2: 2})
+		register_test_room(room)
+
+		room._cleanup_if_empty()
+
+		entry = ROOM_REGISTRY.get(room.room_id)
+		self.assertIsNotNone(entry)
+		self.assertEqual(entry.state, ROOM_STATE_OPEN)
+		self.assertIsNone(entry.room)
+
+	async def test_fixed_player_slots_preserve_assigned_player_numbers(self) -> None:
+		room = GameRoom("room-fixed", current_match_id=555, fixed_player_slots={10: 2, 20: 1})
+		room.start_loop = AsyncMock()
+
+		second_player_join = await room.join(FakeConsumer(), 10, None)
+		first_player_join = await room.join(FakeConsumer(), 20, None)
+
+		self.assertEqual(second_player_join["player_number"], 2)
+		self.assertEqual(first_player_join["player_number"], 1)
+
+	async def test_bound_room_start_loop_activates_existing_match(self) -> None:
+		room = GameRoom("room-bound", current_match_id=777, fixed_player_slots={1: 1, 2: 2})
+		register_test_room(room)
+		room.players = {
+			1: PlayerSession(user_id=1, player_number=1, consumer=FakeConsumer()),
+			2: PlayerSession(user_id=2, player_number=2, consumer=FakeConsumer()),
+		}
+
+		with (
+			patch("apps.game.consumers.activate_match_record", new=AsyncMock(return_value=777)) as activate_match,
+			patch("apps.game.consumers.create_match_record", new=AsyncMock()) as create_match,
+		):
+			await room.start_loop()
+			activate_match.assert_awaited_once_with(777, [(1, 1), (2, 2)])
+			create_match.assert_not_called()
+			await room.stop_loop()
+
 	async def test_start_loop_creates_match_record_once(self) -> None:
 		room = GameRoom("room-persist-start")
 		register_test_room(room)
@@ -456,6 +506,31 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 			response = await communicator.receive_json_from()
 
 		self.assertEqual(response["code"], "ROOM_CLOSED")
+		await communicator.wait()
+
+	async def test_tournament_room_rejects_unassigned_user(self) -> None:
+		now = timezone.now()
+		ROOM_REGISTRY["TOUR"] = RoomRegistryEntry(
+			code="TOUR",
+			created_by_user_id=1,
+			state=ROOM_STATE_OPEN,
+			created_at=now,
+			expires_at=now + timedelta(seconds=OPEN_ROOM_TTL_SECONDS),
+			settings=default_game_settings(),
+			match_id=123,
+			allowed_player_slots={1: 1, 2: 2},
+			room=None,
+		)
+
+		communicator = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/TOUR/")
+		connected, _ = await communicator.connect()
+		self.assertTrue(connected)
+
+		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=3)):
+			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
+			response = await communicator.receive_json_from()
+
+		self.assertEqual(response["code"], "ROOM_FORBIDDEN")
 		await communicator.wait()
 
 
