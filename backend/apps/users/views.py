@@ -244,6 +244,41 @@ class UserPublicProfileView(APIView):
 		return Response(_user_payload(user, profile, now, request))
 
 
+class UserSearchQuerySerializer(serializers.Serializer):
+	q = serializers.CharField(max_length=150)
+	limit = serializers.IntegerField(required=False, min_value=1, max_value=20, default=10)
+
+	def validate_q(self, value):
+		query = value.strip()
+		if not query:
+			raise serializers.ValidationError("Search query cannot be empty.")
+		return query
+
+
+class UserSearchView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def get(self, request):
+		serializer = UserSearchQuerySerializer(data=request.query_params)
+		serializer.is_valid(raise_exception=True)
+
+		query = serializer.validated_data["q"]
+		limit = serializer.validated_data["limit"]
+		now = timezone.now()
+
+		users = (
+			User.objects.select_related("profile")
+			.filter(
+				Q(username__icontains=query) | Q(profile__display_name__icontains=query)
+			)
+			.exclude(id=request.user.id)
+			.order_by("username")
+			.distinct()[:limit]
+		)
+
+		return Response([_user_payload(user, _get_profile_or_none(user), now, request) for user in users])
+
+
 class FriendActionSerializer(serializers.Serializer):
 	ACTION_REQUEST = "request"
 	ACTION_ACCEPT = "accept"
