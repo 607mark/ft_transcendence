@@ -180,6 +180,27 @@ Notes:
 - Provide exactly one target: `user_id` or `username`
 - Online rule: `is_online=true` when `last_seen_at` is within last 5 minutes
 
+**Search users before sending a request (token required)**
+```bash
+curl -k "https://localhost/api/v1/users/search?q=ali&limit=10" \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Expected success (200):
+```json
+[
+  {
+    "id": 2,
+    "username": "alicia",
+    "display_name": "Alice Bob",
+    "bio": "Ready for a match",
+    "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
+    "last_seen_at": "2026-04-22T10:30:00Z",
+    "is_online": true
+  }
+]
+```
+
 **Get friends/incoming/outgoing (token required)**
 ```bash
 curl -k -i https://localhost/api/v1/friends \
