@@ -74,6 +74,14 @@ const filteredOutgoing = computed(() => {
 
 const totalRequests = computed(() => filteredIncoming.value.length + filteredOutgoing.value.length)
 
+function presenceColor(isOnline: boolean) {
+  return isOnline ? 'success' : 'neutral'
+}
+
+function presenceLabel(isOnline: boolean) {
+  return isOnline ? 'Online' : 'Offline'
+}
+
 function getAuthHeaders(contentTypeJson = false) {
   let headers: HeadersInit = {
     Authorization: `Token ${store.getToken}`
@@ -251,13 +259,26 @@ onMounted(async () => {
                   <p class="font-medium text-sm truncate">
                     {{ friend.display_name || friend.username }}
                   </p>
-                  <p class="text-xs text-muted truncate">
-                    @{{ friend.username }} · {{ friend.is_online ? 'Online' : 'Offline' }}
-                  </p>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <p class="text-xs text-muted truncate">
+                      @{{ friend.username }}
+                    </p>
+                    <UBadge :color="presenceColor(friend.is_online)" variant="soft" size="sm">
+                      {{ presenceLabel(friend.is_online) }}
+                    </UBadge>
+                  </div>
                 </div>
               </div>
 
               <div class="flex items-center gap-2">
+                <UButton
+                  label="View profile"
+                  color="neutral"
+                  variant="ghost"
+                  size="xs"
+                  icon="i-lucide-user-round"
+                  :to="`/users/${friend.id}`"
+                />
                 <UButton
                   label="Send message"
                   color="neutral"
@@ -316,11 +337,24 @@ onMounted(async () => {
                       <p class="font-medium text-sm truncate">
                         {{ request.display_name || request.username }}
                       </p>
-                      <p class="text-xs text-muted truncate">@{{ request.username }}</p>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-xs text-muted truncate">@{{ request.username }}</p>
+                        <UBadge :color="presenceColor(request.is_online)" variant="soft" size="sm">
+                          {{ presenceLabel(request.is_online) }}
+                        </UBadge>
+                      </div>
                     </div>
                   </div>
 
                   <div class="flex gap-2">
+                    <UButton
+                      label="View profile"
+                      color="neutral"
+                      variant="ghost"
+                      size="xs"
+                      icon="i-lucide-user-round"
+                      :to="`/users/${request.id}`"
+                    />
                     <UButton
                       label="Accept"
                       color="primary"
@@ -364,20 +398,35 @@ onMounted(async () => {
                       <p class="font-medium text-sm truncate">
                         {{ request.display_name || request.username }}
                       </p>
-                      <p class="text-xs text-muted truncate">@{{ request.username }}</p>
+                      <div class="flex flex-wrap items-center gap-2">
+                        <p class="text-xs text-muted truncate">@{{ request.username }}</p>
+                        <UBadge :color="presenceColor(request.is_online)" variant="soft" size="sm">
+                          {{ presenceLabel(request.is_online) }}
+                        </UBadge>
+                      </div>
                     </div>
                   </div>
 
-                  <UButton
-                    label="Cancel"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    icon="i-lucide-undo-2"
-                    :loading="activeActionKey === `cancel-id-${request.id}`"
-                    :disabled="!!activeActionKey"
-                    @click="submitAction('cancel', { user_id: request.id }, `Canceled request to @${request.username}.`)"
-                  />
+                  <div class="flex gap-2">
+                    <UButton
+                      label="View profile"
+                      color="neutral"
+                      variant="ghost"
+                      size="xs"
+                      icon="i-lucide-user-round"
+                      :to="`/users/${request.id}`"
+                    />
+                    <UButton
+                      label="Cancel"
+                      color="neutral"
+                      variant="ghost"
+                      size="xs"
+                      icon="i-lucide-undo-2"
+                      :loading="activeActionKey === `cancel-id-${request.id}`"
+                      :disabled="!!activeActionKey"
+                      @click="submitAction('cancel', { user_id: request.id }, `Canceled request to @${request.username}.`)"
+                    />
+                  </div>
                 </div>
               </div>
             </div>

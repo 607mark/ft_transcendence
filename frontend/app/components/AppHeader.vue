@@ -10,6 +10,9 @@ import { useUserStore } from '@/stores/user';
     return displayName || store.user.username || 'Profile'
   })
   const headerAvatarSrc = computed(() => store.user.profile.avatarUrl || '')
+  const profileLink = computed(() => {
+    return store.user.id > 0 ? `/users/${store.user.id}` : '/profile'
+  })
   let presenceHeartbeatId: number | null = null
 
   const stopPresenceHeartbeat = () => {
@@ -103,7 +106,7 @@ const items = computed(() => {
 
       <NuxtLink
         v-if="isLoggedIn"
-        to="/profile"
+        :to="profileLink"
         class="inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm bg-elevated/70 border border-default hover:bg-elevated transition-colors"
       >
         <span class="hidden sm:inline text-sm font-medium">{{ headerUsername }}</span>

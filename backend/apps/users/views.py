@@ -231,6 +231,19 @@ class PresencePingView(APIView):
 		return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class UserPublicProfileView(APIView):
+	permission_classes = [AllowAny]
+
+	def get(self, request, user_id):
+		user = User.objects.filter(id=user_id).select_related("profile").first()
+		if user is None:
+			return Response({"detail": "User not found."}, status=status.HTTP_404_NOT_FOUND)
+
+		now = timezone.now()
+		profile = _get_profile_or_none(user)
+		return Response(_user_payload(user, profile, now, request))
+
+
 class FriendActionSerializer(serializers.Serializer):
 	ACTION_REQUEST = "request"
 	ACTION_ACCEPT = "accept"
@@ -331,6 +344,7 @@ def _user_payload(user, profile, now, request=None):
 		"id": user.id,
 		"username": user.username,
 		"display_name": profile.display_name if profile else None,
+		"bio": profile.bio if profile else None,
 		"avatar_url": avatar_url,
 		"last_seen_at": last_seen_at,
 		"is_online": is_online,

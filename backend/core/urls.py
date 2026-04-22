@@ -34,6 +34,7 @@ urlpatterns = [
     path('api/v1/auth/logout', user_views.LogoutView.as_view()),
     path('api/v1/presence/ping', user_views.PresencePingView.as_view()),
     path('api/v1/profile/me', user_views.ProfileView.as_view()),
+    path('api/v1/users/<int:user_id>', user_views.UserPublicProfileView.as_view()),
     path('api/v1/friends', user_views.FriendsView.as_view()),
     path('api/v1/messages', chat_views.MessagesView.as_view()),
     path('api/v1/tournaments', tournament_views.TournamentListCreateView.as_view()),

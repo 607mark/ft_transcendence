@@ -340,8 +340,8 @@ async function onSubmit() {
 <template>
   <UPageHero
     :ui="{ container: 'flex flex-col lg:grid py-4 sm:py-6 lg:py-8 gap-4 sm:gap-y-6' }"
-    title="Profile"
-    description="View and edit your profile, upload an avatar, and manage your account settings."
+    title="Edit profile"
+    description="Update your profile details, avatar, and public bio."
   >
     <template #top>
       <HeroBackground />
@@ -349,7 +349,8 @@ async function onSubmit() {
   </UPageHero>
 
   <UContainer class="py-6 sm:py-8">
-    <UCard class="max-w-lg mx-auto">
+    <div class="max-w-3xl mx-auto">
+      <UCard class="max-w-lg mx-auto">
       <div class="flex flex-col items-stretch gap-4 py-3">
         <UAvatar :src="avatarSrc" size="3xl" icon="i-lucide-user" class="self-center" />
 
@@ -422,6 +423,7 @@ async function onSubmit() {
           @click="onSubmit"
         />
       </div>
-    </UCard>
+      </UCard>
+    </div>
   </UContainer>
 </template>

@@ -4,8 +4,9 @@
 
 - `GET /api/v1/profile/me`
 - `PATCH /api/v1/profile/me`
+- `GET /api/v1/users/<id>`
 - `POST /api/v1/presence/ping`
-- Token required for `/api/v1/profile/me` and `/api/v1/presence/ping`
+- Token required for `/api/v1/profile/me`
 - Header: `Authorization: Token <token>`
 - No trailing slash
 
@@ -80,6 +81,31 @@ Set avatar to null:
 
 - `400 Bad Request` for invalid field values or invalid avatar file
 - `401 Unauthorized` when token is missing or invalid
+
+## GET /api/v1/users/<id>
+
+Returns a public profile view for the requested user.
+No authentication required.
+
+### Success
+
+- `200 OK`
+
+```json
+{
+  "id": 2,
+  "username": "bob",
+  "display_name": "Bob",
+  "bio": "Ready for a match",
+  "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
+  "last_seen_at": "2026-04-22T10:30:00Z",
+  "is_online": true
+}
+```
+
+### Common Errors
+
+- `404 Not Found` when the user does not exist
 
 ## POST /api/v1/presence/ping
 
