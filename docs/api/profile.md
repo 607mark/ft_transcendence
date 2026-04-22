@@ -4,8 +4,13 @@
 
 - `GET /api/v1/profile/me`
 - `PATCH /api/v1/profile/me`
-- Token required for both
-- Header: `Authorization: Token <token>`
+- `GET /api/v1/users/<id>` (public)
+- `POST /api/v1/presence/ping`
+- Token required for:
+  - `GET /api/v1/profile/me`
+  - `PATCH /api/v1/profile/me`
+  - `POST /api/v1/presence/ping`
+- For authenticated endpoints only, use header: `Authorization: Token <token>`
 - No trailing slash
 
 ## GET /api/v1/profile/me
@@ -79,3 +84,42 @@ Set avatar to null:
 
 - `400 Bad Request` for invalid field values or invalid avatar file
 - `401 Unauthorized` when token is missing or invalid
+
+## GET /api/v1/users/<id>
+
+Returns a public profile view for the requested user.
+No authentication required.
+
+### Success
+
+- `200 OK`
+
+```json
+{
+  "id": 2,
+  "username": "bob",
+  "display_name": "Bob",
+  "bio": "Ready for a match",
+  "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
+  "last_seen_at": "2026-04-22T10:30:00Z",
+  "is_online": true
+}
+```
+
+### Common Errors
+
+- `404 Not Found` when the user does not exist
+
+## POST /api/v1/presence/ping
+
+Authenticated heartbeat endpoint used to refresh `last_seen_at`.
+
+### Request
+
+- `POST /api/v1/presence/ping`
+- Token required
+- Empty body
+
+### Success
+
+- `204 No Content`

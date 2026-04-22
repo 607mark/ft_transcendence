@@ -10,6 +10,34 @@ import { useUserStore } from '@/stores/user';
     return displayName || store.user.username || 'Profile'
   })
   const headerAvatarSrc = computed(() => store.user.profile.avatarUrl || '')
+  const profileLink = computed(() => {
+    return store.user.id > 0 ? `/users/${store.user.id}` : '/profile'
+  })
+  let presenceHeartbeatId: number | null = null
+
+  const stopPresenceHeartbeat = () => {
+    if (presenceHeartbeatId !== null) {
+      window.clearInterval(presenceHeartbeatId)
+      presenceHeartbeatId = null
+    }
+  }
+
+  const startPresenceHeartbeat = () => {
+    stopPresenceHeartbeat()
+
+    if (!isLoggedIn.value || !store.token) {
+      return
+    }
+
+    void store.pingPresence()
+    presenceHeartbeatId = window.setInterval(() => {
+      if (!isLoggedIn.value || !store.token) {
+        stopPresenceHeartbeat()
+        return
+      }
+      void store.pingPresence()
+    }, 60_000)
+  }
   /* const resolvedUsername computed(()=>{
     return profile.value.username;
   })*/
@@ -17,6 +45,21 @@ import { useUserStore } from '@/stores/user';
   const onSignOut = ()=>{
     store.signOut(router.push)
   }
+
+  onMounted(() => {
+    startPresenceHeartbeat()
+  })
+
+  onBeforeUnmount(() => {
+    stopPresenceHeartbeat()
+  })
+
+  watch(
+    () => [isLoggedIn.value, store.token],
+    () => {
+      startPresenceHeartbeat()
+    }
+  )
 
 //}
 const items = computed(() => {
@@ -63,7 +106,7 @@ const items = computed(() => {
 
       <NuxtLink
         v-if="isLoggedIn"
-        to="/profile"
+        :to="profileLink"
         class="inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm bg-elevated/70 border border-default hover:bg-elevated transition-colors"
       >
         <span class="hidden sm:inline text-sm font-medium">{{ headerUsername }}</span>
