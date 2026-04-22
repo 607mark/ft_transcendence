@@ -7,6 +7,9 @@
         <p class="lobby-description">
           Start a local match on this machine or join an online room with another player.
         </p>
+        <NuxtLink class="lobby-help-link" to="/how-to-play">
+          Read the rules and win conditions
+        </NuxtLink>
       </div>
 
       <div class="lobby-section">
@@ -805,6 +808,19 @@ watch(isLocalMode, () => {
   margin: 0;
   color: #8f8fb5;
   line-height: 1.5;
+}
+
+.lobby-help-link {
+  display: inline-flex;
+  margin-top: 0.85rem;
+  color: rgba(191, 219, 254, 0.92);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.lobby-help-link:hover {
+  color: #f8fbff;
+  text-decoration: underline;
 }
 
 .lobby-section {

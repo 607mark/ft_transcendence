@@ -106,9 +106,12 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 
     <template #footer>
       By signing up, you agree to our <ULink
-        to="/"
+        to="/terms"
         class="text-primary font-medium"
-      >Terms of Service</ULink>.
+      >Terms of Service</ULink> and <ULink
+        to="/privacy"
+        class="text-primary font-medium"
+      >Privacy Policy</ULink>.
     </template>
   </UAuthForm>
 </template>
