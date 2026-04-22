@@ -4,7 +4,8 @@
 
 - `GET /api/v1/profile/me`
 - `PATCH /api/v1/profile/me`
-- Token required for both
+- `POST /api/v1/presence/ping`
+- Token required for `/api/v1/profile/me` and `/api/v1/presence/ping`
 - Header: `Authorization: Token <token>`
 - No trailing slash
 
@@ -79,3 +80,17 @@ Set avatar to null:
 
 - `400 Bad Request` for invalid field values or invalid avatar file
 - `401 Unauthorized` when token is missing or invalid
+
+## POST /api/v1/presence/ping
+
+Authenticated heartbeat endpoint used to refresh `last_seen_at`.
+
+### Request
+
+- `POST /api/v1/presence/ping`
+- Token required
+- Empty body
+
+### Success
+
+- `204 No Content`

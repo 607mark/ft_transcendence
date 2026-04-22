@@ -222,6 +222,15 @@ class ProfileView(APIView):
 		)
 
 
+class PresencePingView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def post(self, request):
+		now = timezone.now()
+		_touch_last_seen(request.user, now)
+		return Response(status=status.HTTP_204_NO_CONTENT)
+
+
 class FriendActionSerializer(serializers.Serializer):
 	ACTION_REQUEST = "request"
 	ACTION_ACCEPT = "accept"

@@ -155,6 +155,25 @@ export const useUserStore = defineStore('user', {
       {
         console.log("error", err);
       }
+    },
+    async pingPresence()
+    {
+      if (!this.token) {
+        return
+      }
+
+      try {
+        await fetch("/api/v1/presence/ping", {
+          method: "POST",
+          headers: {
+            "Authorization": `TOKEN ${this.token}`,
+          },
+        })
+      }
+      catch (err)
+      {
+        console.log("presence ping error", err)
+      }
     }
     /*
     saveUser({token, username, email, id} : {token: string, username: string, email: string, id: number}) {

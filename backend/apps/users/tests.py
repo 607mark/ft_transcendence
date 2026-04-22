@@ -1,6 +1,9 @@
+from datetime import timedelta
+
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
+from django.utils import timezone
 
 from .models import Profile, User
 
@@ -37,3 +40,28 @@ class AuthAndProfileStaffExposureTests(APITestCase):
 
 		self.assertEqual(response.status_code, status.HTTP_200_OK)
 		self.assertEqual(response.data["is_staff"], True)
+
+class PresencePingTests(APITestCase):
+	def test_presence_ping_updates_last_seen(self):
+		user = User.objects.create_user(
+			username="presence_user",
+			email="presence@example.com",
+			password="Passw0rd!",
+		)
+		profile = Profile.objects.create(user=user, last_seen_at=timezone.now() - timedelta(minutes=10))
+		token = Token.objects.create(user=user)
+
+		response = self.client.post(
+			"/api/v1/presence/ping",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+		profile.refresh_from_db()
+		self.assertGreater(profile.last_seen_at, timezone.now() - timedelta(minutes=1))
+
+	def test_presence_ping_requires_authentication(self):
+		response = self.client.post("/api/v1/presence/ping")
+
+		self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
