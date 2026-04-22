@@ -4,7 +4,6 @@ import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
 const userStore = useUserStore()
 
 const isLoading = ref(true)

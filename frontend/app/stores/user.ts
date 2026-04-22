@@ -93,32 +93,26 @@ export const useUserStore = defineStore('user', {
     },
     async signOut(redirectFn: Function)
     {
+      const token = this.token
       try {
-        localStorage.removeItem("user_token");
-        const data = await fetch("/api/v1/profile/me", {
-          headers: {
-            "Authorization": `TOKEN ${this.token}`,
-            "Content-Type": "application/json"
-          },
-        });
-        const status = data.status;
-        //const dataJson = await data.json();
-        if (status === 200)
-        {
-          
-          
-          
-          // redirect to index page
+        if (token) {
+          await fetch("/api/v1/auth/logout", {
+            method: "POST",
+            headers: {
+              "Authorization": `TOKEN ${token}`,
+              "Content-Type": "application/json"
+            },
+          })
         }
-        this.$reset();
-        this.token = "";
-        this.user.id = -1;
-        this.clearPersistedData()
-        redirectFn('/');
       }
       catch (err)
       {
         console.log("error", err);
+      }
+      finally {
+        this.$reset();
+        this.clearPersistedData()
+        redirectFn('/');
       }
     },
     async fetchProfile()
@@ -163,12 +157,22 @@ export const useUserStore = defineStore('user', {
       }
 
       try {
-        await fetch("/api/v1/presence/ping", {
+        const response = await fetch("/api/v1/presence/ping", {
           method: "POST",
           headers: {
             "Authorization": `TOKEN ${this.token}`,
           },
         })
+        if (response.ok) {
+          return
+        }
+        if (response.status === 401 || response.status === 403) {
+          this.$reset()
+          this.clearPersistedData()
+          console.log("presence ping unauthorized, cleared local auth state", response.status)
+          return
+        }
+        console.log("presence ping failed", response.status)
       }
       catch (err)
       {

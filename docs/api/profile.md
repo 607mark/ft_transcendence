@@ -4,10 +4,13 @@
 
 - `GET /api/v1/profile/me`
 - `PATCH /api/v1/profile/me`
-- `GET /api/v1/users/<id>`
+- `GET /api/v1/users/<id>` (public)
 - `POST /api/v1/presence/ping`
-- Token required for `/api/v1/profile/me`
-- Header: `Authorization: Token <token>`
+- Token required for:
+  - `GET /api/v1/profile/me`
+  - `PATCH /api/v1/profile/me`
+  - `POST /api/v1/presence/ping`
+- For authenticated endpoints only, use header: `Authorization: Token <token>`
 - No trailing slash
 
 ## GET /api/v1/profile/me
