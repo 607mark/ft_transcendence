@@ -241,16 +241,22 @@ class GameRoomTests(IsolatedAsyncioTestCase):
 				{"last_tick": 10, "player_number": 1},
 			)
 
-	async def test_disconnected_player_must_resume(self) -> None:
-		room = GameRoom("room-must-resume")
+	async def test_disconnected_player_can_rejoin_without_resume(self) -> None:
+		room = GameRoom("room-auto-resume")
 		room.start_loop = AsyncMock()
 
 		player_one = FakeConsumer()
 		await room.join(player_one, 1, None)
 		await room.mark_disconnected(1, "socket_closed")
 
-		with self.assertRaises(InvalidResumeError):
-			await room.join(FakeConsumer(), 1, None)
+		reconnected_consumer = FakeConsumer()
+		join_payload = await room.join(reconnected_consumer, 1, None)
+
+		self.assertTrue(join_payload["resumed"])
+		self.assertEqual(join_payload["player_number"], 1)
+		self.assertIs(room.players[1].consumer, reconnected_consumer)
+		self.assertTrue(room.players[1].connected)
+		self.assertNotIn(1, room.disconnect_tasks)
 
 	async def test_resume_replaces_existing_socket(self) -> None:
 		room = GameRoom("room-resume")
