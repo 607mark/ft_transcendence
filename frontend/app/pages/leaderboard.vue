@@ -560,7 +560,6 @@ onMounted(() => {
 }
 
 .section-header h2,
-.section-header h2,
 .state-title,
 .history-title {
   margin: 8px 0;
