@@ -85,7 +85,7 @@ watch(viewedUserId, async () => {
 <template>
   <UPageHero
     :ui="{ container: 'flex flex-col lg:grid py-6 sm:py-8 lg:py-10 gap-5 sm:gap-y-6' }"
-    title="User profile"
+    title="Profile"
     description="View public profile details and recent presence for other players."
   >
     <template #top>
@@ -95,6 +95,16 @@ watch(viewedUserId, async () => {
 
   <UContainer class="py-6 sm:py-8">
     <div class="max-w-3xl mx-auto">
+      <div class="mb-4">
+        <UButton
+          icon="i-lucide-arrow-left"
+          label="Back"
+          color="neutral"
+          variant="ghost"
+          @click="router.back()"
+        />
+      </div>
+
       <UCard v-if="isLoading">
         <p class="text-sm text-muted">Loading profile...</p>
       </UCard>
@@ -151,13 +161,6 @@ watch(viewedUserId, async () => {
                   avatar: profile.avatar_url ?? undefined
                 }
               }"
-            />
-            <UButton
-              label="Back"
-              icon="i-lucide-arrow-left"
-              color="neutral"
-              variant="ghost"
-              @click="router.back()"
             />
           </div>
         </div>

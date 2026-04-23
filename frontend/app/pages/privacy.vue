@@ -1,17 +1,27 @@
 <template>
-  <div class="policy-page">
-    <section class="policy-shell">
-      <header class="page-header">
-        <div>
-          <p class="page-eyebrow">Legal</p>
-          <h1>Privacy Policy</h1>
-          <p class="page-copy">
-            This policy describes what PongHub stores, why it is stored, and how that data is used inside the application.
-          </p>
-        </div>
-        <NuxtLink to="/" class="page-link">Back to home</NuxtLink>
-      </header>
+  <div class="privacy-page" :class="{ 'privacy-page-dark': isDark }">
+    <UPageHero
+      :ui="{ container: 'flex flex-col lg:grid py-8 sm:py-10 lg:py-12 gap-6 sm:gap-y-8' }"
+      title="Privacy Policy"
+      description="This policy describes what PongHub stores, why it is stored, and how that data is used inside the application."
+    >
+      <template #top>
+        <HeroBackground />
+      </template>
+    </UPageHero>
 
+    <UContainer class="py-8 sm:py-10">
+      <div class="mb-4">
+        <UButton
+          icon="i-lucide-arrow-left"
+          label="Back"
+          color="neutral"
+          variant="ghost"
+          @click="$router.back()"
+        />
+      </div>
+
+      <div class="flex flex-col gap-6">
       <section class="content-card">
         <div class="section-header">
           <div>
@@ -115,11 +125,15 @@
           </article>
         </div>
       </section>
-    </section>
+      </div>
+    </UContainer>
   </div>
 </template>
 
 <script setup lang="ts">
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value === 'dark')
+
 useSeoMeta({
   title: 'Privacy Policy',
   description: 'Read how PongHub stores and uses account, profile, social, and game data.'
@@ -127,83 +141,45 @@ useSeoMeta({
 </script>
 
 <style scoped>
-.policy-page {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #06060b 0%, #0a0a12 100%);
-  padding: 32px 16px 48px;
+.privacy-page {
+  --surface-border: #d8deec;
+  --surface-bg: rgba(255, 255, 255, 0.92);
+  --surface-bg-soft: rgba(248, 250, 252, 0.96);
+  --text-heading: #182130;
+  --text-muted: #5e6b82;
+  color: var(--text-heading);
 }
 
-.policy-shell {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.privacy-page-dark {
+  --surface-border: #1a1a2e;
+  --surface-bg: rgba(12, 12, 20, 0.92);
+  --surface-bg-soft: rgba(8, 8, 14, 0.78);
+  --text-heading: #f4f4ff;
+  --text-muted: #9b9bc7;
 }
 
-.page-header,
 .content-card {
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 16px;
-  background: rgba(12, 12, 20, 0.92);
-  color: #f4f4ff;
-}
-
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 24px;
-}
-
-.page-eyebrow {
-  margin: 0;
-  color: #6e6ea0;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 12px;
-}
-
-.page-header h1,
-.section-header h2 {
-  margin: 8px 0;
-  color: #f4f4ff;
-}
-
-.page-copy,
-.section-copy,
-.policy-item p {
-  margin: 0;
-  color: #9b9bc7;
-  line-height: 1.5;
-}
-
-.page-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 14px;
-  border: 1px solid #2e2e56;
-  border-radius: 10px;
-  background: #1d1d38;
-  color: #f0f0ff;
-  font-family: monospace;
-  font-size: 13px;
-  text-decoration: none;
-  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
-}
-
-.page-link:hover {
-  background: #26264a;
-}
-
-.content-card {
+  background: var(--surface-bg);
+  color: var(--text-heading);
   padding: 22px;
 }
 
 .section-header {
   margin-bottom: 18px;
+}
+
+.section-header h2 {
+  margin: 8px 0;
+  color: var(--text-heading);
+}
+
+.section-copy,
+.policy-item p {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1.5;
 }
 
 .policy-list {
@@ -212,21 +188,15 @@ useSeoMeta({
 }
 
 .policy-item {
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 14px;
-  background: rgba(8, 8, 14, 0.78);
+  background: var(--surface-bg-soft);
   padding: 18px;
 }
 
 .policy-item strong {
   display: block;
   margin-bottom: 0.45rem;
-  color: #f4f4ff;
-}
-
-@media (max-width: 860px) {
-  .page-header {
-    flex-direction: column;
-  }
+  color: var(--text-heading);
 }
 </style>

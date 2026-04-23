@@ -160,7 +160,8 @@ async function loadFriends() {
     toast.add({
       title: 'Could not load friends',
       description: err instanceof Error ? err.message : 'Try again in a moment.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isLoading.value = false
@@ -200,7 +201,8 @@ async function submitAction(
     toast.add({
       title: 'Friends updated',
       description: successMessage,
-      color: 'success'
+      color: 'success',
+      duration: 4000
     })
 
     if (action === 'request') {
@@ -212,7 +214,8 @@ async function submitAction(
     toast.add({
       title: 'Action failed',
       description: err instanceof Error ? err.message : 'Please try again.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     activeActionKey.value = null
@@ -225,7 +228,8 @@ async function sendFriendRequest() {
     toast.add({
       title: 'Username required',
       description: 'Enter a username to send a friend request.',
-      color: 'warning'
+      color: 'warning',
+      duration: 4000
     })
     return
   }
@@ -305,6 +309,16 @@ onMounted(async () => {
   </UPageHero>
 
   <UContainer class="py-8 sm:py-10">
+    <div class="max-w-3xl mx-auto mb-4">
+      <UButton
+        icon="i-lucide-arrow-left"
+        label="Back"
+        color="neutral"
+        variant="ghost"
+        @click="$router.back()"
+      />
+    </div>
+
     <div class="max-w-3xl mx-auto flex flex-col gap-5">
       <div class="flex flex-col gap-3">
         <div class="flex gap-2">

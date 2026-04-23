@@ -1,8 +1,18 @@
 <template>
-  <div class="game-page">
+  <div class="game-page" :class="{ 'game-page-dark': isDark }">
     <div v-if="showLobby" class="lobby-card">
       <div class="lobby-header">
-        <p class="lobby-eyebrow">Game Lobby</p>
+        <div class="lobby-header-top">
+          <p class="lobby-eyebrow">Game Lobby</p>
+          <button
+            class="settings-toggle"
+            type="button"
+            aria-label="Open customization settings"
+            @click="toggleCustomizationPanel"
+          >
+            <UIcon name="i-lucide-settings" style="width:18px;height:18px" />
+          </button>
+        </div>
         <h1>Choose how you want to play</h1>
         <p class="lobby-description">
           Start a local match on this machine or join an online room with another player.
@@ -66,15 +76,6 @@
         </div>
       </div>
 
-      <button
-        class="settings-toggle"
-        type="button"
-        aria-label="Open customization settings"
-        @click="toggleCustomizationPanel"
-      >
-        <span aria-hidden="true">⚙</span>
-      </button>
-
       <div
         v-if="showCustomizationPanel"
         class="settings-backdrop"
@@ -91,8 +92,8 @@
               Existing open rooms keep their previous settings snapshot.
             </p>
           </div>
-          <button class="settings-close" type="button" @click="closeCustomizationPanel">
-            Close
+          <button class="settings-close" type="button" aria-label="Close settings" @click="closeCustomizationPanel">
+            <UIcon name="i-lucide-x" style="width:16px;height:16px" />
           </button>
         </div>
 
@@ -226,7 +227,7 @@
     </div>
 
     <template v-else>
-      <div v-if="roomId" class="room-code-banner">
+      <div v-if="roomId && !showOnlineAuthPrompt" class="room-code-banner">
         <span class="status-label">Room Code</span>
         <span class="room-code-value">{{ roomId }}</span>
         <div v-if="isOnlineMode" class="room-code-actions">
@@ -334,6 +335,8 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const userStore = useUserStore()
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value === 'dark')
 const roomDraft = ref('')
 const showJoinRoomInput = ref(false)
 const showCustomizationPanel = ref(false)
@@ -473,7 +476,8 @@ async function loadGameSettings() {
     toast.add({
       title: 'Settings unavailable',
       description: error instanceof Error ? error.message : 'Using default game settings.',
-      color: 'warning'
+      color: 'warning',
+      duration: 4000
     })
   } finally {
     isLoadingGameSettings.value = false
@@ -502,7 +506,8 @@ async function saveGameSettings() {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before saving game settings.',
-      color: 'warning'
+      color: 'warning',
+      duration: 5000
     })
     return
   }
@@ -515,14 +520,16 @@ async function saveGameSettings() {
     toast.add({
       title: 'Settings saved',
       description: 'Customization changes will apply to local games and newly created online rooms.',
-      color: 'success'
+      color: 'success',
+      duration: 4000
     })
     closeCustomizationPanel()
   } catch (error) {
     toast.add({
       title: 'Save failed',
       description: error instanceof Error ? error.message : 'Could not save game settings.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isSavingGameSettings.value = false
@@ -646,7 +653,8 @@ async function createRoom() {
     toast.add({
       title: result.created ? 'Room created' : 'Open room reused',
       description: `Room ${result.roomCode}`,
-      color: 'success'
+      color: 'success',
+      duration: 3000
     })
 
     await router.push({
@@ -657,7 +665,8 @@ async function createRoom() {
     toast.add({
       title: 'Room creation failed',
       description: error instanceof Error ? error.message : 'Could not create room.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   }
 }
@@ -669,7 +678,8 @@ async function joinOnlineRoom() {
     toast.add({
       title: 'Invalid room code',
       description: 'Room code must be 4 uppercase letters or numbers.',
-      color: 'warning'
+      color: 'warning',
+      duration: 4000
     })
     return
   }
@@ -678,7 +688,8 @@ async function joinOnlineRoom() {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before joining an online room.',
-      color: 'warning'
+      color: 'warning',
+      duration: 5000
     })
     return
   }
@@ -713,13 +724,15 @@ async function copyToClipboard(value: string, successTitle: string) {
     toast.add({
       title: successTitle,
       description: value,
-      color: 'success'
+      color: 'success',
+      duration: 2500
     })
   } catch {
     toast.add({
       title: 'Copy failed',
       description: 'Clipboard access is unavailable in this browser or context.',
-      color: 'error'
+      color: 'error',
+      duration: 5000
     })
   }
 }
@@ -765,35 +778,104 @@ watch(isLocalMode, () => {
 <style scoped>
 /* Full-page dark background */
 .game-page {
+  --page-bg: #f6f8fc;
+  --surface-border: #d8deec;
+  --surface-border-strong: #ccd6e4;
+  --surface-border-accent: #d2d9e8;
+  --surface-bg: rgba(255, 255, 255, 0.92);
+  --surface-bg-soft: rgba(248, 250, 252, 0.96);
+  --surface-bg-strong: rgba(244, 247, 252, 0.98);
+  --surface-gradient: linear-gradient(180deg, rgba(237, 242, 255, 0.96) 0%, rgba(255, 255, 255, 0.96) 100%);
+  --text-body: #475467;
+  --text-heading: #182130;
+  --text-subtle: #7f8aa3;
+  --text-link: #2563eb;
+  --text-link-hover: #1d4ed8;
+  --control-border: #ccd6e4;
+  --control-bg: #eef2ff;
+  --control-text: #243041;
+  --button-border: #ccd6e4;
+  --button-bg: #e9efff;
+  --button-hover: #dbe4ff;
+  --button-text: #243041;
+  --danger-border: #d7a2af;
+  --danger-bg: #fff1f2;
+  --danger-bg-hover: #ffe4e8;
+  --danger-text: #9f1239;
+  --status-muted: #64748b;
+  --status-label-text: #7f8aa3;
+  --notice-text: #667085;
+  --error-text: #b42318;
+  --warning-text: #b54708;
+  --controls-text: #667085;
+  --controls-label-text: #7f8aa3;
+  --popup-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
+  --backdrop-bg: rgba(15, 23, 42, 0.14);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  background: #05050a;
+  background: var(--page-bg);
   gap: 20px;
   padding: 16px;
   box-sizing: border-box;
+}
+
+.game-page-dark {
+  --page-bg: #05050a;
+  --surface-border: #1a1a2e;
+  --surface-border-strong: #252540;
+  --surface-border-accent: #272749;
+  --surface-bg: rgba(12, 12, 20, 0.92);
+  --surface-bg-soft: rgba(8, 8, 14, 0.85);
+  --surface-bg-strong: rgba(10, 10, 18, 0.98);
+  --surface-gradient: linear-gradient(180deg, rgba(20, 20, 34, 0.96) 0%, rgba(10, 10, 18, 0.96) 100%);
+  --text-body: #c8c8e8;
+  --text-heading: #f4f4ff;
+  --text-subtle: #6e6ea0;
+  --text-link: rgba(191, 219, 254, 0.92);
+  --text-link-hover: #f8fbff;
+  --control-border: #252540;
+  --control-bg: #111120;
+  --control-text: #d8d8f0;
+  --button-border: #2e2e56;
+  --button-bg: #1d1d38;
+  --button-hover: #26264a;
+  --button-text: #f0f0ff;
+  --danger-border: #74313c;
+  --danger-bg: #2b1318;
+  --danger-bg-hover: #38171e;
+  --danger-text: #ffdbe0;
+  --status-muted: #7d7da8;
+  --status-label-text: #4a4a70;
+  --notice-text: #9b9bc7;
+  --error-text: #ff8d8d;
+  --warning-text: #ffd089;
+  --controls-text: #404060;
+  --controls-label-text: #2a2a4a;
+  --popup-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  --backdrop-bg: rgba(2, 6, 23, 0.36);
 }
 
 .lobby-card {
   position: relative;
   width: min(720px, 100%);
   padding: 28px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 12px;
-  background: rgba(12, 12, 20, 0.92);
+  background: var(--surface-bg);
   display: flex;
   flex-direction: column;
   gap: 20px;
-  color: #c8c8e8;
+  color: var(--text-body);
   font-family: monospace;
 }
 
 .lobby-header h1 {
   margin: 8px 0;
   font-size: 28px;
-  color: #f4f4ff;
+  color: var(--text-heading);
 }
 
 .lobby-eyebrow {
@@ -801,25 +883,25 @@ watch(isLocalMode, () => {
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 12px;
-  color: #6e6ea0;
+  color: var(--text-subtle);
 }
 
 .lobby-description {
   margin: 0;
-  color: #8f8fb5;
+  color: var(--text-body);
   line-height: 1.5;
 }
 
 .lobby-help-link {
   display: inline-flex;
   margin-top: 0.85rem;
-  color: rgba(191, 219, 254, 0.92);
+  color: var(--text-link);
   font-weight: 600;
   text-decoration: none;
 }
 
 .lobby-help-link:hover {
-  color: #f8fbff;
+  color: var(--text-link-hover);
   text-decoration: underline;
 }
 
@@ -828,14 +910,14 @@ watch(isLocalMode, () => {
   flex-direction: column;
   gap: 14px;
   padding: 16px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 10px;
-  background: rgba(8, 8, 14, 0.85);
+  background: var(--surface-bg-soft);
 }
 
 .lobby-section-copy p {
   margin: 6px 0 0;
-  color: #8f8fb5;
+  color: var(--text-body);
   line-height: 1.5;
 }
 
@@ -855,7 +937,7 @@ watch(isLocalMode, () => {
   position: absolute;
   inset: 0;
   border-radius: 12px;
-  background: rgba(5, 5, 10, 0.32);
+  background: var(--backdrop-bg);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   z-index: 2;
@@ -867,10 +949,10 @@ watch(isLocalMode, () => {
   top: 50%;
   width: min(560px, calc(100% - 56px));
   padding: 18px;
-  border: 1px solid #252540;
+  border: 1px solid var(--surface-border-strong);
   border-radius: 12px;
-  background: rgba(10, 10, 18, 0.98);
-  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+  background: var(--surface-bg-strong);
+  box-shadow: var(--popup-shadow);
   transform: translate(-50%, -50%);
   z-index: 4;
 }
@@ -885,14 +967,20 @@ watch(isLocalMode, () => {
 
 .settings-popover-title {
   margin: 0;
-  color: #f4f4ff;
+  color: var(--text-heading);
   font-size: 18px;
 }
 
 .settings-popover-copy {
   margin: 6px 0 0;
-  color: #8f8fb5;
+  color: var(--text-body);
   line-height: 1.5;
+}
+
+.lobby-header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 }
 
 .settings-close,
@@ -900,31 +988,28 @@ watch(isLocalMode, () => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid #252540;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
-  background: #111120;
-  color: #d8d8f0;
+  background: var(--control-bg);
+  color: var(--control-text);
   cursor: pointer;
   font-family: monospace;
 }
 
 .settings-close {
-  padding: 8px 12px;
+  padding: 6px;
+  flex-shrink: 0;
 }
 
 .settings-toggle {
-  position: absolute;
-  right: 28px;
-  top: 28px;
-  width: 42px;
-  height: 42px;
-  font-size: 22px;
-  z-index: 3;
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
 }
 
 .settings-close:hover,
 .settings-toggle:hover {
-  background: #1a1a2e;
+  background: var(--button-hover);
 }
 
 .settings-grid {
@@ -938,13 +1023,13 @@ watch(isLocalMode, () => {
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 8px;
-  background: rgba(12, 12, 20, 0.8);
+  background: var(--surface-bg);
 }
 
 .settings-label {
-  color: #9b9bc7;
+  color: var(--notice-text);
   font-size: 12px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -955,7 +1040,7 @@ watch(isLocalMode, () => {
 }
 
 .settings-value {
-  color: #f0f0ff;
+  color: var(--button-text);
   font-size: 14px;
 }
 
@@ -973,13 +1058,13 @@ watch(isLocalMode, () => {
   width: 48px;
   height: 36px;
   padding: 0;
-  border: 1px solid #252540;
+  border: 1px solid var(--control-border);
   border-radius: 6px;
   background: transparent;
 }
 
 .settings-color-code {
-  color: #d0d0ef;
+  color: var(--control-text);
   font-family: monospace;
   font-size: 13px;
 }
@@ -1050,10 +1135,10 @@ watch(isLocalMode, () => {
 .lobby-input {
   width: 100%;
   padding: 12px 14px;
-  border: 1px solid #252540;
+  border: 1px solid var(--control-border);
   border-radius: 8px;
-  background: #111120;
-  color: #e0e0f0;
+  background: var(--control-bg);
+  color: var(--text-heading);
   font-family: monospace;
   font-size: 14px;
 }
@@ -1062,17 +1147,17 @@ watch(isLocalMode, () => {
   position: relative;
   overflow: hidden;
   padding: 10px 14px;
-  border: 1px solid #2e2e56;
+  border: 1px solid var(--button-border);
   border-radius: 8px;
-  background: #1d1d38;
-  color: #f0f0ff;
+  background: var(--button-bg);
+  color: var(--button-text);
   font-family: monospace;
   font-size: 13px;
   cursor: pointer;
 }
 
 .lobby-button:hover {
-  background: #26264a;
+  background: var(--button-hover);
 }
 
 .lobby-button:disabled {
@@ -1085,13 +1170,13 @@ watch(isLocalMode, () => {
 }
 
 .lobby-button-danger {
-  border-color: #74313c;
-  background: #2b1318;
-  color: #ffdbe0;
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+  color: var(--danger-text);
 }
 
 .lobby-button-danger:hover {
-  background: #38171e;
+  background: var(--danger-bg-hover);
 }
 
 .room-code-banner {
@@ -1101,10 +1186,10 @@ watch(isLocalMode, () => {
   align-items: center;
   gap: 6px;
   padding: 16px 18px;
-  border: 1px solid #272749;
+  border: 1px solid var(--surface-border-accent);
   border-radius: 10px;
-  background: linear-gradient(180deg, rgba(20, 20, 34, 0.96) 0%, rgba(10, 10, 18, 0.96) 100%);
-  color: #f4f4ff;
+  background: var(--surface-gradient);
+  color: var(--text-heading);
   font-family: monospace;
 }
 
@@ -1112,7 +1197,7 @@ watch(isLocalMode, () => {
   font-size: 28px;
   font-weight: 700;
   letter-spacing: 0.2em;
-  color: #f4f4ff;
+  color: var(--text-heading);
 }
 
 .room-code-actions {
@@ -1126,23 +1211,23 @@ watch(isLocalMode, () => {
 .auth-room-card {
   width: min(640px, 100%);
   padding: 22px 24px;
-  border: 1px solid #2a2a4a;
+  border: 1px solid var(--surface-border-strong);
   border-radius: 10px;
-  background: rgba(12, 12, 20, 0.92);
-  color: #c8c8e8;
+  background: var(--surface-bg);
+  color: var(--text-body);
   font-family: monospace;
   text-align: center;
 }
 
 .auth-room-title {
   margin: 0 0 8px;
-  color: #f4f4ff;
+  color: var(--text-heading);
   font-size: 18px;
 }
 
 .auth-room-description {
   margin: 0;
-  color: #8f8fb5;
+  color: var(--text-body);
   line-height: 1.5;
 }
 
@@ -1159,7 +1244,7 @@ watch(isLocalMode, () => {
   flex-wrap: wrap;
   justify-content: center;
   gap: 12px;
-  color: #7d7da8;
+  color: var(--status-muted);
   font-family: monospace;
   font-size: 12px;
 }
@@ -1168,13 +1253,13 @@ watch(isLocalMode, () => {
   display: flex;
   gap: 8px;
   padding: 8px 10px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 6px;
-  background: rgba(12, 12, 20, 0.9);
+  background: var(--surface-bg);
 }
 
 .status-label {
-  color: #4a4a70;
+  color: var(--status-label-text);
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
@@ -1182,33 +1267,33 @@ watch(isLocalMode, () => {
 .room-panel {
   width: min(800px, 100%);
   padding: 14px 16px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 10px;
-  background: rgba(12, 12, 20, 0.92);
+  background: var(--surface-bg);
   display: flex;
   justify-content: center;
   gap: 16px;
-  color: #c8c8e8;
+  color: var(--text-body);
   font-family: monospace;
   text-align: center;
 }
 
 .room-panel-title {
   margin: 0 0 6px;
-  color: #f4f4ff;
+  color: var(--text-heading);
   font-size: 15px;
 }
 
 .room-panel-description {
   margin: 0;
-  color: #8f8fb5;
+  color: var(--text-body);
   line-height: 1.5;
 }
 
 /* Canvas border to visually frame the play area */
 .game-canvas {
   display: block;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 6px;
   /*
     Width/height in CSS px are set by Renderer via canvas.style.width/height.
@@ -1217,17 +1302,17 @@ watch(isLocalMode, () => {
 }
 
 .notice {
-  color: #9b9bc7;
+  color: var(--notice-text);
   font-family: monospace;
   font-size: 13px;
 }
 
 .notice-error {
-  color: #ff8d8d;
+  color: var(--error-text);
 }
 
 .notice-warning {
-  color: #ffd089;
+  color: var(--warning-text);
 }
 
 /* Controls hint row */
@@ -1235,7 +1320,7 @@ watch(isLocalMode, () => {
   display: flex;
   align-items: center;
   gap: 20px;
-  color: #404060;
+  color: var(--controls-text);
   font-family: monospace;
   font-size: 13px;
   user-select: none;
@@ -1252,36 +1337,31 @@ watch(isLocalMode, () => {
   font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: #2a2a4a;
+  color: var(--controls-label-text);
 }
 
 .controls-separator {
   width: 1px;
   height: 32px;
-  background: #1a1a2e;
+  background: var(--button-hover);
 }
 
 kbd {
   display: inline-block;
-  background: #111120;
-  border: 1px solid #252540;
+  background: var(--control-bg);
+  border: 1px solid var(--control-border);
   border-bottom-width: 2px;
   border-radius: 4px;
   padding: 1px 6px;
   font-size: 12px;
   font-family: monospace;
-  color: #7070a0;
+  color: var(--text-subtle);
   line-height: 1.6;
 }
 
 @media (max-width: 768px) {
   .settings-popover {
     width: min(560px, calc(100% - 32px));
-  }
-
-  .settings-toggle {
-    right: 16px;
-    top: 16px;
   }
 
   .room-panel {

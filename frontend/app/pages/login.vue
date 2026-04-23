@@ -78,10 +78,9 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     @submit="onSubmit"
   >
     <template #description>
-      Don't have an account? <ULink
-        to="/signup"
-        class="text-primary font-medium"
-      >Sign up</ULink>.
+      <span class="block text-center">
+        Don't have an account? <ULink to="/signup" class="text-primary font-medium">Sign up</ULink>.
+      </span>
     </template>
 
     <template #password-hint>
@@ -93,13 +92,9 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     </template>
 
     <template #footer>
-      By signing in, you agree to our <ULink
-        to="/terms"
-        class="text-primary font-medium"
-      >Terms of Service</ULink> and <ULink
-        to="/privacy"
-        class="text-primary font-medium"
-      >Privacy Policy</ULink>.
+      <span class="block text-center">
+        By signing in, you agree to our <ULink to="/terms" class="text-primary font-medium">Terms of Service</ULink> and <ULink to="/privacy" class="text-primary font-medium">Privacy Policy</ULink>.
+      </span>
     </template>
   </UAuthForm>
 </template>

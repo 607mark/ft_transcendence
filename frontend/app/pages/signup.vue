@@ -98,20 +98,15 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
     @submit="onSubmit"
   >
     <template #description>
-      Already have an account? <ULink
-        to="/login"
-        class="text-primary font-medium"
-      >Login</ULink>.
+      <span class="block text-center">
+        Already have an account? <ULink to="/login" class="text-primary font-medium">Login</ULink>.
+      </span>
     </template>
 
     <template #footer>
-      By signing up, you agree to our <ULink
-        to="/terms"
-        class="text-primary font-medium"
-      >Terms of Service</ULink> and <ULink
-        to="/privacy"
-        class="text-primary font-medium"
-      >Privacy Policy</ULink>.
+      <span class="block text-center">
+        By signing up, you agree to our <ULink to="/terms" class="text-primary font-medium">Terms of Service</ULink> and <ULink to="/privacy" class="text-primary font-medium">Privacy Policy</ULink>.
+      </span>
     </template>
   </UAuthForm>
 </template>
