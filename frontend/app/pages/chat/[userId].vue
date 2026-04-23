@@ -374,10 +374,10 @@ onBeforeUnmount(() => {
     <div class="max-w-3xl mx-auto mb-4">
       <UButton
         icon="i-lucide-arrow-left"
-        label="Back"
+        label="Chat"
         color="neutral"
         variant="ghost"
-        @click="router.back()"
+        to="/chat"
       />
     </div>
 

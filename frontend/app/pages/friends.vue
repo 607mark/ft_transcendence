@@ -312,10 +312,10 @@ onMounted(async () => {
     <div class="max-w-3xl mx-auto mb-4">
       <UButton
         icon="i-lucide-arrow-left"
-        label="Back"
+        label="Home"
         color="neutral"
         variant="ghost"
-        @click="$router.back()"
+        to="/"
       />
     </div>
 

@@ -20,10 +20,10 @@ definePageMeta({
     <div class="max-w-xl mx-auto mb-4">
       <UButton
         icon="i-lucide-arrow-left"
-        label="Back"
+        label="Home"
         color="neutral"
         variant="ghost"
-        @click="$router.back()"
+        to="/"
       />
     </div>
 

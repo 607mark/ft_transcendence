@@ -98,10 +98,10 @@ watch(viewedUserId, async () => {
       <div class="mb-4">
         <UButton
           icon="i-lucide-arrow-left"
-          label="Back"
+          label="Friends"
           color="neutral"
           variant="ghost"
-          @click="router.back()"
+          to="/friends"
         />
       </div>
 
