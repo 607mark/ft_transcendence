@@ -886,15 +886,21 @@ function resetLobbyState() {
 
 async function mountGame() {
   stopGame()
+  const nextRoomId = roomId.value
 
   if (showLobby.value) {
     return
   }
 
+  // Clear any stale online error state before the next render so the
+  // canvas mounts for newly selected room codes.
+  if (nextRoomId) {
+    resetOnlineSnapshot(nextRoomId)
+  }
+
   await nextTick()
   if (!canvasRef.value) return
 
-  const nextRoomId = roomId.value
   if (!nextRoomId) {
     // Use gameSettings (not savedGameSettings) so guest volatile changes are respected
     const localGame = new LocalGame(
@@ -905,8 +911,6 @@ async function mountGame() {
     localGame.start()
     return
   }
-
-  resetOnlineSnapshot(nextRoomId)
 
   if (!authToken.value) {
     onlineSnapshot.value = {
