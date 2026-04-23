@@ -34,6 +34,26 @@ export type MatchHistoryResponse = {
   results: MatchHistoryEntry[]
 }
 
+export type StatsSummaryAchievement = {
+  key: string
+  label: string
+  description: string
+  unlocked: boolean
+}
+
+export type StatsSummaryResponse = {
+  wins: number
+  losses: number
+  total_matches: number
+  online_matches: number
+  tournament_matches: number
+  progress: {
+    current: number
+    target: number
+  }
+  achievements: StatsSummaryAchievement[]
+}
+
 function buildAuthHeaders(token?: string) {
   if (!token) return undefined
   return {
@@ -71,6 +91,18 @@ export async function apiGetMatchHistory(mode: StatsMode = 'all', limit = 10, to
 
   if (!response.ok) {
     throw await parseError(response, 'Could not load match history.')
+  }
+
+  return await response.json()
+}
+
+export async function apiGetStatsSummary(token?: string): Promise<StatsSummaryResponse> {
+  const response = await fetch('/api/v1/stats/summary', {
+    headers: buildAuthHeaders(token)
+  })
+
+  if (!response.ok) {
+    throw await parseError(response, 'Could not load achievements and progression.')
   }
 
   return await response.json()

@@ -99,6 +99,9 @@ Auth error example:
 | Friends | `POST` | `/api/v1/friends` | `docs/api/friends.md` |
 | Chat | `GET` | `/api/v1/messages` | `docs/api/chat.md` |
 | Chat | `POST` | `/api/v1/messages` | `docs/api/chat.md` |
+| Stats | `GET` | `/api/v1/stats/leaderboard` | `docs/api/stats.md` |
+| Stats | `GET` | `/api/v1/stats/history` | `docs/api/stats.md` |
+| Stats | `GET` | `/api/v1/stats/summary` | `docs/api/stats.md` |
 
 ## 3) Not Implemented Yet
 

@@ -6,17 +6,11 @@ seo:
 navigation: false
 hero:
   links:
-    - label: Play now
+    - label: Play
       icon: i-lucide-play
       trailing: true
       to: /game
       size: xl
-    - label: Leaderboard
-      icon: i-lucide-trophy
-      size: xl
-      color: neutral
-      variant: subtle
-      to: /leaderboard
 sections:
   - title: Powered by Nuxt UI Components
     description: Access the complete Nuxt UI component library with 100+ beautifully styled, accessible, and customizable Vue components. Everything you need to build professional SaaS applications.

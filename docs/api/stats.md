@@ -1,5 +1,72 @@
 # Stats API
 
+## Summary
+
+Endpoint:
+
+```text
+GET /api/v1/stats/summary
+```
+
+Auth:
+- token required
+
+Notes:
+- returns a compact summary for the current logged-in user
+- progression is based on total persisted wins
+- next milestone is the next multiple of `5` wins
+- achievements are derived from persisted match and tournament data
+- local/offline matches are not included
+
+Example:
+
+```bash
+curl -k "https://localhost/api/v1/stats/summary" \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Example response:
+
+```json
+{
+  "wins": 7,
+  "losses": 8,
+  "total_matches": 15,
+  "online_matches": 10,
+  "tournament_matches": 5,
+  "progress": {
+    "current": 7,
+    "target": 10
+  },
+  "achievements": [
+    {
+      "key": "first_match",
+      "label": "First Match",
+      "description": "Win one online match.",
+      "unlocked": true
+    },
+    {
+      "key": "tournament_debut",
+      "label": "Tournament Debut",
+      "description": "Play one tournament match.",
+      "unlocked": true
+    },
+    {
+      "key": "tournament_winner",
+      "label": "Tournament Winner",
+      "description": "Win one tournament.",
+      "unlocked": true
+    },
+    {
+      "key": "veteran",
+      "label": "Veteran",
+      "description": "Play 10 online matches.",
+      "unlocked": true
+    }
+  ]
+}
+```
+
 ## Leaderboard
 
 Endpoint:

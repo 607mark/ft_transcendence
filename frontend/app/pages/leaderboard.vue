@@ -1,18 +1,20 @@
 <template>
   <div class="stats-page">
     <section class="stats-shell">
-      <header class="page-header">
-        <div>
-          <p class="page-eyebrow">Stats</p>
-          <h1>Leaderboard and match history</h1>
-          <p class="page-copy">
-            Only persisted matches count here. Local/offline games are excluded.
-          </p>
-        </div>
-        <NuxtLink to="/game" class="page-link">Back to game lobby</NuxtLink>
-      </header>
+      <div class="page-tabs">
+        <button
+          v-for="tab in sectionTabs"
+          :key="tab.value"
+          class="tab-button"
+          :class="{ 'tab-button-active': activeSection === tab.value }"
+          type="button"
+          @click="activeSection = tab.value"
+        >
+          {{ tab.label }}
+        </button>
+      </div>
 
-      <section class="content-card">
+      <section v-if="activeSection === 'leaderboard'" class="content-card">
         <div class="section-header">
           <div>
             <h2>Leaderboard</h2>
@@ -73,7 +75,7 @@
         </div>
       </section>
 
-      <section class="content-card">
+      <section v-else-if="activeSection === 'history'" class="content-card">
         <div class="section-header">
           <div>
             <h2>Match history</h2>
@@ -152,6 +154,95 @@
           </article>
         </div>
       </section>
+
+      <section v-else-if="activeSection === 'achievements'" class="content-card">
+        <div class="section-header">
+          <div>
+            <h2>Achievements and progression</h2>
+            <p class="section-copy">
+              Track milestone wins and unlocked achievements from persisted online and tournament matches.
+            </p>
+          </div>
+        </div>
+
+        <div v-if="!isLoggedIn" class="state-card">
+          <p class="state-title">Sign in to see your achievements</p>
+          <p class="state-copy">
+            Achievements and progression are tied to your account and only track persisted matches.
+          </p>
+          <div class="card-actions">
+            <NuxtLink class="action-button" :to="loginLink">Log in</NuxtLink>
+            <NuxtLink class="action-button action-button-secondary" :to="signupLink">Sign up</NuxtLink>
+          </div>
+        </div>
+
+        <div v-else-if="summaryError" class="state-card state-card-error">
+          <p class="state-title">Could not load achievements</p>
+          <p class="state-copy">{{ summaryError }}</p>
+          <button class="action-button" type="button" @click="loadSummary">Try again</button>
+        </div>
+
+        <div v-else-if="isLoadingSummary" class="state-card">
+          <p class="state-title">Loading achievements…</p>
+          <p class="state-copy">Fetching your progression and unlocked milestones.</p>
+        </div>
+
+        <div v-else-if="summary" class="achievements-layout">
+          <article class="progress-card">
+            <div class="progress-card-head">
+              <div>
+                <p class="meta-label">Progression</p>
+                <h3 class="progress-title">{{ summary.wins }} total wins</h3>
+              </div>
+              <p class="progress-target">Next milestone: {{ summary.progress.target }} wins</p>
+            </div>
+
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" :style="{ width: `${progressPercent}%` }"></div>
+            </div>
+
+            <p class="progress-copy">
+              {{ summary.progress.current }} / {{ summary.progress.target }} wins toward the next milestone.
+            </p>
+
+            <div class="progress-stats-grid">
+              <div class="history-item">
+                <span class="meta-label">Total matches</span>
+                <strong>{{ summary.total_matches }}</strong>
+              </div>
+              <div class="history-item">
+                <span class="meta-label">Online matches</span>
+                <strong>{{ summary.online_matches }}</strong>
+              </div>
+              <div class="history-item">
+                <span class="meta-label">Tournament matches</span>
+                <strong>{{ summary.tournament_matches }}</strong>
+              </div>
+              <div class="history-item">
+                <span class="meta-label">Losses</span>
+                <strong>{{ summary.losses }}</strong>
+              </div>
+            </div>
+          </article>
+
+          <div class="achievement-grid">
+            <article
+              v-for="achievement in summary.achievements"
+              :key="achievement.key"
+              class="achievement-card"
+              :class="{ 'achievement-card-unlocked': achievement.unlocked }"
+            >
+              <div class="achievement-card-top">
+                <span class="achievement-badge" :class="{ 'achievement-badge-unlocked': achievement.unlocked }">
+                  {{ achievement.unlocked ? 'Unlocked' : 'Locked' }}
+                </span>
+              </div>
+              <h3 class="achievement-title">{{ achievement.label }}</h3>
+              <p class="achievement-copy">{{ achievement.description }}</p>
+            </article>
+          </div>
+        </div>
+      </section>
     </section>
   </div>
 </template>
@@ -161,8 +252,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import {
   apiGetLeaderboard,
   apiGetMatchHistory,
+  apiGetStatsSummary,
   type LeaderboardEntry,
   type MatchHistoryEntry,
+  type StatsSummaryResponse,
   type StatsMode
 } from '@/services/stats'
 import { useUserStore } from '@/stores/user'
@@ -177,14 +270,21 @@ const statsModes = [
   { label: 'Online', value: 'online' as const },
   { label: 'Tournament', value: 'tournament' as const }
 ]
+const sectionTabs = [
+  { label: 'Leaderboard', value: 'leaderboard' as const },
+  { label: 'History', value: 'history' as const },
+  { label: 'Achievements', value: 'achievements' as const }
+]
 
 const userStore = useUserStore()
+const activeSection = ref<(typeof sectionTabs)[number]['value']>('leaderboard')
 
 const leaderboardMode = ref<StatsMode>('all')
 const historyMode = ref<StatsMode>('all')
 
 const leaderboard = ref<LeaderboardEntry[]>([])
 const history = ref<MatchHistoryEntry[]>([])
+const summary = ref<StatsSummaryResponse | null>(null)
 const leaderboardCache = ref<Record<StatsMode, LeaderboardEntry[] | null>>({
   all: null,
   online: null,
@@ -198,16 +298,22 @@ const historyCache = ref<Record<StatsMode, MatchHistoryEntry[] | null>>({
 
 const isLoadingLeaderboard = ref(true)
 const isLoadingHistory = ref(false)
+const isLoadingSummary = ref(false)
 const isRefreshingLeaderboard = ref(false)
 const isRefreshingHistory = ref(false)
 const hasBootstrapped = ref(false)
 
 const leaderboardError = ref<string | null>(null)
 const historyError = ref<string | null>(null)
+const summaryError = ref<string | null>(null)
 
 const isLoggedIn = computed(() => Boolean(userStore.getToken))
 const loginLink = computed(() => `/login?redirect=${encodeURIComponent('/leaderboard')}`)
 const signupLink = computed(() => `/signup?redirect=${encodeURIComponent('/leaderboard')}`)
+const progressPercent = computed(() => {
+  if (!summary.value || summary.value.progress.target <= 0) return 0
+  return Math.max(0, Math.min(100, (summary.value.progress.current / summary.value.progress.target) * 100))
+})
 
 const leaderboardEmptyCopy = computed(() => {
   switch (leaderboardMode.value) {
@@ -341,6 +447,25 @@ async function loadHistory(mode: StatsMode = historyMode.value, options: { backg
   }
 }
 
+async function loadSummary() {
+  if (!userStore.getToken) {
+    summary.value = null
+    summaryError.value = null
+    isLoadingSummary.value = false
+    return
+  }
+
+  isLoadingSummary.value = true
+  summaryError.value = null
+  try {
+    summary.value = await apiGetStatsSummary(userStore.getToken)
+  } catch (error) {
+    summaryError.value = error instanceof Error ? error.message : 'Could not load achievements and progression.'
+  } finally {
+    isLoadingSummary.value = false
+  }
+}
+
 function setLeaderboardMode(mode: StatsMode) {
   if (leaderboardMode.value === mode) return
   leaderboardMode.value = mode
@@ -378,6 +503,7 @@ watch(
     if (nextToken && nextToken !== previousToken) {
       historyCache.value = { all: null, online: null, tournament: null }
       void loadHistory()
+      void loadSummary()
       return
     }
     if (!nextToken) {
@@ -386,6 +512,9 @@ watch(
       isLoadingHistory.value = false
       isRefreshingHistory.value = false
       historyCache.value = { all: null, online: null, tournament: null }
+      summary.value = null
+      summaryError.value = null
+      isLoadingSummary.value = false
     }
   }
 )
@@ -395,6 +524,7 @@ onMounted(() => {
     await userStore.setTokenRetrieveProfile()
     await loadLeaderboard()
     await loadHistory()
+    await loadSummary()
     hasBootstrapped.value = true
   })()
 })
@@ -415,7 +545,12 @@ onMounted(() => {
   gap: 24px;
 }
 
-.page-header,
+.page-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .content-card,
 .state-card {
   border: 1px solid #1a1a2e;
@@ -424,23 +559,6 @@ onMounted(() => {
   color: #f4f4ff;
 }
 
-.page-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 24px;
-}
-
-.page-eyebrow {
-  margin: 0;
-  color: #6e6ea0;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 12px;
-}
-
-.page-header h1,
 .section-header h2,
 .state-title,
 .history-title {
@@ -448,7 +566,6 @@ onMounted(() => {
   color: #f4f4ff;
 }
 
-.page-copy,
 .section-copy,
 .state-copy,
 .history-date {
@@ -474,7 +591,6 @@ onMounted(() => {
   animation: stats-spin 0.8s linear infinite;
 }
 
-.page-link,
 .action-button,
 .tab-button {
   display: inline-flex;
@@ -492,7 +608,6 @@ onMounted(() => {
   transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
-.page-link:hover,
 .action-button:hover,
 .tab-button:hover {
   background: #26264a;
@@ -657,8 +772,103 @@ onMounted(() => {
   margin-top: 14px;
 }
 
+.achievements-layout {
+  display: grid;
+  gap: 16px;
+}
+
+.progress-card,
+.achievement-card {
+  border: 1px solid #1a1a2e;
+  border-radius: 14px;
+  background: rgba(8, 8, 14, 0.78);
+  padding: 18px;
+}
+
+.progress-card-head,
+.achievement-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.progress-title,
+.achievement-title {
+  margin: 6px 0 0;
+  color: #f4f4ff;
+}
+
+.progress-target,
+.progress-copy,
+.achievement-copy {
+  margin: 0;
+  color: #9b9bc7;
+  line-height: 1.5;
+}
+
+.progress-track {
+  margin: 16px 0 10px;
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  background: rgba(28, 28, 46, 0.95);
+  overflow: hidden;
+  border: 1px solid #222245;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #5cd4ff 0%, #9f7bff 100%);
+}
+
+.progress-stats-grid,
+.achievement-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.progress-stats-grid {
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  margin-top: 16px;
+}
+
+.achievement-grid {
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.achievement-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.achievement-card-unlocked {
+  border-color: #24503b;
+  box-shadow: 0 0 0 1px rgba(84, 166, 119, 0.12) inset;
+}
+
+.achievement-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-family: monospace;
+  border: 1px solid #2e2e56;
+  color: #d3d3f0;
+  background: rgba(89, 89, 125, 0.2);
+}
+
+.achievement-badge-unlocked {
+  border-color: #2d6c49;
+  color: #a8ffca;
+  background: rgba(41, 122, 71, 0.22);
+}
+
 @media (max-width: 860px) {
-  .page-header,
   .section-header,
   .history-card-top {
     flex-direction: column;

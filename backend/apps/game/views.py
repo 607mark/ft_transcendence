@@ -147,6 +147,87 @@ def _build_history_row(participant: MatchParticipant) -> dict[str, object]:
 	}
 
 
+class StatsSummaryView(APIView):
+	permission_classes = [IsAuthenticated]
+
+	def get(self, request):
+		stats = UserStats.objects.filter(user=request.user).first()
+		wins = stats.wins if stats is not None else 0
+		losses = stats.losses if stats is not None else 0
+		online_wins = stats.online_wins if stats is not None else 0
+		online_losses = stats.online_losses if stats is not None else 0
+		tournament_wins = stats.tournament_wins if stats is not None else 0
+		tournament_losses = stats.tournament_losses if stats is not None else 0
+		online_matches = online_wins + online_losses
+		tournament_matches = tournament_wins + tournament_losses
+
+		return Response(
+			{
+				"wins": wins,
+				"losses": losses,
+				"total_matches": wins + losses,
+				"online_matches": online_matches,
+				"tournament_matches": tournament_matches,
+				"progress": {
+					"current": wins,
+					"target": _next_win_milestone(wins),
+				},
+				"achievements": _build_achievements(
+					request.user.id,
+					online_wins=online_wins,
+					online_matches=online_matches,
+					tournament_matches=tournament_matches,
+				),
+			}
+		)
+
+
+def _next_win_milestone(wins: int) -> int:
+	return max(5, ((wins // 5) + 1) * 5)
+
+
+def _build_achievements(
+	user_id: int,
+	*,
+	online_wins: int,
+	online_matches: int,
+	tournament_matches: int,
+) -> list[dict[str, object]]:
+	from apps.tournaments.models import TournamentEntry
+
+	has_tournament_win = TournamentEntry.objects.filter(
+		user_id=user_id,
+		status=TournamentEntry.STATUS_WON,
+	).exists()
+
+	return [
+		{
+			"key": "first_match",
+			"label": "First Match",
+			"description": "Win one online match.",
+			"unlocked": online_wins >= 1,
+		},
+		{
+			"key": "tournament_debut",
+			"label": "Tournament Debut",
+			"description": "Play one tournament match.",
+			"unlocked": tournament_matches >= 1,
+		},
+		{
+			"key": "tournament_winner",
+			"label": "Tournament Winner",
+			"description": "Win one tournament.",
+			"unlocked": has_tournament_win,
+		},
+		{
+			"key": "veteran",
+			"label": "Veteran",
+			"description": "Play 10 online matches.",
+			"unlocked": online_matches >= 10,
+		},
+	]
+
+
 class GameSettingsSerializer(serializers.Serializer):
 	ball_speed = serializers.IntegerField(required=False, min_value=150, max_value=600)
 	paddle_speed = serializers.IntegerField(required=False, min_value=200, max_value=800)
