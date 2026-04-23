@@ -30,3 +30,26 @@ export async function apiGetPublicUserProfile(userId: number): Promise<PublicUse
 
   return await response.json()
 }
+
+export async function apiSearchUsers(
+  query: string,
+  token: string,
+  limit = 10,
+): Promise<PublicUserProfile[]> {
+  const params = new URLSearchParams({
+    q: query,
+    limit: String(limit),
+  })
+
+  const response = await fetch(`/api/v1/users/search?${params.toString()}`, {
+    headers: {
+      Authorization: `Token ${token}`,
+    },
+  })
+
+  if (!response.ok) {
+    throw await parseError(response, 'Could not search users.')
+  }
+
+  return await response.json()
+}
