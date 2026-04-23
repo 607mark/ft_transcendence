@@ -1,24 +1,27 @@
 <template>
   <div class="tournament-detail-page" :class="{ 'tournament-detail-page-dark': isDark }">
-    <section class="tournament-detail-shell">
-      <div class="back-nav">
-        <NuxtLink to="/tournaments" class="back-button">
-          <span class="i-lucide-arrow-left back-icon" aria-hidden="true" />
-          Tournaments
-        </NuxtLink>
+    <UPageHero
+      :ui="{ container: 'flex flex-col lg:grid py-8 sm:py-10 lg:py-12 gap-6 sm:gap-y-8' }"
+      :title="heroTitle"
+      description="Review the bracket, current registrations, and your participation state."
+    >
+      <template #top>
+        <HeroBackground />
+      </template>
+    </UPageHero>
+
+    <UContainer class="py-8 sm:py-10">
+      <div class="mb-6">
+        <UButton
+          icon="i-lucide-arrow-left"
+          label="Tournaments"
+          color="neutral"
+          variant="ghost"
+          to="/tournaments"
+        />
       </div>
 
-      <div class="detail-header-card">
-        <div>
-          <p class="page-eyebrow">Tournament detail</p>
-          <h1 v-if="tournament">{{ tournament.name }}</h1>
-          <h1 v-else>Tournament</h1>
-          <p class="page-copy">
-            Review the bracket, current registrations, and your participation state.
-          </p>
-        </div>
-      </div>
-
+      <div class="flex flex-col gap-5">
       <div v-if="errorMessage" class="state-card state-card-error">
         <p class="state-title">Could not load tournament</p>
         <p class="state-copy">{{ errorMessage }}</p>
@@ -181,7 +184,8 @@
           </div>
         </section>
       </template>
-    </section>
+      </div>
+    </UContainer>
   </div>
 </template>
 
@@ -216,6 +220,9 @@ const errorMessage = ref<string | null>(null)
 const tournamentId = computed(() => Number(route.params.id))
 const isLoggedIn = computed(() => Boolean(userStore.getToken))
 const isStaff = computed(() => Boolean(userStore.getUser.is_staff))
+const heroTitle = computed(() =>
+  tournament.value ? `Tournament #${tournament.value.id}: ${tournament.value.name}` : 'Tournament'
+)
 
 function statusLabel(status: TournamentSummary['status']) {
   switch (status) {
@@ -430,7 +437,6 @@ watch(tournamentId, () => {
 
 <style scoped>
 .tournament-detail-page {
-  --page-bg: linear-gradient(180deg, #f6f8fc 0%, #eef2f8 100%);
   --surface-border: #d8deec;
   --surface-bg: rgba(255, 255, 255, 0.92);
   --surface-bg-soft: rgba(248, 250, 252, 0.96);
@@ -446,13 +452,9 @@ watch(tournamentId, () => {
   --status-finished: #6a4fb0;
   --state-error-border: color-mix(in srgb, #b42318 35%, var(--surface-border));
   --entry-seed-color: #9a6700;
-  min-height: 100vh;
-  background: var(--page-bg);
-  padding: 32px 16px 48px;
 }
 
 .tournament-detail-page-dark {
-  --page-bg: linear-gradient(180deg, #06060b 0%, #0a0a12 100%);
   --surface-border: #1a1a2e;
   --surface-bg: rgba(12, 12, 20, 0.92);
   --surface-bg-soft: rgba(8, 8, 14, 0.85);
@@ -470,15 +472,6 @@ watch(tournamentId, () => {
   --entry-seed-color: #ffd166;
 }
 
-.tournament-detail-shell {
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.detail-header-card,
 .overview-card,
 .content-card,
 .state-card {
@@ -489,14 +482,6 @@ watch(tournamentId, () => {
   color: var(--heading);
 }
 
-.detail-header-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.page-eyebrow,
 .meta-label {
   margin: 0;
   color: var(--text-subtle);
@@ -505,12 +490,10 @@ watch(tournamentId, () => {
   font-size: 12px;
 }
 
-.detail-header-card h1,
 .section-header h2 {
   margin: 8px 0;
 }
 
-.page-copy,
 .state-copy,
 .hint-copy,
 .winner-copy,
@@ -518,36 +501,6 @@ watch(tournamentId, () => {
   margin: 0;
   color: var(--text-muted);
   line-height: 1.5;
-}
-
-.back-nav {
-  margin-bottom: 8px;
-}
-
-.back-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  border: 1px solid var(--control-border);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--control-text);
-  font-family: monospace;
-  font-size: 13px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.back-button:hover {
-  background: var(--control-hover);
-}
-
-.back-icon {
-  display: block;
-  width: 14px;
-  height: 14px;
 }
 
 .action-button {
@@ -790,7 +743,6 @@ watch(tournamentId, () => {
 }
 
 @media (max-width: 768px) {
-  .detail-header-card,
   .section-header,
   .overview-topline,
   .entry-card,

@@ -12,22 +12,31 @@
 
     <UContainer class="py-8 sm:py-10">
       <div class="mb-4 flex items-center justify-between">
-      <UButton
-        icon="i-lucide-arrow-left"
-        label="Home"
-        color="neutral"
-        variant="ghost"
-        to="/"
-      />
-      <button
-        v-if="isStaff"
-        class="action-button"
-        type="button"
-        @click="toggleCreateForm"
-      >
-        {{ showCreateForm ? 'Close creator' : 'Create tournament' }}
-      </button>
-    </div>
+        <UButton
+          v-if="showCreateForm"
+          icon="i-lucide-arrow-left"
+          label="Tournaments"
+          color="neutral"
+          variant="ghost"
+          @click="closeCreateForm"
+        />
+        <UButton
+          v-else
+          icon="i-lucide-arrow-left"
+          label="Home"
+          color="neutral"
+          variant="ghost"
+          to="/"
+        />
+        <button
+          v-if="isStaff && !showCreateForm"
+          class="action-button"
+          type="button"
+          @click="showCreateForm = true"
+        >
+          Create tournament
+        </button>
+      </div>
 
     <div class="flex flex-col gap-6">
       <section v-if="isStaff && showCreateForm" class="state-card create-card">
@@ -107,6 +116,7 @@
         </div>
       </section>
 
+      <template v-if="!showCreateForm">
       <div v-if="errorMessage" class="state-card state-card-error">
         <p class="state-title">Could not load tournaments</p>
         <p class="state-copy">{{ errorMessage }}</p>
@@ -123,70 +133,66 @@
         <p class="state-copy">Tournaments appear here after an admin creates one.</p>
       </div>
 
-      <div v-else class="tournament-grid">
-        <article v-for="tournament in tournaments" :key="tournament.id" class="tournament-card">
-          <div class="tournament-card-header">
-            <div>
-              <p class="card-eyebrow">Tournament #{{ tournament.id }}</p>
-              <h2>{{ tournament.name }}</h2>
-            </div>
-            <span class="status-pill" :class="statusClass(tournament.status)">
-              {{ statusLabel(tournament.status) }}
-            </span>
-          </div>
-
-          <div class="meta-grid">
-            <div class="meta-item">
-              <span class="meta-label">Registered</span>
-              <span>{{ tournament.registered_count }} / {{ tournament.max_players }}</span>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Minimum</span>
-              <span>{{ tournament.min_players }} players</span>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Start mode</span>
-              <span>{{ startModeLabel(tournament.start_mode) }}</span>
-            </div>
-            <div class="meta-item">
-              <span class="meta-label">Seed mode</span>
-              <span>{{ seedModeLabel(tournament.seed_mode) }}</span>
-            </div>
-          </div>
-
-          <p class="registration-note" v-if="tournament.is_registered">
-            You are currently registered for this tournament.
-          </p>
-
-          <div class="card-actions">
-            <NuxtLink class="action-button action-button-secondary" :to="`/tournaments/${tournament.id}`">
-              View bracket
-            </NuxtLink>
-            <button
-              v-if="isLoggedIn && tournament.status === 'open' && tournament.is_registered"
-              class="action-button action-button-secondary"
-              type="button"
-              :disabled="pendingTournamentId === tournament.id"
-              @click="unregisterTournament(tournament.id)"
+      <div v-else class="tournament-table-wrapper">
+        <table class="tournament-table">
+          <thead>
+            <tr>
+              <th class="col-id">#</th>
+              <th class="col-name">Name</th>
+              <th class="col-status">Status</th>
+              <th class="col-players">Players</th>
+              <th class="col-start">Start</th>
+              <th class="col-actions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="tournament in tournaments"
+              :key="tournament.id"
+              class="tournament-row"
+              :class="{ 'tournament-row-registered': tournament.is_registered }"
             >
-              {{ pendingTournamentId === tournament.id ? 'Leaving…' : 'Unregister' }}
-            </button>
-            <button
-              v-else-if="tournament.status === 'open'"
-              class="action-button"
-              type="button"
-              :disabled="!isLoggedIn || !tournament.can_register || pendingTournamentId === tournament.id"
-              @click="registerTournament(tournament.id)"
-            >
-              {{ pendingTournamentId === tournament.id ? 'Joining…' : 'Register' }}
-            </button>
-          </div>
-
-          <p v-if="!isLoggedIn && tournament.status === 'open'" class="hint-copy">
-            Log in to register for this tournament.
-          </p>
-        </article>
+              <td class="col-id">{{ tournament.id }}</td>
+              <td class="col-name">
+                <span class="tournament-name">{{ tournament.name }}</span>
+                <span v-if="tournament.is_registered" class="registered-badge">Registered</span>
+              </td>
+              <td class="col-status">
+                <span class="status-pill" :class="statusClass(tournament.status)">
+                  {{ statusLabel(tournament.status) }}
+                </span>
+              </td>
+              <td class="col-players">{{ tournament.registered_count }} / {{ tournament.max_players }}</td>
+              <td class="col-start">{{ startModeLabel(tournament.start_mode) }}</td>
+              <td class="col-actions row-actions">
+                <NuxtLink class="action-button action-button-secondary" :to="`/tournaments/${tournament.id}`">
+                  View details
+                </NuxtLink>
+                <button
+                  v-if="isLoggedIn && tournament.status === 'open' && tournament.is_registered"
+                  class="action-button action-button-secondary"
+                  type="button"
+                  :disabled="pendingTournamentId === tournament.id"
+                  @click="unregisterTournament(tournament.id)"
+                >
+                  {{ pendingTournamentId === tournament.id ? 'Leaving…' : 'Unregister' }}
+                </button>
+                <button
+                  v-else-if="tournament.status === 'open'"
+                  class="action-button"
+                  type="button"
+                  :disabled="!isLoggedIn || !tournament.can_register || pendingTournamentId === tournament.id"
+                  @click="registerTournament(tournament.id)"
+                >
+                  {{ pendingTournamentId === tournament.id ? 'Joining…' : 'Register' }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p v-if="!isLoggedIn" class="hint-copy table-hint">Log in to register for tournaments.</p>
       </div>
+      </template>
       </div>
     </UContainer>
   </div>
@@ -440,21 +446,7 @@ onMounted(() => {
   --status-finished: #cdb4ff;
 }
 
-.card-eyebrow {
-  margin: 0;
-  color: var(--page-text-subtle);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  font-size: 12px;
-}
-
-.tournament-card h2 {
-  margin: 8px 0;
-  color: var(--page-text-heading);
-}
-
 .state-copy,
-.registration-note,
 .hint-copy {
   margin: 0;
   color: var(--page-text-muted);
@@ -489,8 +481,7 @@ onMounted(() => {
   background: transparent;
 }
 
-.state-card,
-.tournament-card {
+.state-card {
   padding: 22px;
   border: 1px solid var(--surface-border);
   border-radius: 14px;
@@ -541,23 +532,108 @@ onMounted(() => {
   font-size: 20px;
 }
 
-.tournament-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 16px;
+.tournament-table-wrapper {
+  border: 1px solid var(--surface-border);
+  border-radius: 14px;
+  background: var(--surface-bg);
+  overflow: hidden;
 }
 
-.tournament-card {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.tournament-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-family: monospace;
 }
 
-.tournament-card-header {
+.tournament-table thead tr {
+  border-bottom: 1px solid var(--surface-border);
+}
+
+.tournament-table th {
+  padding: 12px 16px;
+  text-align: left;
+  color: var(--page-text-subtle);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.tournament-row {
+  border-bottom: 1px solid var(--surface-border);
+  transition: background 0.12s ease;
+}
+
+.tournament-row:last-child {
+  border-bottom: none;
+}
+
+.tournament-row:hover {
+  background: var(--control-bg);
+}
+
+.tournament-row-registered {
+  background: color-mix(in srgb, var(--status-open) 6%, transparent);
+}
+
+.tournament-row-registered:hover {
+  background: color-mix(in srgb, var(--status-open) 10%, var(--control-bg));
+}
+
+.tournament-table td {
+  padding: 14px 16px;
+  color: var(--control-text);
+  vertical-align: middle;
+}
+
+.col-id {
+  width: 48px;
+  color: var(--page-text-subtle) !important;
+}
+
+.col-name {
+  min-width: 160px;
+}
+
+.tournament-name {
+  display: block;
+}
+
+.registered-badge {
+  display: inline-block;
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--status-open) 45%, transparent);
+  color: var(--status-open);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.col-players,
+.col-start {
+  white-space: nowrap;
+  color: var(--page-text-muted) !important;
+}
+
+.col-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.row-actions {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: center;
+  gap: 8px;
+}
+
+.table-hint {
+  padding: 12px 16px;
+  border-top: 1px solid var(--surface-border);
+  font-size: 13px;
 }
 
 .status-pill {
@@ -586,22 +662,6 @@ onMounted(() => {
   color: var(--status-finished);
 }
 
-.meta-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.meta-item {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 10px 12px;
-  border: 1px solid var(--surface-border);
-  border-radius: 10px;
-  background: var(--surface-bg-soft);
-}
-
 .meta-label {
   color: var(--page-text-subtle);
   font-size: 11px;
@@ -616,12 +676,25 @@ onMounted(() => {
 }
 
 @media (max-width: 768px) {
-  .tournament-card-header {
+  .col-id,
+  .col-players,
+  .col-start {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .row-actions {
     flex-direction: column;
+    align-items: stretch;
   }
 
-  .meta-grid {
-    grid-template-columns: 1fr;
+  .row-actions .action-button {
+    justify-content: center;
+  }
+
+  .tournament-table td {
+    padding: 12px 12px;
   }
 }
 </style>
