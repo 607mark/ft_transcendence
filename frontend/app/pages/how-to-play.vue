@@ -14,10 +14,10 @@
       <div class="mb-4">
         <UButton
           icon="i-lucide-arrow-left"
-          label="Home"
+          :label="howToPlayBackLabel"
           color="neutral"
           variant="ghost"
-          to="/"
+          :to="howToPlayBackDest"
         />
       </div>
 
@@ -145,8 +145,22 @@
 </template>
 
 <script setup lang="ts">
-const router = useRouter()
+const route = useRoute()
 const colorMode = useColorMode()
+
+// ?back=/game?lobby=X  → return to exact lobby sub-view
+// ?from=game           → return to /game (root, legacy)
+// otherwise            → Home
+const SAFE_BACK_RE = /^\/game(\?.*)?$/
+const howToPlayBackDest = computed(() => {
+  const back = route.query.back
+  if (typeof back === 'string' && SAFE_BACK_RE.test(back)) return back
+  if (route.query.from === 'game') return '/game'
+  return '/'
+})
+const howToPlayBackLabel = computed(() =>
+  howToPlayBackDest.value === '/' ? 'Home' : 'Back'
+)
 const isDark = computed(() => colorMode.value === 'dark')
 
 useSeoMeta({
