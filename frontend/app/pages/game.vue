@@ -621,7 +621,8 @@ const roomId = computed(() => {
 const isLocalMode = computed(() => route.query.mode === 'local')
 const isOnlineMode = computed(() => roomId.value !== null)
 const showLobby = computed(() => !isLocalMode.value && !isOnlineMode.value)
-const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{4}$/
 const canJoinRoom = computed(() => ROOM_CODE_PATTERN.test(roomDraft.value) && isLoggedIn.value)
 const authRedirectPath = computed(() => route.fullPath || '/game')
@@ -700,7 +701,7 @@ function applyGameSettings(settings: GameCustomizationSettings) {
 }
 
 async function loadGameSettings() {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     savedGameSettings.value = cloneGameSettings(DEFAULT_GAME_SETTINGS)
     applyGameSettings(DEFAULT_GAME_SETTINGS)
     return
@@ -708,7 +709,7 @@ async function loadGameSettings() {
 
   isLoadingGameSettings.value = true
   try {
-    const settings = await apiGetGameSettings(userStore.getToken)
+    const settings = await apiGetGameSettings(authToken.value)
     savedGameSettings.value = cloneGameSettings(settings)
     applyGameSettings(settings)
   } catch (error) {
@@ -739,7 +740,7 @@ function closeCustomizationPanel() {
 }
 
 async function saveGameSettings() {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before saving game settings.',
@@ -751,7 +752,7 @@ async function saveGameSettings() {
 
   isSavingGameSettings.value = true
   try {
-    const saved = await apiSaveGameSettings(userStore.getToken, gameSettings.value)
+    const saved = await apiSaveGameSettings(authToken.value, gameSettings.value)
     savedGameSettings.value = cloneGameSettings(saved)
     applyGameSettings(saved)
     toast.add({
@@ -907,7 +908,7 @@ async function mountGame() {
 
   resetOnlineSnapshot(nextRoomId)
 
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     onlineSnapshot.value = {
       ...onlineSnapshot.value,
       connectionState: 'error',
@@ -921,7 +922,7 @@ async function mountGame() {
   const onlineGame = new OnlineGame({
     canvas: canvasRef.value,
     roomId: nextRoomId,
-    token: userStore.getToken,
+    token: authToken.value,
     onUpdate: (snapshot) => {
       onlineSnapshot.value = snapshot
     }
@@ -952,7 +953,7 @@ async function startLocalGame() {
 }
 
 async function createRoom() {
-  if (!isLoggedIn.value || !userStore.getToken) {
+  if (!authToken.value) {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before creating an online room.',
@@ -962,7 +963,7 @@ async function createRoom() {
   }
 
   try {
-    const result = await apiCreateGameRoom(userStore.getToken)
+    const result = await apiCreateGameRoom(authToken.value)
     roomDraft.value = result.roomCode
 
     toast.add({
@@ -1072,7 +1073,7 @@ async function loadTournamentPanel(silent = false) {
   tournamentLoadError.value = null
 
   try {
-    const token = userStore.getToken || undefined
+    const token = authToken.value || undefined
     const list = await apiListTournaments(token)
 
     // Fetch detail only for registered + in_progress tournaments (only ones that can have a match_id)
@@ -1123,10 +1124,10 @@ async function loadTournamentPanel(silent = false) {
 }
 
 async function unregisterTournament(id: number) {
-  if (!userStore.getToken) return
+  if (!authToken.value) return
   isUnregisteringTournamentId.value = id
   try {
-    await apiUnregisterTournament(id, userStore.getToken)
+    await apiUnregisterTournament(id, authToken.value)
     toast.add({
       title: 'Unregistered',
       description: 'You have left the tournament.',
@@ -1147,10 +1148,10 @@ async function unregisterTournament(id: number) {
 }
 
 async function joinTournament(id: number) {
-  if (!userStore.getToken) return
+  if (!authToken.value) return
   isJoiningTournamentId.value = id
   try {
-    await apiRegisterTournament(id, userStore.getToken)
+    await apiRegisterTournament(id, authToken.value)
     toast.add({
       title: 'Registered',
       description: 'You have joined the tournament.',
@@ -1171,10 +1172,10 @@ async function joinTournament(id: number) {
 }
 
 async function playTournamentMatch(matchId: number) {
-  if (!userStore.getToken) return
+  if (!authToken.value) return
   isLaunchingTournamentMatch.value = matchId
   try {
-    const payload = await apiCreateTournamentMatchRoom(matchId, userStore.getToken)
+    const payload = await apiCreateTournamentMatchRoom(matchId, authToken.value)
     await router.push({ path: '/game', query: { room: payload.room_code } })
   } catch (err) {
     toast.add({
