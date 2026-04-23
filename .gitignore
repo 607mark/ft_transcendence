@@ -76,6 +76,7 @@ frontend/.wrangler/
 # Vite timestamped configs (frontend)
 frontend/vite.config.js.timestamp-*
 frontend/vite.config.ts.timestamp-*
+frontend/*.tsbuildinfo
 
 # =====================
 # OS / Editor
