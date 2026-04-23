@@ -4,11 +4,13 @@
 
 - `GET /api/v1/profile/me`
 - `PATCH /api/v1/profile/me`
+- `GET /api/v1/users/search`
 - `GET /api/v1/users/<id>` (public)
 - `POST /api/v1/presence/ping`
 - Token required for:
   - `GET /api/v1/profile/me`
   - `PATCH /api/v1/profile/me`
+  - `GET /api/v1/users/search`
   - `POST /api/v1/presence/ping`
 - For authenticated endpoints only, use header: `Authorization: Token <token>`
 - No trailing slash
@@ -83,6 +85,48 @@ Set avatar to null:
 ## Common Errors
 
 - `400 Bad Request` for invalid field values or invalid avatar file
+- `401 Unauthorized` when token is missing or invalid
+
+## GET /api/v1/users/search
+
+Authenticated user search endpoint for profile discovery.
+
+### Query params
+
+- `q` required, trimmed search string
+- `limit` optional, default `10`, max `20`
+
+Search matches:
+
+- `username__icontains`
+- `profile.display_name__icontains`
+
+Search results:
+
+- exclude the current authenticated user
+- use the same public profile payload shape as `GET /api/v1/users/<id>`
+
+### Success
+
+- `200 OK`
+
+```json
+[
+  {
+    "id": 2,
+    "username": "bob",
+    "display_name": "Bob",
+    "bio": "Ready for a match",
+    "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
+    "last_seen_at": "2026-04-22T10:30:00Z",
+    "is_online": true
+  }
+]
+```
+
+### Common Errors
+
+- `400 Bad Request` when `q` is blank
 - `401 Unauthorized` when token is missing or invalid
 
 ## GET /api/v1/users/<id>

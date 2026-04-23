@@ -4,6 +4,7 @@
 
 - `GET /api/v1/friends`
 - `POST /api/v1/friends`
+- Discovery helper: `GET /api/v1/users/search`
 - Token required for both
 - Header: `Authorization: Token <token>`
 - No trailing slash
@@ -15,6 +16,10 @@ Returns three lists:
 - `friends` (accepted friendships)
 - `incoming` (requests sent to me)
 - `outgoing` (requests I sent)
+
+For user discovery before sending a request, use:
+
+- `GET /api/v1/users/search?q=<term>&limit=10`
 
 ### Success
 
@@ -140,4 +145,3 @@ Rules:
   "detail": "Authentication credentials were not provided."
 }
 ```
-

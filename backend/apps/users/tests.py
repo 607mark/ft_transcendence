@@ -95,3 +95,114 @@ class PresencePingTests(APITestCase):
 		response = self.client.post("/api/v1/presence/ping")
 
 		self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class UserSearchTests(APITestCase):
+	def test_user_search_requires_authentication(self):
+		response = self.client.get("/api/v1/users/search?q=ali")
+
+		self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+	def test_user_search_matches_username_and_display_name_and_excludes_self(self):
+		requester = User.objects.create_user(
+			username="alice",
+			email="alice@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=requester, display_name="Alice Self")
+		token = Token.objects.create(user=requester)
+
+		username_match = User.objects.create_user(
+			username="alicia",
+			email="alicia@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=username_match, display_name="Different Name")
+
+		display_name_match = User.objects.create_user(
+			username="bob",
+			email="bob@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=display_name_match, display_name="Alice Bob")
+
+		non_match = User.objects.create_user(
+			username="charlie",
+			email="charlie@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=non_match, display_name="Charlie")
+
+		response = self.client.get(
+			"/api/v1/users/search?q=ali",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_200_OK)
+		self.assertEqual([item["id"] for item in response.data], [username_match.id, display_name_match.id])
+		self.assertNotIn(requester.id, [item["id"] for item in response.data])
+		self.assertNotIn(non_match.id, [item["id"] for item in response.data])
+
+	def test_user_search_honors_limit(self):
+		requester = User.objects.create_user(
+			username="searcher",
+			email="searcher@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=requester)
+		token = Token.objects.create(user=requester)
+
+		for index in range(3):
+			user = User.objects.create_user(
+				username=f"match{index}",
+				email=f"match{index}@example.com",
+				password="Passw0rd!",
+			)
+			Profile.objects.create(user=user, display_name=f"Match {index}")
+
+		response = self.client.get(
+			"/api/v1/users/search?q=match&limit=2",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_200_OK)
+		self.assertEqual(len(response.data), 2)
+
+	def test_user_search_keeps_username_matches_without_profile(self):
+		requester = User.objects.create_user(
+			username="lookup",
+			email="lookup@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=requester)
+		token = Token.objects.create(user=requester)
+
+		user_without_profile = User.objects.create_user(
+			username="lookuptarget",
+			email="lookuptarget@example.com",
+			password="Passw0rd!",
+		)
+
+		response = self.client.get(
+			"/api/v1/users/search?q=lookup",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_200_OK)
+		self.assertIn(user_without_profile.id, [item["id"] for item in response.data])
+
+	def test_user_search_rejects_blank_query(self):
+		requester = User.objects.create_user(
+			username="blanktester",
+			email="blanktester@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=requester)
+		token = Token.objects.create(user=requester)
+
+		response = self.client.get(
+			"/api/v1/users/search?q=   ",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

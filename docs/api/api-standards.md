@@ -93,6 +93,8 @@ Auth error example:
 | Auth | `POST` | `/api/v1/auth/logout` | `docs/api/auth.md` |
 | Profile | `GET` | `/api/v1/profile/me` | `docs/api/profile.md` |
 | Profile | `PATCH` | `/api/v1/profile/me` | `docs/api/profile.md` |
+| Profile | `GET` | `/api/v1/users/search` | `docs/api/profile.md` |
+| Profile | `GET` | `/api/v1/users/<id>` | `docs/api/profile.md` |
 | Friends | `GET` | `/api/v1/friends` | `docs/api/friends.md` |
 | Friends | `POST` | `/api/v1/friends` | `docs/api/friends.md` |
 | Chat | `GET` | `/api/v1/messages` | `docs/api/chat.md` |
