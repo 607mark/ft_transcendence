@@ -332,6 +332,40 @@ Common errors:
 
 ## Stats
 
+**Summary**
+```bash
+curl -k "https://localhost/api/v1/stats/summary" \
+  -H "Authorization: Token TOKEN_VALUE"
+```
+
+Notes:
+- token required
+- returns current-user totals, progress, and achievements
+- progression target advances in `5`-win steps
+
+Expected success (200):
+```json
+{
+  "wins": 7,
+  "losses": 8,
+  "total_matches": 15,
+  "online_matches": 10,
+  "tournament_matches": 5,
+  "progress": {
+    "current": 7,
+    "target": 10
+  },
+  "achievements": [
+    {
+      "key": "first_match",
+      "label": "First Match",
+      "description": "Win one online match.",
+      "unlocked": true
+    }
+  ]
+}
+```
+
 **Leaderboard**
 ```bash
 curl -k "https://localhost/api/v1/stats/leaderboard?mode=all&limit=10"
