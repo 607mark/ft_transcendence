@@ -218,7 +218,8 @@ const isLaunchingMatch = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const tournamentId = computed(() => Number(route.params.id))
-const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const isStaff = computed(() => Boolean(userStore.getUser.is_staff))
 const heroTitle = computed(() =>
   tournament.value ? `Tournament #${tournament.value.id}: ${tournament.value.name}` : 'Tournament'
@@ -320,7 +321,7 @@ async function loadTournament() {
   isLoading.value = true
   errorMessage.value = null
   try {
-    tournament.value = await apiGetTournament(tournamentId.value, userStore.getToken || undefined)
+    tournament.value = await apiGetTournament(tournamentId.value, authToken.value || undefined)
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Could not load tournament.'
   } finally {
@@ -329,7 +330,7 @@ async function loadTournament() {
 }
 
 async function register() {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before registering for tournaments.',
@@ -341,7 +342,7 @@ async function register() {
 
   isMutating.value = true
   try {
-    await apiRegisterTournament(tournamentId.value, userStore.getToken)
+    await apiRegisterTournament(tournamentId.value, authToken.value)
     toast.add({
       title: 'Registered',
       description: 'You are now registered for the tournament.',
@@ -362,11 +363,11 @@ async function register() {
 }
 
 async function unregister() {
-  if (!userStore.getToken) return
+  if (!authToken.value) return
 
   isMutating.value = true
   try {
-    await apiUnregisterTournament(tournamentId.value, userStore.getToken)
+    await apiUnregisterTournament(tournamentId.value, authToken.value)
     toast.add({
       title: 'Registration removed',
       description: 'You are no longer registered for the tournament.',
@@ -387,13 +388,13 @@ async function unregister() {
 }
 
 async function startTournament() {
-  if (!userStore.getToken || !isStaff.value) {
+  if (!authToken.value || !isStaff.value) {
     return
   }
 
   isMutating.value = true
   try {
-    tournament.value = await apiStartTournament(tournamentId.value, userStore.getToken)
+    tournament.value = await apiStartTournament(tournamentId.value, authToken.value)
     toast.add({
       title: 'Tournament started',
       description: 'Bracket generation completed and matches are now assigned.',
@@ -413,13 +414,13 @@ async function startTournament() {
 }
 
 async function playAssignedMatch() {
-  if (!userStore.getToken || assignedMatchId.value === null) {
+  if (!authToken.value || assignedMatchId.value === null) {
     return
   }
 
   isLaunchingMatch.value = true
   try {
-    const payload = await apiCreateTournamentMatchRoom(assignedMatchId.value, userStore.getToken)
+    const payload = await apiCreateTournamentMatchRoom(assignedMatchId.value, authToken.value)
     await router.push(`/game?room=${encodeURIComponent(payload.room_code)}`)
   } catch (error) {
     toast.add({

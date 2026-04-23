@@ -331,7 +331,8 @@ const leaderboardError = ref<string | null>(null)
 const historyError = ref<string | null>(null)
 const summaryError = ref<string | null>(null)
 
-const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const loginLink = computed(() => `/login?redirect=${encodeURIComponent('/leaderboard')}`)
 const signupLink = computed(() => `/signup?redirect=${encodeURIComponent('/leaderboard')}`)
 const progressPercent = computed(() => {
@@ -432,7 +433,7 @@ async function loadLeaderboard(mode: StatsMode = leaderboardMode.value, options:
 }
 
 async function loadHistory(mode: StatsMode = historyMode.value, options: { background?: boolean } = {}) {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     history.value = []
     historyError.value = null
     isLoadingHistory.value = false
@@ -451,7 +452,7 @@ async function loadHistory(mode: StatsMode = historyMode.value, options: { backg
     historyError.value = null
   }
   try {
-    const response = await apiGetMatchHistory(mode, 10, userStore.getToken)
+    const response = await apiGetMatchHistory(mode, 10, authToken.value)
     historyCache.value[mode] = response.results
     if (historyMode.value === mode) {
       history.value = response.results
@@ -472,7 +473,7 @@ async function loadHistory(mode: StatsMode = historyMode.value, options: { backg
 }
 
 async function loadSummary() {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     summary.value = null
     summaryError.value = null
     isLoadingSummary.value = false
@@ -482,7 +483,7 @@ async function loadSummary() {
   isLoadingSummary.value = true
   summaryError.value = null
   try {
-    summary.value = await apiGetStatsSummary(userStore.getToken)
+    summary.value = await apiGetStatsSummary(authToken.value)
   } catch (error) {
     summaryError.value = error instanceof Error ? error.message : 'Could not load achievements and progression.'
   } finally {

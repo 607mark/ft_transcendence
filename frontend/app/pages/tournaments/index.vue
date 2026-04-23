@@ -232,7 +232,8 @@ const createForm = reactive<TournamentCreatePayload>({
   seed_mode: 'join_order'
 })
 
-const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const isStaff = computed(() => Boolean(userStore.getUser.is_staff))
 const maxPlayerOptions = computed(() =>
   playerCountOptions.filter((count) => count >= createForm.min_players)
@@ -298,7 +299,7 @@ async function loadTournaments() {
   isLoading.value = true
   errorMessage.value = null
   try {
-    tournaments.value = await apiListTournaments(userStore.getToken || undefined)
+    tournaments.value = await apiListTournaments(authToken.value || undefined)
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Could not load tournaments.'
   } finally {
@@ -307,7 +308,7 @@ async function loadTournaments() {
 }
 
 async function registerTournament(id: number) {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before registering for tournaments.',
@@ -319,7 +320,7 @@ async function registerTournament(id: number) {
 
   pendingTournamentId.value = id
   try {
-    await apiRegisterTournament(id, userStore.getToken)
+    await apiRegisterTournament(id, authToken.value)
     toast.add({
       title: 'Registered',
       description: 'You are now registered for the tournament.',
@@ -340,11 +341,11 @@ async function registerTournament(id: number) {
 }
 
 async function unregisterTournament(id: number) {
-  if (!userStore.getToken) return
+  if (!authToken.value) return
 
   pendingTournamentId.value = id
   try {
-    await apiUnregisterTournament(id, userStore.getToken)
+    await apiUnregisterTournament(id, authToken.value)
     toast.add({
       title: 'Registration removed',
       description: 'You are no longer registered for the tournament.',
@@ -365,7 +366,7 @@ async function unregisterTournament(id: number) {
 }
 
 async function createTournament() {
-  if (!userStore.getToken || !isStaff.value || !canCreateTournament.value) return
+  if (!authToken.value || !isStaff.value || !canCreateTournament.value) return
 
   isCreatingTournament.value = true
   try {
@@ -377,7 +378,7 @@ async function createTournament() {
         start_mode: createForm.start_mode,
         seed_mode: createForm.seed_mode
       },
-      userStore.getToken
+      authToken.value
     )
     toast.add({
       title: 'Tournament created',
