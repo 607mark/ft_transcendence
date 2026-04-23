@@ -100,11 +100,7 @@ const knownUserStatuses = computed<Record<number, 'friend' | 'incoming' | 'outgo
 })
 
 const shouldShowUserSearchResults = computed(() => {
-  return requestUsername.value.trim().length >= 2 && (
-    isSearchingUsers.value ||
-    !!userSearchError.value ||
-    userSearchResults.value.length > 0
-  )
+  return requestUsername.value.trim().length >= 2
 })
 
 function presenceColor(isOnline: boolean) {
@@ -252,7 +248,9 @@ async function runUserSearch(query: string) {
   userSearchError.value = null
 
   try {
-    userSearchResults.value = await apiSearchUsers(trimmedQuery, store.getToken)
+    const results = await apiSearchUsers(trimmedQuery, store.getToken)
+    if (searchRequestId !== latestSearchRequestId) return
+    userSearchResults.value = results
   } catch (err) {
     if (searchRequestId !== latestSearchRequestId) return
     userSearchResults.value = []

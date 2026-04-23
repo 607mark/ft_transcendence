@@ -168,6 +168,29 @@ class UserSearchTests(APITestCase):
 		self.assertEqual(response.status_code, status.HTTP_200_OK)
 		self.assertEqual(len(response.data), 2)
 
+	def test_user_search_keeps_username_matches_without_profile(self):
+		requester = User.objects.create_user(
+			username="lookup",
+			email="lookup@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=requester)
+		token = Token.objects.create(user=requester)
+
+		user_without_profile = User.objects.create_user(
+			username="lookuptarget",
+			email="lookuptarget@example.com",
+			password="Passw0rd!",
+		)
+
+		response = self.client.get(
+			"/api/v1/users/search?q=lookup",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_200_OK)
+		self.assertIn(user_without_profile.id, [item["id"] for item in response.data])
+
 	def test_user_search_rejects_blank_query(self):
 		requester = User.objects.create_user(
 			username="blanktester",

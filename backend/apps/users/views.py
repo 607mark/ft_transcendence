@@ -265,15 +265,15 @@ class UserSearchView(APIView):
 		query = serializer.validated_data["q"]
 		limit = serializer.validated_data["limit"]
 		now = timezone.now()
+		username_match_ids = User.objects.filter(username__icontains=query).values_list("id", flat=True)
+		profile_match_ids = Profile.objects.filter(display_name__icontains=query).values_list("user_id", flat=True)
 
 		users = (
 			User.objects.select_related("profile")
-			.filter(
-				Q(username__icontains=query) | Q(profile__display_name__icontains=query)
-			)
+			.filter(Q(id__in=username_match_ids) | Q(id__in=profile_match_ids))
 			.exclude(id=request.user.id)
 			.order_by("username")
-			.distinct()[:limit]
+			[:limit]
 		)
 
 		return Response([_user_payload(user, _get_profile_or_none(user), now, request) for user in users])
