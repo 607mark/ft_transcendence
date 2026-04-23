@@ -2,7 +2,7 @@ import { useUserStore } from '@/stores/user';
 
 export default defineNuxtPlugin(() => {
     const store = useUserStore();
-    store.setTokenRetrieveProfile()
+    void store.setTokenRetrieveProfile()
 /*    store.retrievePersistedData();
     store.fetchProfile();
     */

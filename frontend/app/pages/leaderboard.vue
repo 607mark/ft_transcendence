@@ -1,6 +1,27 @@
 <template>
-  <div class="stats-page">
-    <section class="stats-shell">
+  <div class="leaderboard-page" :class="{ 'leaderboard-page-dark': isDark }">
+    <UPageHero
+      :ui="{ container: 'flex flex-col lg:grid py-8 sm:py-10 lg:py-12 gap-6 sm:gap-y-8' }"
+      title="Leaderboard"
+      description="Top players ranked by match performance, plus your match history and achievements."
+    >
+      <template #top>
+        <HeroBackground />
+      </template>
+    </UPageHero>
+
+    <UContainer class="py-8 sm:py-10">
+      <div class="mb-4">
+        <UButton
+          icon="i-lucide-arrow-left"
+          label="Home"
+          color="neutral"
+          variant="ghost"
+          to="/"
+        />
+      </div>
+
+      <div class="flex flex-col gap-6">
       <div class="page-tabs">
         <button
           v-for="tab in sectionTabs"
@@ -243,7 +264,8 @@
           </div>
         </div>
       </section>
-    </section>
+      </div>
+    </UContainer>
   </div>
 </template>
 
@@ -277,6 +299,8 @@ const sectionTabs = [
 ]
 
 const userStore = useUserStore()
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value === 'dark')
 const activeSection = ref<(typeof sectionTabs)[number]['value']>('leaderboard')
 
 const leaderboardMode = ref<StatsMode>('all')
@@ -307,7 +331,8 @@ const leaderboardError = ref<string | null>(null)
 const historyError = ref<string | null>(null)
 const summaryError = ref<string | null>(null)
 
-const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const loginLink = computed(() => `/login?redirect=${encodeURIComponent('/leaderboard')}`)
 const signupLink = computed(() => `/signup?redirect=${encodeURIComponent('/leaderboard')}`)
 const progressPercent = computed(() => {
@@ -408,7 +433,7 @@ async function loadLeaderboard(mode: StatsMode = leaderboardMode.value, options:
 }
 
 async function loadHistory(mode: StatsMode = historyMode.value, options: { background?: boolean } = {}) {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     history.value = []
     historyError.value = null
     isLoadingHistory.value = false
@@ -427,7 +452,7 @@ async function loadHistory(mode: StatsMode = historyMode.value, options: { backg
     historyError.value = null
   }
   try {
-    const response = await apiGetMatchHistory(mode, 10, userStore.getToken)
+    const response = await apiGetMatchHistory(mode, 10, authToken.value)
     historyCache.value[mode] = response.results
     if (historyMode.value === mode) {
       history.value = response.results
@@ -448,7 +473,7 @@ async function loadHistory(mode: StatsMode = historyMode.value, options: { backg
 }
 
 async function loadSummary() {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     summary.value = null
     summaryError.value = null
     isLoadingSummary.value = false
@@ -458,7 +483,7 @@ async function loadSummary() {
   isLoadingSummary.value = true
   summaryError.value = null
   try {
-    summary.value = await apiGetStatsSummary(userStore.getToken)
+    summary.value = await apiGetStatsSummary(authToken.value)
   } catch (error) {
     summaryError.value = error instanceof Error ? error.message : 'Could not load achievements and progression.'
   } finally {
@@ -531,18 +556,73 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.stats-page {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #06060b 0%, #0a0a12 100%);
-  padding: 32px 16px 48px;
+.leaderboard-page {
+  --surface-border: #d8deec;
+  --surface-bg: rgba(255, 255, 255, 0.92);
+  --surface-bg-soft: rgba(248, 250, 252, 0.96);
+  --heading: #182130;
+  --text-muted: #5e6b82;
+  --control-border: #ccd6e4;
+  --control-bg: #eef2ff;
+  --control-hover: #e2e8ff;
+  --control-text: #243041;
+  --active-border: #667eea;
+  --active-bg: #dbe4ff;
+  --spinner-track: rgba(99, 102, 241, 0.18);
+  --spinner-top: #6366f1;
+  --state-error-border: color-mix(in srgb, #b42318 35%, var(--surface-border));
+  --rank-color: #b7791f;
+  --mode-online-bg: rgba(37, 99, 235, 0.14);
+  --mode-online-text: #1d4ed8;
+  --mode-tournament-bg: rgba(124, 58, 237, 0.12);
+  --mode-tournament-text: #7c3aed;
+  --result-win-bg: rgba(22, 163, 74, 0.12);
+  --result-win-text: #15803d;
+  --result-loss-bg: rgba(220, 38, 38, 0.12);
+  --result-loss-text: #b91c1c;
+  --result-draw-bg: rgba(100, 116, 139, 0.12);
+  --result-draw-text: #475569;
+  --progress-gradient: linear-gradient(90deg, #5cd4ff 0%, #9f7bff 100%);
+  --achievement-card-unlocked-border: color-mix(in srgb, #15803d 45%, var(--surface-border));
+  --achievement-card-unlocked-ring: 0 0 0 1px rgba(84, 166, 119, 0.12) inset;
+  --achievement-badge-bg: rgba(100, 116, 139, 0.12);
+  --achievement-badge-text: var(--text-muted);
+  --achievement-badge-unlocked-bg: rgba(22, 163, 74, 0.14);
+  --achievement-badge-unlocked-text: #15803d;
+  color: var(--heading);
 }
 
-.stats-shell {
-  width: min(1120px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
+.leaderboard-page-dark {
+  --surface-border: #1a1a2e;
+  --surface-bg: rgba(12, 12, 20, 0.92);
+  --surface-bg-soft: rgba(8, 8, 14, 0.78);
+  --heading: #f4f4ff;
+  --text-muted: #9b9bc7;
+  --control-border: #2e2e56;
+  --control-bg: #1d1d38;
+  --control-hover: #26264a;
+  --control-text: #f0f0ff;
+  --active-border: #7b7be0;
+  --active-bg: #2f2f58;
+  --spinner-track: rgba(165, 180, 252, 0.28);
+  --spinner-top: #a5b4fc;
+  --state-error-border: color-mix(in srgb, #8d3c4d 42%, var(--surface-border));
+  --rank-color: #f7d774;
+  --mode-online-bg: rgba(26, 74, 95, 0.32);
+  --mode-online-text: #87d8ff;
+  --mode-tournament-bg: rgba(84, 46, 102, 0.32);
+  --mode-tournament-text: #d9a3ff;
+  --result-win-bg: rgba(32, 99, 63, 0.32);
+  --result-win-text: #9bffb4;
+  --result-loss-bg: rgba(112, 38, 59, 0.32);
+  --result-loss-text: #ffb1c3;
+  --result-draw-bg: rgba(89, 89, 125, 0.32);
+  --result-draw-text: #d3d3f0;
+  --achievement-card-unlocked-ring: 0 0 0 1px rgba(41, 122, 71, 0.16) inset;
+  --achievement-badge-bg: rgba(89, 89, 125, 0.2);
+  --achievement-badge-text: #d3d3f0;
+  --achievement-badge-unlocked-bg: rgba(41, 122, 71, 0.22);
+  --achievement-badge-unlocked-text: #a8ffca;
 }
 
 .page-tabs {
@@ -553,24 +633,24 @@ onMounted(() => {
 
 .content-card,
 .state-card {
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 16px;
-  background: rgba(12, 12, 20, 0.92);
-  color: #f4f4ff;
+  background: var(--surface-bg);
+  color: var(--heading);
 }
 
 .section-header h2,
 .state-title,
 .history-title {
   margin: 8px 0;
-  color: #f4f4ff;
+  color: var(--heading);
 }
 
 .section-copy,
 .state-copy,
 .history-date {
   margin: 0;
-  color: #9b9bc7;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
@@ -586,8 +666,8 @@ onMounted(() => {
   width: 14px;
   height: 14px;
   border-radius: 999px;
-  border: 2px solid rgba(165, 180, 252, 0.28);
-  border-top-color: #a5b4fc;
+  border: 2px solid var(--spinner-track);
+  border-top-color: var(--spinner-top);
   animation: stats-spin 0.8s linear infinite;
 }
 
@@ -597,10 +677,10 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   padding: 10px 14px;
-  border: 1px solid #2e2e56;
+  border: 1px solid var(--control-border);
   border-radius: 10px;
-  background: #1d1d38;
-  color: #f0f0ff;
+  background: var(--control-bg);
+  color: var(--control-text);
   font-family: monospace;
   font-size: 13px;
   text-decoration: none;
@@ -610,7 +690,7 @@ onMounted(() => {
 
 .action-button:hover,
 .tab-button:hover {
-  background: #26264a;
+  background: var(--control-hover);
 }
 
 .action-button-secondary {
@@ -623,7 +703,7 @@ onMounted(() => {
 }
 
 .state-card-error {
-  border-color: #4a1f2c;
+  border-color: var(--state-error-border);
 }
 
 .section-header {
@@ -641,8 +721,8 @@ onMounted(() => {
 }
 
 .tab-button-active {
-  border-color: #7b7be0;
-  background: #2f2f58;
+  border-color: var(--active-border);
+  background: var(--active-bg);
 }
 
 .leaderboard-table {
@@ -657,17 +737,17 @@ onMounted(() => {
   gap: 12px;
   align-items: center;
   padding: 14px 16px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 12px;
-  background: rgba(8, 8, 14, 0.78);
-  color: #d8d8ee;
+  background: var(--surface-bg-soft);
+  color: var(--control-text);
   font-family: monospace;
   font-size: 13px;
 }
 
 .leaderboard-row-head {
-  background: rgba(20, 20, 34, 0.92);
-  color: #8e8eb8;
+  background: color-mix(in srgb, var(--surface-bg-soft) 88%, var(--surface-border));
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -675,11 +755,11 @@ onMounted(() => {
 .rank-cell {
   font-size: 18px;
   font-weight: 700;
-  color: #f7d774;
+  color: var(--rank-color);
 }
 
 .player-cell {
-  color: #f4f4ff;
+  color: var(--heading);
   font-weight: 600;
 }
 
@@ -690,9 +770,9 @@ onMounted(() => {
 
 .history-card {
   padding: 18px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 14px;
-  background: rgba(8, 8, 14, 0.78);
+  background: var(--surface-bg-soft);
 }
 
 .history-card-top {
@@ -718,32 +798,32 @@ onMounted(() => {
   border-radius: 999px;
   font-size: 12px;
   font-family: monospace;
-  border: 1px solid #2e2e56;
+  border: 1px solid var(--control-border);
 }
 
 .mode-pill-online {
-  background: rgba(26, 74, 95, 0.32);
-  color: #87d8ff;
+  background: var(--mode-online-bg);
+  color: var(--mode-online-text);
 }
 
 .mode-pill-tournament {
-  background: rgba(84, 46, 102, 0.32);
-  color: #d9a3ff;
+  background: var(--mode-tournament-bg);
+  color: var(--mode-tournament-text);
 }
 
 .result-pill-win {
-  background: rgba(32, 99, 63, 0.32);
-  color: #9bffb4;
+  background: var(--result-win-bg);
+  color: var(--result-win-text);
 }
 
 .result-pill-loss {
-  background: rgba(112, 38, 59, 0.32);
-  color: #ffb1c3;
+  background: var(--result-loss-bg);
+  color: var(--result-loss-text);
 }
 
 .result-pill-draw {
-  background: rgba(89, 89, 125, 0.32);
-  color: #d3d3f0;
+  background: var(--result-draw-bg);
+  color: var(--result-draw-text);
 }
 
 .history-grid {
@@ -759,7 +839,7 @@ onMounted(() => {
 }
 
 .meta-label {
-  color: #6e6ea0;
+  color: var(--text-muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 11px;
@@ -779,9 +859,9 @@ onMounted(() => {
 
 .progress-card,
 .achievement-card {
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 14px;
-  background: rgba(8, 8, 14, 0.78);
+  background: var(--surface-bg-soft);
   padding: 18px;
 }
 
@@ -796,14 +876,14 @@ onMounted(() => {
 .progress-title,
 .achievement-title {
   margin: 6px 0 0;
-  color: #f4f4ff;
+  color: var(--heading);
 }
 
 .progress-target,
 .progress-copy,
 .achievement-copy {
   margin: 0;
-  color: #9b9bc7;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
@@ -812,15 +892,15 @@ onMounted(() => {
   width: 100%;
   height: 12px;
   border-radius: 999px;
-  background: rgba(28, 28, 46, 0.95);
+  background: color-mix(in srgb, var(--surface-bg-soft) 70%, var(--surface-border));
   overflow: hidden;
-  border: 1px solid #222245;
+  border: 1px solid var(--surface-border);
 }
 
 .progress-fill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #5cd4ff 0%, #9f7bff 100%);
+  background: var(--progress-gradient);
 }
 
 .progress-stats-grid,
@@ -845,8 +925,8 @@ onMounted(() => {
 }
 
 .achievement-card-unlocked {
-  border-color: #24503b;
-  box-shadow: 0 0 0 1px rgba(84, 166, 119, 0.12) inset;
+  border-color: var(--achievement-card-unlocked-border);
+  box-shadow: var(--achievement-card-unlocked-ring);
 }
 
 .achievement-badge {
@@ -857,15 +937,15 @@ onMounted(() => {
   border-radius: 999px;
   font-size: 12px;
   font-family: monospace;
-  border: 1px solid #2e2e56;
-  color: #d3d3f0;
-  background: rgba(89, 89, 125, 0.2);
+  border: 1px solid var(--control-border);
+  color: var(--achievement-badge-text);
+  background: var(--achievement-badge-bg);
 }
 
 .achievement-badge-unlocked {
-  border-color: #2d6c49;
-  color: #a8ffca;
-  background: rgba(41, 122, 71, 0.22);
+  border-color: var(--achievement-card-unlocked-border);
+  color: var(--achievement-badge-unlocked-text);
+  background: var(--achievement-badge-unlocked-bg);
 }
 
 @media (max-width: 860px) {

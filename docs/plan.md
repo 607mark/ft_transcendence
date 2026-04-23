@@ -38,7 +38,7 @@ Goal: Everyone knows what to build, dev environment works, game rules defined
 ### Frontend Team (4 tasks)
 | Ticket | What | Output | Depends On |
 |--------|------|--------|------------|
-| W1-FE-01 | Svelte project setup | Running Svelte app with .env | - |
+| W1-FE-01 | Nuxt project setup | Running Nuxt app with .env | - |
 | W1-FE-02 | Base layout | Nav bar + footer shell | W1-FE-01 |
 | W1-FE-03 | Health check integration | UI shows backend status | W1-BE-03 |
 | W1-FE-04 | Temp styling | Basic CSS (can change later) | W1-FE-01 |

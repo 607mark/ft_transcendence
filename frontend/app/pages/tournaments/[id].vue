@@ -1,18 +1,27 @@
 <template>
-  <div class="tournament-detail-page">
-    <section class="tournament-detail-shell">
-      <div class="detail-header-card">
-        <div>
-          <p class="page-eyebrow">Tournament detail</p>
-          <h1 v-if="tournament">{{ tournament.name }}</h1>
-          <h1 v-else>Tournament</h1>
-          <p class="page-copy">
-            Review the bracket, current registrations, and your participation state.
-          </p>
-        </div>
-        <NuxtLink to="/tournaments" class="nav-link">Back to tournaments</NuxtLink>
+  <div class="tournament-detail-page" :class="{ 'tournament-detail-page-dark': isDark }">
+    <UPageHero
+      :ui="{ container: 'flex flex-col lg:grid py-8 sm:py-10 lg:py-12 gap-6 sm:gap-y-8' }"
+      :title="heroTitle"
+      description="Review the bracket, current registrations, and your participation state."
+    >
+      <template #top>
+        <HeroBackground />
+      </template>
+    </UPageHero>
+
+    <UContainer class="py-8 sm:py-10">
+      <div class="mb-6">
+        <UButton
+          icon="i-lucide-arrow-left"
+          :label="tournamentBackLabel"
+          color="neutral"
+          variant="ghost"
+          :to="tournamentBackDest"
+        />
       </div>
 
+      <div class="flex flex-col gap-5">
       <div v-if="errorMessage" class="state-card state-card-error">
         <p class="state-title">Could not load tournament</p>
         <p class="state-copy">{{ errorMessage }}</p>
@@ -175,7 +184,8 @@
           </div>
         </section>
       </template>
-    </section>
+      </div>
+    </UContainer>
   </div>
 </template>
 
@@ -198,6 +208,8 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 const userStore = useUserStore()
+const colorMode = useColorMode()
+const isDark = computed(() => colorMode.value === 'dark')
 
 const tournament = ref<TournamentDetail | null>(null)
 const isLoading = ref(true)
@@ -206,8 +218,22 @@ const isLaunchingMatch = ref(false)
 const errorMessage = ref<string | null>(null)
 
 const tournamentId = computed(() => Number(route.params.id))
-const isLoggedIn = computed(() => Boolean(userStore.getToken))
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const isStaff = computed(() => Boolean(userStore.getUser.is_staff))
+const heroTitle = computed(() =>
+  tournament.value ? `Tournament #${tournament.value.id}: ${tournament.value.name}` : 'Tournament'
+)
+
+const SAFE_BACK_RE = /^\/game(\?.*)?$/
+const tournamentBackDest = computed(() => {
+  const back = route.query.back
+  if (typeof back === 'string' && SAFE_BACK_RE.test(back)) return back
+  return '/tournaments'
+})
+const tournamentBackLabel = computed(() =>
+  SAFE_BACK_RE.test(String(route.query.back ?? '')) ? 'Game lobby' : 'Tournaments'
+)
 
 function statusLabel(status: TournamentSummary['status']) {
   switch (status) {
@@ -295,7 +321,7 @@ async function loadTournament() {
   isLoading.value = true
   errorMessage.value = null
   try {
-    tournament.value = await apiGetTournament(tournamentId.value, userStore.getToken || undefined)
+    tournament.value = await apiGetTournament(tournamentId.value, authToken.value || undefined)
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : 'Could not load tournament.'
   } finally {
@@ -304,29 +330,32 @@ async function loadTournament() {
 }
 
 async function register() {
-  if (!userStore.getToken) {
+  if (!authToken.value) {
     toast.add({
       title: 'Login required',
       description: 'You need to log in before registering for tournaments.',
-      color: 'warning'
+      color: 'warning',
+      duration: 5000
     })
     return
   }
 
   isMutating.value = true
   try {
-    await apiRegisterTournament(tournamentId.value, userStore.getToken)
+    await apiRegisterTournament(tournamentId.value, authToken.value)
     toast.add({
       title: 'Registered',
       description: 'You are now registered for the tournament.',
-      color: 'success'
+      color: 'success',
+      duration: 4000
     })
     await loadTournament()
   } catch (error) {
     toast.add({
       title: 'Registration failed',
       description: error instanceof Error ? error.message : 'Could not register for the tournament.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isMutating.value = false
@@ -334,22 +363,24 @@ async function register() {
 }
 
 async function unregister() {
-  if (!userStore.getToken) return
+  if (!authToken.value) return
 
   isMutating.value = true
   try {
-    await apiUnregisterTournament(tournamentId.value, userStore.getToken)
+    await apiUnregisterTournament(tournamentId.value, authToken.value)
     toast.add({
       title: 'Registration removed',
       description: 'You are no longer registered for the tournament.',
-      color: 'success'
+      color: 'success',
+      duration: 4000
     })
     await loadTournament()
   } catch (error) {
     toast.add({
       title: 'Could not leave tournament',
       description: error instanceof Error ? error.message : 'Could not leave the tournament.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isMutating.value = false
@@ -357,23 +388,25 @@ async function unregister() {
 }
 
 async function startTournament() {
-  if (!userStore.getToken || !isStaff.value) {
+  if (!authToken.value || !isStaff.value) {
     return
   }
 
   isMutating.value = true
   try {
-    tournament.value = await apiStartTournament(tournamentId.value, userStore.getToken)
+    tournament.value = await apiStartTournament(tournamentId.value, authToken.value)
     toast.add({
       title: 'Tournament started',
       description: 'Bracket generation completed and matches are now assigned.',
-      color: 'success'
+      color: 'success',
+      duration: 4000
     })
   } catch (error) {
     toast.add({
       title: 'Could not start tournament',
       description: error instanceof Error ? error.message : 'Tournament start failed.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isMutating.value = false
@@ -381,19 +414,20 @@ async function startTournament() {
 }
 
 async function playAssignedMatch() {
-  if (!userStore.getToken || assignedMatchId.value === null) {
+  if (!authToken.value || assignedMatchId.value === null) {
     return
   }
 
   isLaunchingMatch.value = true
   try {
-    const payload = await apiCreateTournamentMatchRoom(assignedMatchId.value, userStore.getToken)
+    const payload = await apiCreateTournamentMatchRoom(assignedMatchId.value, authToken.value)
     await router.push(`/game?room=${encodeURIComponent(payload.room_code)}`)
   } catch (error) {
     toast.add({
       title: 'Could not open match room',
       description: error instanceof Error ? error.message : 'Could not open the assigned tournament match.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isLaunchingMatch.value = false
@@ -414,80 +448,89 @@ watch(tournamentId, () => {
 
 <style scoped>
 .tournament-detail-page {
-  min-height: 100vh;
-  background: linear-gradient(180deg, #06060b 0%, #0a0a12 100%);
-  padding: 32px 16px 48px;
+  --surface-border: #d8deec;
+  --surface-bg: rgba(255, 255, 255, 0.92);
+  --surface-bg-soft: rgba(248, 250, 252, 0.96);
+  --heading: #182130;
+  --text-muted: #5e6b82;
+  --text-subtle: #7f8aa3;
+  --control-border: #ccd6e4;
+  --control-bg: #eef2ff;
+  --control-hover: #e2e8ff;
+  --control-text: #243041;
+  --status-open: #1f7a52;
+  --status-progress: #9a6700;
+  --status-finished: #6a4fb0;
+  --state-error-border: color-mix(in srgb, #b42318 35%, var(--surface-border));
+  --entry-seed-color: #9a6700;
 }
 
-.tournament-detail-shell {
-  width: min(1180px, 100%);
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
+.tournament-detail-page-dark {
+  --surface-border: #1a1a2e;
+  --surface-bg: rgba(12, 12, 20, 0.92);
+  --surface-bg-soft: rgba(8, 8, 14, 0.85);
+  --heading: #f4f4ff;
+  --text-muted: #9b9bc7;
+  --text-subtle: #8f8fb5;
+  --control-border: #2e2e56;
+  --control-bg: #1d1d38;
+  --control-hover: #26264a;
+  --control-text: #f0f0ff;
+  --status-open: #8ee4bf;
+  --status-progress: #ffd166;
+  --status-finished: #cdb4ff;
+  --state-error-border: color-mix(in srgb, #8d3c4d 42%, var(--surface-border));
+  --entry-seed-color: #ffd166;
 }
 
-.detail-header-card,
 .overview-card,
 .content-card,
 .state-card {
   padding: 22px;
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 16px;
-  background: rgba(12, 12, 20, 0.92);
-  color: #f4f4ff;
+  background: var(--surface-bg);
+  color: var(--heading);
 }
 
-.detail-header-card {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 16px;
-}
-
-.page-eyebrow,
 .meta-label {
   margin: 0;
-  color: #6e6ea0;
+  color: var(--text-subtle);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 12px;
 }
 
-.detail-header-card h1,
 .section-header h2 {
   margin: 8px 0;
 }
 
-.page-copy,
 .state-copy,
 .hint-copy,
 .winner-copy,
 .personal-copy {
   margin: 0;
-  color: #9b9bc7;
+  color: var(--text-muted);
   line-height: 1.5;
 }
 
-.nav-link,
 .action-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   padding: 10px 14px;
-  border: 1px solid #2e2e56;
+  border: 1px solid var(--control-border);
   border-radius: 10px;
-  background: #1d1d38;
-  color: #f0f0ff;
+  background: var(--control-bg);
+  color: var(--control-text);
   font-family: monospace;
   font-size: 13px;
   text-decoration: none;
   cursor: pointer;
 }
 
-.nav-link:hover,
 .action-button:hover {
-  background: #26264a;
+  background: var(--control-hover);
 }
 
 .action-button:disabled {
@@ -500,7 +543,7 @@ watch(tournamentId, () => {
 }
 
 .state-card-error {
-  border-color: #4a1f2c;
+  border-color: var(--state-error-border);
 }
 
 .state-title {
@@ -536,7 +579,7 @@ watch(tournamentId, () => {
 .entry-meta,
 .entry-match,
 .match-status {
-  color: #8f8fb5;
+  color: var(--text-subtle);
   font-size: 13px;
 }
 
@@ -549,9 +592,9 @@ watch(tournamentId, () => {
 .overview-item,
 .entry-card,
 .match-card {
-  border: 1px solid #1a1a2e;
+  border: 1px solid var(--surface-border);
   border-radius: 12px;
-  background: rgba(8, 8, 14, 0.85);
+  background: var(--surface-bg-soft);
 }
 
 .overview-item {
@@ -573,18 +616,18 @@ watch(tournamentId, () => {
 }
 
 .status-open {
-  border-color: #2d5d4f;
-  color: #8ee4bf;
+  border-color: color-mix(in srgb, var(--status-open) 45%, transparent);
+  color: var(--status-open);
 }
 
 .status-in_progress {
-  border-color: #66551f;
-  color: #ffd166;
+  border-color: color-mix(in srgb, var(--status-progress) 45%, transparent);
+  color: var(--status-progress);
 }
 
 .status-finished {
-  border-color: #4d3f69;
-  color: #cdb4ff;
+  border-color: color-mix(in srgb, var(--status-finished) 45%, transparent);
+  color: var(--status-finished);
 }
 
 .card-title {
@@ -607,7 +650,7 @@ watch(tournamentId, () => {
 }
 
 .empty-inline {
-  color: #8f8fb5;
+  color: var(--text-muted);
 }
 
 .entries-list {
@@ -636,7 +679,7 @@ watch(tournamentId, () => {
 }
 
 .entry-seed {
-  color: #ffd166;
+  color: var(--entry-seed-color);
   font-size: 13px;
 }
 
@@ -653,7 +696,7 @@ watch(tournamentId, () => {
 }
 
 .round-header {
-  color: #c8c8e8;
+  color: var(--heading);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-size: 12px;
@@ -684,16 +727,16 @@ watch(tournamentId, () => {
   align-items: center;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(14, 14, 24, 0.92);
+  background: color-mix(in srgb, var(--surface-bg-soft) 90%, var(--surface-border));
 }
 
 .participant-row-empty {
-  color: #5f5f80;
+  color: var(--text-muted);
 }
 
 .participant-row-winner {
-  border: 1px solid #66551f;
-  color: #ffe29a;
+  border: 1px solid color-mix(in srgb, var(--status-progress) 45%, var(--surface-border));
+  color: var(--status-progress);
 }
 
 .participant-name {
@@ -711,7 +754,6 @@ watch(tournamentId, () => {
 }
 
 @media (max-width: 768px) {
-  .detail-header-card,
   .section-header,
   .overview-topline,
   .entry-card,

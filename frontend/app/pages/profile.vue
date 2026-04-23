@@ -96,7 +96,8 @@ async function handleFileSubmit() {
     toast.add({
       title: 'Choose an avatar first',
       description: 'Select an image file before uploading.',
-      color: 'warning'
+      color: 'warning',
+      duration: 4000
     })
     return;
   }
@@ -126,7 +127,8 @@ async function handleFileSubmit() {
       toast.add({
         title: 'Avatar updated',
         description: 'Your new avatar was uploaded successfully.',
-        color: 'success'
+        color: 'success',
+        duration: 4000
       })
     }
     else
@@ -136,7 +138,8 @@ async function handleFileSubmit() {
       toast.add({
         title: 'Upload failed',
         description: errorText || `Request failed with status ${response.status}.`,
-        color: 'error'
+        color: 'error',
+        duration: 6000
       })
     }
   }
@@ -147,7 +150,8 @@ async function handleFileSubmit() {
     toast.add({
       title: 'Network error',
       description: 'Unable to upload avatar right now. Try again in a moment.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   }
   finally
@@ -174,7 +178,8 @@ async function handleFileChange(event: Event) {
     toast.add({
       title: 'Unsupported avatar format',
       description: 'Allowed formats are PNG, JPG/JPEG, and WEBP.',
-      color: 'error'
+      color: 'error',
+      duration: 5000
     })
     return
   }
@@ -184,7 +189,8 @@ async function handleFileChange(event: Event) {
     toast.add({
       title: 'Avatar is too large',
       description: 'Avatar must be 2MB or smaller.',
-      color: 'error'
+      color: 'error',
+      duration: 5000
     })
     return
   }
@@ -197,7 +203,8 @@ async function handleFileChange(event: Event) {
       toast.add({
         title: 'Avatar dimensions are too large',
         description: 'Avatar must be at most 1024x1024 pixels.',
-        color: 'error'
+        color: 'error',
+        duration: 5000
       })
       return
     }
@@ -209,7 +216,8 @@ async function handleFileChange(event: Event) {
     toast.add({
       title: 'Invalid image file',
       description: 'Please choose a valid PNG, JPG/JPEG, or WEBP image.',
-      color: 'error'
+      color: 'error',
+      duration: 5000
     })
   }
 }
@@ -241,7 +249,8 @@ async function handleAvatarRemove() {
       toast.add({
         title: 'Avatar removed',
         description: 'Your avatar was removed successfully.',
-        color: 'success'
+        color: 'success',
+        duration: 4000
       })
       return
     }
@@ -250,14 +259,16 @@ async function handleAvatarRemove() {
     toast.add({
       title: 'Could not remove avatar',
       description: errorText || `Request failed with status ${response.status}.`,
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   }
   catch {
     toast.add({
       title: 'Network error',
       description: 'Unable to remove avatar right now. Try again in a moment.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   }
   finally {
@@ -299,7 +310,8 @@ async function onSubmit() {
       toast.add({
         title: 'Profile updated',
         description: 'Your changes were saved successfully.',
-        color: 'success'
+        color: 'success',
+        duration: 4000
       })
     }
     else if (status === 400)
@@ -309,7 +321,8 @@ async function onSubmit() {
       toast.add({
         title: 'Could not update profile',
         description: responseData || 'Please check your input and try again.',
-        color: 'error'
+        color: 'error',
+        duration: 6000
       })
     }
     else
@@ -317,7 +330,8 @@ async function onSubmit() {
       toast.add({
         title: 'Could not update profile',
         description: `Request failed with status ${status}.`,
-        color: 'error'
+        color: 'error',
+        duration: 6000
       })
     }
   }
@@ -327,7 +341,8 @@ async function onSubmit() {
     toast.add({
       title: 'Network error',
       description: 'Unable to save your profile right now. Try again in a moment.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   }
   finally
@@ -340,7 +355,7 @@ async function onSubmit() {
 <template>
   <UPageHero
     :ui="{ container: 'flex flex-col lg:grid py-4 sm:py-6 lg:py-8 gap-4 sm:gap-y-6' }"
-    title="Edit profile"
+    title="Edit Profile"
     description="Update your profile details, avatar, and public bio."
   >
     <template #top>
@@ -349,6 +364,15 @@ async function onSubmit() {
   </UPageHero>
 
   <UContainer class="py-6 sm:py-8">
+    <div class="max-w-3xl mx-auto mb-4">
+      <UButton
+        icon="i-lucide-arrow-left"
+        label="Back"
+        color="neutral"
+        variant="ghost"
+        @click="router.back()"
+      />
+    </div>
     <div class="max-w-3xl mx-auto">
       <UCard class="max-w-lg mx-auto">
       <div class="flex flex-col items-stretch gap-4 py-3">

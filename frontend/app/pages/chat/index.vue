@@ -17,6 +17,16 @@ definePageMeta({
   </UPageHero>
 
   <UContainer class="py-8 sm:py-10">
+    <div class="max-w-xl mx-auto mb-4">
+      <UButton
+        icon="i-lucide-arrow-left"
+        label="Home"
+        color="neutral"
+        variant="ghost"
+        to="/"
+      />
+    </div>
+
     <UCard class="max-w-xl mx-auto">
       <div class="flex flex-col gap-4 items-start">
         <p class="text-sm text-muted">

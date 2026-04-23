@@ -225,14 +225,17 @@ class GameRoom:
 				session.consumer.closed_by_replacement = True
 				await session.consumer.close()
 
-			if not session.connected and not resume_requested:
-				raise InvalidResumeError("Resume payload is required to restore a disconnected player.")
+			# Auto-resume: if the user is disconnected and reconnects without
+			# a resume payload, allow it — the auth token already proves
+			# identity.  A fresh browser tab won't have the last_tick data
+			# the resume payload carries, but it should still rejoin.
+			was_disconnected = not session.connected
 
 			self._cancel_disconnect_timeout(user_id)
 			session.consumer = consumer
 			session.connected = True
 			session.input_action = "stop"
-			resumed = resume_requested
+			resumed = resume_requested or was_disconnected
 		else:
 			if self.fixed_player_slots is not None:
 				player_number = self.fixed_player_slots.get(user_id)

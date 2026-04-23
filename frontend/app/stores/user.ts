@@ -32,6 +32,11 @@ export const useUserStore = defineStore('user', {
     getToken: (state) => state.token
   },    
   actions: {
+    clearSession()
+    {
+      this.$reset();
+      this.clearPersistedData();
+    },
     async retrievePersistedData()
     {
       const persistedUserId = localStorage.getItem("user_id")
@@ -75,13 +80,15 @@ export const useUserStore = defineStore('user', {
     async setTokenRetrieveProfile()
     {
       const token = localStorage.getItem("user_token")
-      if (token && token.length !== 0) 
-      {
-        this.token = token;
-        await this.fetchProfile();
+      if (!token || token.length === 0) {
+        this.clearSession();
+        return false;
       }
+
+      this.token = token;
+      return await this.fetchProfile();
     },
-    async signIn({token, user: {username, email, id, is_staff}} : {token: string, user: {username: string, email: string, id: number, is_staff: boolean}}) {
+    signIn({token, user: {username, email, id, is_staff}} : {token: string, user: {username: string, email: string, id: number, is_staff: boolean}}) {
       this.token = token;
       localStorage.setItem("user_token", token);
       this.user.username = username;
@@ -89,7 +96,7 @@ export const useUserStore = defineStore('user', {
       this.user.id = id;
       this.user.is_staff = is_staff;
       localStorage.setItem("user_is_staff", String(is_staff));
-      this.fetchProfile();
+      void this.fetchProfile();
     },
     async signOut(redirectFn: Function)
     {
@@ -110,44 +117,52 @@ export const useUserStore = defineStore('user', {
         console.log("error", err);
       }
       finally {
-        this.$reset();
-        this.clearPersistedData()
+        this.clearSession()
         redirectFn('/');
       }
     },
     async fetchProfile()
     {
-/*      if (!this.isLoggedIn)
-        return ;
-*/
+      if (!this.token) {
+        this.clearSession();
+        return false;
+      }
+
       try {
-        const data = await fetch("/api/v1/profile/me", {
+        const response = await fetch("/api/v1/profile/me", {
           headers: {
             "Authorization": `TOKEN ${this.token}`,
             "Content-Type": "application/json"
           },
         });
-        const status = data.status;
-        const dataJson = await data.json();
-        if (status == 200)
-        {
-          console.log("data on fetch profile", dataJson);
-          this.user.profile.display_name = dataJson.profile.display_name ?? "";
-          this.user.profile.bio = dataJson.profile.bio ?? "";
-          this.user.profile.avatarUrl = dataJson.profile.avatar_url ?? "";
-          this.user.username = dataJson.username ?? "";
-          this.user.email = dataJson.email ?? "";
-          this.user.id = dataJson.id ?? -1;
-          this.user.is_staff = Boolean(dataJson.is_staff);
-          this.persistData();
+
+        if (response.status === 401 || response.status === 403) {
+          this.clearSession();
+          console.log("fetch profile unauthorized, cleared local auth state", response.status);
+          return false;
         }
-        //add case for when the token is expired
-        //alert(status);
-        //alert(JSON.stringify(dataJson))
+
+        if (!response.ok) {
+          console.log("fetch profile failed", response.status);
+          return false;
+        }
+
+        const dataJson = await response.json();
+        console.log("data on fetch profile", dataJson);
+        this.user.profile.display_name = dataJson.profile.display_name ?? "";
+        this.user.profile.bio = dataJson.profile.bio ?? "";
+        this.user.profile.avatarUrl = dataJson.profile.avatar_url ?? "";
+        this.user.username = dataJson.username ?? "";
+        this.user.email = dataJson.email ?? "";
+        this.user.id = dataJson.id ?? -1;
+        this.user.is_staff = Boolean(dataJson.is_staff);
+        this.persistData();
+        return true;
       }
       catch (err)
       {
         console.log("error", err);
+        return false;
       }
     },
     async pingPresence()
@@ -167,8 +182,7 @@ export const useUserStore = defineStore('user', {
           return
         }
         if (response.status === 401 || response.status === 403) {
-          this.$reset()
-          this.clearPersistedData()
+          this.clearSession()
           console.log("presence ping unauthorized, cleared local auth state", response.status)
           return
         }

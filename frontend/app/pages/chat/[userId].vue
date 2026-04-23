@@ -248,7 +248,8 @@ async function loadMessages(showError = true) {
       toast.add({
         title: 'Could not load chat',
         description: err instanceof Error ? err.message : 'Try again in a moment.',
-        color: 'error'
+        color: 'error',
+        duration: 6000
       })
     }
   } finally {
@@ -268,7 +269,8 @@ async function sendMessage() {
     toast.add({
       title: 'Message is too long',
       description: 'Messages can have up to 280 characters.',
-      color: 'warning'
+      color: 'warning',
+      duration: 4000
     })
     return
   }
@@ -309,7 +311,8 @@ async function sendMessage() {
     toast.add({
       title: 'Could not send message',
       description: err instanceof Error ? err.message : 'Try again in a moment.',
-      color: 'error'
+      color: 'error',
+      duration: 6000
     })
   } finally {
     isSending.value = false
@@ -322,7 +325,8 @@ onMounted(async () => {
     toast.add({
       title: 'Invalid chat target',
       description: 'Choose a valid user to start chatting.',
-      color: 'warning'
+      color: 'warning',
+      duration: 5000
     })
     await router.replace('/chat')
     return
@@ -367,6 +371,16 @@ onBeforeUnmount(() => {
   </UPageHero>
 
   <UContainer class="py-6 sm:py-8">
+    <div class="max-w-3xl mx-auto mb-4">
+      <UButton
+        icon="i-lucide-arrow-left"
+        label="Chat"
+        color="neutral"
+        variant="ghost"
+        to="/chat"
+      />
+    </div>
+
     <UCard class="max-w-3xl mx-auto">
       <template #header>
         <div class="flex items-center gap-3 min-w-0">
