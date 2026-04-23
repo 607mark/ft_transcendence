@@ -14,10 +14,10 @@
       <div class="mb-6">
         <UButton
           icon="i-lucide-arrow-left"
-          label="Tournaments"
+          :label="tournamentBackLabel"
           color="neutral"
           variant="ghost"
-          to="/tournaments"
+          :to="tournamentBackDest"
         />
       </div>
 
@@ -222,6 +222,16 @@ const isLoggedIn = computed(() => Boolean(userStore.getToken))
 const isStaff = computed(() => Boolean(userStore.getUser.is_staff))
 const heroTitle = computed(() =>
   tournament.value ? `Tournament #${tournament.value.id}: ${tournament.value.name}` : 'Tournament'
+)
+
+const SAFE_BACK_RE = /^\/game(\?.*)?$/
+const tournamentBackDest = computed(() => {
+  const back = route.query.back
+  if (typeof back === 'string' && SAFE_BACK_RE.test(back)) return back
+  return '/tournaments'
+})
+const tournamentBackLabel = computed(() =>
+  SAFE_BACK_RE.test(String(route.query.back ?? '')) ? 'Game lobby' : 'Tournaments'
 )
 
 function statusLabel(status: TournamentSummary['status']) {

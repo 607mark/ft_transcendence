@@ -166,7 +166,7 @@ class TournamentRegistrationView(APIView):
 			if TournamentEntry.objects.filter(tournament=tournament, user=request.user).exists():
 				return Response({"detail": "User is already registered."}, status=status.HTTP_409_CONFLICT)
 
-			registered_count = TournamentEntry.objects.filter(tournament=tournament).count()
+			registered_count = TournamentEntry.objects.select_for_update().filter(tournament=tournament).count()
 			if registered_count >= tournament.max_players:
 				return Response({"detail": "Tournament is full."}, status=status.HTTP_409_CONFLICT)
 
