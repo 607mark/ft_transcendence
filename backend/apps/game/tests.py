@@ -1204,3 +1204,79 @@ class MatchHistoryApiTests(TestCase):
 		response = client.get("/api/v1/stats/history")
 
 		self.assertEqual(response.status_code, 401)
+
+
+@override_settings(SECRET_KEY="test-secret-key")
+class StatsSummaryApiTests(TestCase):
+	def setUp(self) -> None:
+		self.user_model = get_user_model()
+		self.user = self.user_model.objects.create_user(
+			username="summary_user",
+			email="summary_user@example.com",
+			password="Passw0rd!123",
+		)
+		self.token = Token.objects.create(user=self.user)
+		self.client = APIClient()
+		self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+	def test_summary_returns_counts_progress_and_achievements(self) -> None:
+		UserStats.objects.create(
+			user=self.user,
+			wins=7,
+			losses=8,
+			online_wins=2,
+			online_losses=8,
+			tournament_wins=5,
+			tournament_losses=0,
+		)
+		tournament = Tournament.objects.create(name="Winners Cup", min_players=4, max_players=4)
+		TournamentEntry.objects.create(
+			tournament=tournament,
+			user=self.user,
+			status=TournamentEntry.STATUS_WON,
+		)
+
+		response = self.client.get("/api/v1/stats/summary")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["wins"], 7)
+		self.assertEqual(response.data["losses"], 8)
+		self.assertEqual(response.data["total_matches"], 15)
+		self.assertEqual(response.data["online_matches"], 10)
+		self.assertEqual(response.data["tournament_matches"], 5)
+		self.assertEqual(response.data["progress"], {"current": 7, "target": 10})
+		self.assertEqual(
+			{item["key"]: item["unlocked"] for item in response.data["achievements"]},
+			{
+				"first_match": True,
+				"tournament_debut": True,
+				"tournament_winner": True,
+				"veteran": True,
+			},
+		)
+
+	def test_summary_defaults_to_zero_values_without_stats(self) -> None:
+		response = self.client.get("/api/v1/stats/summary")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["wins"], 0)
+		self.assertEqual(response.data["losses"], 0)
+		self.assertEqual(response.data["total_matches"], 0)
+		self.assertEqual(response.data["online_matches"], 0)
+		self.assertEqual(response.data["tournament_matches"], 0)
+		self.assertEqual(response.data["progress"], {"current": 0, "target": 5})
+		self.assertEqual(
+			{item["key"]: item["unlocked"] for item in response.data["achievements"]},
+			{
+				"first_match": False,
+				"tournament_debut": False,
+				"tournament_winner": False,
+				"veteran": False,
+			},
+		)
+
+	def test_summary_requires_authentication(self) -> None:
+		client = APIClient()
+		response = client.get("/api/v1/stats/summary")
+
+		self.assertEqual(response.status_code, 401)
