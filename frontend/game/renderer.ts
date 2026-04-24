@@ -72,10 +72,6 @@ export class Renderer {
     canvas.width  = CANVAS_WIDTH  * this.dpr;
     canvas.height = CANVAS_HEIGHT * this.dpr;
 
-    // Keep the CSS display size at logical pixels so layout is unaffected.
-    canvas.style.width  = `${CANVAS_WIDTH}px`;
-    canvas.style.height = `${CANVAS_HEIGHT}px`;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Could not get 2D canvas context');
     this.ctx = ctx;

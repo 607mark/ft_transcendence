@@ -1288,11 +1288,11 @@ watch(isLocalMode, () => {
   --danger-bg-hover: #38171e;
   --danger-text: #ffdbe0;
   --status-muted: #7d7da8;
-  --status-label-text: #4a4a70;
+  --status-label-text: #7070a0;
   --notice-text: #9b9bc7;
   --error-text: #ff8d8d;
-  --controls-text: #404060;
-  --controls-label-text: #2a2a4a;
+  --controls-text: #6e6ea0;
+  --controls-label-text: #54547a;
   --popup-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
   --backdrop-bg: rgba(2, 6, 23, 0.36);
 }
@@ -1777,6 +1777,8 @@ watch(isLocalMode, () => {
 
 .game-canvas {
   display: block;
+  width: min(800px, 100%);
+  aspect-ratio: 800 / 600;
   border: 1px solid var(--surface-border);
   border-radius: 6px;
 }
