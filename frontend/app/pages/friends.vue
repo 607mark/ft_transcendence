@@ -22,7 +22,7 @@ type FriendsPayload = {
 }
 
 const store = useUserStore()
-const toast = useToast()
+const toast = useAppToast()
 
 const isLoading = ref(true)
 const activeActionKey = ref<string | null>(null)
@@ -360,13 +360,13 @@ onMounted(async () => {
               <div class="flex items-center gap-3 min-w-0">
                 <UAvatar :src="user.avatar_url ?? ''" icon="i-lucide-user" size="md" />
                 <div class="min-w-0">
-                  <p class="font-medium text-sm truncate">
+                  <NuxtLink :to="`/users/${user.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                     {{ user.display_name || user.username }}
-                  </p>
+                  </NuxtLink>
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-xs text-muted truncate">
+                    <NuxtLink :to="`/users/${user.id}?back=/friends`" class="text-xs text-muted truncate hover:underline">
                       @{{ user.username }}
-                    </p>
+                    </NuxtLink>
                     <UBadge :color="presenceColor(user.is_online)" variant="soft" size="sm">
                       {{ presenceLabel(user.is_online) }}
                     </UBadge>
@@ -383,14 +383,6 @@ onMounted(async () => {
               </div>
 
               <div class="flex items-center gap-2">
-                <UButton
-                  label="View profile"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  icon="i-lucide-user-round"
-                  :to="`/users/${user.id}`"
-                />
                 <UButton
                   label="Add friend"
                   color="primary"
@@ -439,13 +431,13 @@ onMounted(async () => {
               <div class="flex items-center gap-3 min-w-0">
                 <UAvatar :src="friend.avatar_url ?? ''" icon="i-lucide-user" size="md" />
                 <div class="min-w-0">
-                  <p class="font-medium text-sm truncate">
+                  <NuxtLink :to="`/users/${friend.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                     {{ friend.display_name || friend.username }}
-                  </p>
+                  </NuxtLink>
                   <div class="flex flex-wrap items-center gap-2">
-                    <p class="text-xs text-muted truncate">
+                    <NuxtLink :to="`/users/${friend.id}?back=/friends`" class="text-xs text-muted truncate hover:underline">
                       @{{ friend.username }}
-                    </p>
+                    </NuxtLink>
                     <UBadge :color="presenceColor(friend.is_online)" variant="soft" size="sm">
                       {{ presenceLabel(friend.is_online) }}
                     </UBadge>
@@ -454,14 +446,6 @@ onMounted(async () => {
               </div>
 
               <div class="flex items-center gap-2">
-                <UButton
-                  label="View profile"
-                  color="neutral"
-                  variant="ghost"
-                  size="xs"
-                  icon="i-lucide-user-round"
-                  :to="`/users/${friend.id}`"
-                />
                 <UButton
                   label="Send message"
                   color="neutral"
@@ -517,11 +501,11 @@ onMounted(async () => {
                   <div class="flex items-center gap-3 min-w-0">
                     <UAvatar :src="request.avatar_url ?? ''" icon="i-lucide-user" size="md" />
                     <div class="min-w-0">
-                      <p class="font-medium text-sm truncate">
+                      <NuxtLink :to="`/users/${request.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                         {{ request.display_name || request.username }}
-                      </p>
+                      </NuxtLink>
                       <div class="flex flex-wrap items-center gap-2">
-                        <p class="text-xs text-muted truncate">@{{ request.username }}</p>
+                        <NuxtLink :to="`/users/${request.id}?back=/friends`" class="text-xs text-muted truncate hover:underline">@{{ request.username }}</NuxtLink>
                         <UBadge :color="presenceColor(request.is_online)" variant="soft" size="sm">
                           {{ presenceLabel(request.is_online) }}
                         </UBadge>
@@ -530,14 +514,6 @@ onMounted(async () => {
                   </div>
 
                   <div class="flex gap-2">
-                    <UButton
-                      label="View profile"
-                      color="neutral"
-                      variant="ghost"
-                      size="xs"
-                      icon="i-lucide-user-round"
-                      :to="`/users/${request.id}`"
-                    />
                     <UButton
                       label="Accept"
                       color="primary"
@@ -578,11 +554,11 @@ onMounted(async () => {
                   <div class="flex items-center gap-3 min-w-0">
                     <UAvatar :src="request.avatar_url ?? ''" icon="i-lucide-user" size="md" />
                     <div class="min-w-0">
-                      <p class="font-medium text-sm truncate">
+                      <NuxtLink :to="`/users/${request.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                         {{ request.display_name || request.username }}
-                      </p>
+                      </NuxtLink>
                       <div class="flex flex-wrap items-center gap-2">
-                        <p class="text-xs text-muted truncate">@{{ request.username }}</p>
+                        <NuxtLink :to="`/users/${request.id}?back=/friends`" class="text-xs text-muted truncate hover:underline">@{{ request.username }}</NuxtLink>
                         <UBadge :color="presenceColor(request.is_online)" variant="soft" size="sm">
                           {{ presenceLabel(request.is_online) }}
                         </UBadge>
@@ -591,14 +567,6 @@ onMounted(async () => {
                   </div>
 
                   <div class="flex gap-2">
-                    <UButton
-                      label="View profile"
-                      color="neutral"
-                      variant="ghost"
-                      size="xs"
-                      icon="i-lucide-user-round"
-                      :to="`/users/${request.id}`"
-                    />
                     <UButton
                       label="Cancel"
                       color="neutral"

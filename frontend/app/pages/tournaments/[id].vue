@@ -60,8 +60,8 @@
                 <strong>{{ seedModeLabel(tournament.seed_mode) }}</strong>
               </div>
             </div>
-            <p v-if="winnerEntryLabel" class="winner-copy">
-              Winner: <strong>{{ winnerEntryLabel }}</strong>
+            <p v-if="winnerEntry" class="winner-copy">
+              Winner: <NuxtLink :to="`/users/${winnerEntry.user.id}?back=/tournaments/${tournament.id}`" class="font-bold hover:underline">{{ winnerEntry.user.username }}</NuxtLink>
             </p>
           </article>
 
@@ -136,7 +136,9 @@
           <div v-else class="entries-list">
             <article v-for="entry in tournament.entries" :key="entry.id" class="entry-card">
               <div>
-                <p class="entry-name">{{ entry.user.username }}</p>
+                <p class="entry-name">
+                  <NuxtLink :to="`/users/${entry.user.id}?back=/tournaments/${tournament.id}`" class="hover:underline">{{ entry.user.username }}</NuxtLink>
+                </p>
                 <p class="entry-meta">Status: {{ entryStatusLabel(entry.status) }}</p>
               </div>
               <div class="entry-side">
@@ -175,7 +177,8 @@
                       'participant-row-winner': slot.participant?.result === 'win'
                     }"
                   >
-                    <span class="participant-name">{{ slot.participant?.username ?? 'TBD' }}</span>
+                    <NuxtLink v-if="slot.participant" :to="`/users/${slot.participant.user_id}?back=/tournaments/${tournament.id}`" class="participant-name hover:underline">{{ slot.participant.username }}</NuxtLink>
+                    <span v-else class="participant-name">TBD</span>
                     <span class="participant-score">{{ slot.participant?.score ?? '—' }}</span>
                   </div>
                 </div>
@@ -206,7 +209,7 @@ import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const userStore = useUserStore()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
@@ -306,9 +309,9 @@ const assignedMatchId = computed(() => {
   return myEntry.value.match_id
 })
 
-const winnerEntryLabel = computed(() => {
+const winnerEntry = computed(() => {
   if (!tournament.value || tournament.value.winner_entry_id === null) return null
-  return tournament.value.entries.find((entry) => entry.id === tournament.value?.winner_entry_id)?.user.username ?? null
+  return tournament.value.entries.find((entry) => entry.id === tournament.value?.winner_entry_id) ?? null
 })
 
 async function loadTournament() {

@@ -62,6 +62,16 @@ import { useUserStore } from '@/stores/user';
   )
 
 //}
+const profileMenuItems = computed(() => [
+  [
+    { label: 'View profile', icon: 'i-lucide-user-round', to: profileLink.value },
+    { label: 'Edit info', icon: 'i-lucide-pencil-line', to: '/profile' },
+  ],
+  [
+    { label: 'Log out', icon: 'i-lucide-log-out', onSelect: onSignOut },
+  ],
+])
+
 const items = computed(() => {
   const baseItems = [{
     label: 'Home',
@@ -104,14 +114,12 @@ const items = computed(() => {
     <template #right>
       <UColorModeButton />
 
-      <NuxtLink
-        v-if="isLoggedIn"
-        :to="profileLink"
-        class="inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm bg-elevated/70 border border-default hover:bg-elevated transition-colors"
-      >
-        <span class="hidden sm:inline text-sm font-medium">{{ headerUsername }}</span>
-        <UAvatar :src="headerAvatarSrc" icon="i-lucide-user" size="xs" />
-      </NuxtLink>
+      <UDropdownMenu v-if="isLoggedIn" :items="profileMenuItems">
+        <button class="inline-flex h-8 items-center gap-2 rounded-md px-3 text-sm bg-elevated/70 border border-default hover:bg-elevated transition-colors">
+          <span class="hidden sm:inline text-sm font-medium">{{ headerUsername }}</span>
+          <UAvatar :src="headerAvatarSrc" icon="i-lucide-user" size="xs" />
+        </button>
+      </UDropdownMenu>
 
       <UButton
         v-if="!isLoggedIn"
@@ -137,12 +145,6 @@ const items = computed(() => {
         class="hidden lg:inline-flex"
         to="/signup"
       />
-      <UButton v-if="isLoggedIn"
-        label="Log out"
-        color="neutral"
-        class="hidden lg:inline-flex"
-        @click="onSignOut">     
-      </UButton>
     </template>
 
     <template #body>
@@ -167,12 +169,6 @@ const items = computed(() => {
         color="neutral"
         trailing-icon="i-lucide-arrow-right"
         to="/signup"
-        block
-      />
-      <UButton v-if="isLoggedIn"
-        label="Log out"
-        color="neutral"
-        @click="onSignOut"
         block
       />
     </template>

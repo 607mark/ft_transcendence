@@ -1,6 +1,6 @@
 import type { StringOrVNode } from "@nuxt/ui";
 
-const toast = useToast()
+const toast = useAppToast()
 
 export default async function toastedFetch(
     path: string,

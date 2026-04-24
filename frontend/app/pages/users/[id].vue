@@ -6,6 +6,30 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
+const SAFE_PROFILE_BACK_PATHS = new Set(['/friends', '/leaderboard', '/chat'])
+const SAFE_PROFILE_BACK_CHAT_RE = /^\/chat\/\d+(\?.*)?$/
+const SAFE_PROFILE_BACK_TOURNAMENT_RE = /^\/tournaments\/\d+(\?.*)?$/
+
+const profileBackDest = computed(() => {
+  const back = route.query.back
+  if (typeof back === 'string') {
+    if (
+      SAFE_PROFILE_BACK_PATHS.has(back) ||
+      SAFE_PROFILE_BACK_CHAT_RE.test(back) ||
+      SAFE_PROFILE_BACK_TOURNAMENT_RE.test(back)
+    ) return back
+  }
+  return '/friends'
+})
+
+const profileBackLabel = computed(() => {
+  const dest = profileBackDest.value
+  if (dest === '/leaderboard') return 'Leaderboard'
+  if (dest.startsWith('/chat')) return 'Chat'
+  if (dest.startsWith('/tournaments')) return 'Tournament'
+  return 'Friends'
+})
+
 const isLoading = ref(true)
 const errorMessage = ref('')
 const profile = ref<PublicUserProfile | null>(null)
@@ -98,10 +122,10 @@ watch(viewedUserId, async () => {
       <div class="mb-4">
         <UButton
           icon="i-lucide-arrow-left"
-          label="Friends"
+          :label="profileBackLabel"
           color="neutral"
           variant="ghost"
-          to="/friends"
+          :to="profileBackDest"
         />
       </div>
 

@@ -133,41 +133,84 @@
         <p class="state-copy">Tournaments appear here after an admin creates one.</p>
       </div>
 
-      <div v-else class="tournament-table-wrapper">
-        <table class="tournament-table">
-          <thead>
-            <tr>
-              <th class="col-id">#</th>
-              <th class="col-name">Name</th>
-              <th class="col-status">Status</th>
-              <th class="col-players">Players</th>
-              <th class="col-start">Start</th>
-              <th class="col-actions"></th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="tournament in tournaments"
-              :key="tournament.id"
-              class="tournament-row"
-              :class="{ 'tournament-row-registered': tournament.is_registered }"
-            >
-              <td class="col-id">{{ tournament.id }}</td>
-              <td class="col-name">
-                <span class="tournament-name">{{ tournament.name }}</span>
-                <span v-if="tournament.is_registered" class="registered-badge">Registered</span>
-              </td>
-              <td class="col-status">
-                <span class="status-pill" :class="statusClass(tournament.status)">
-                  {{ statusLabel(tournament.status) }}
-                </span>
-              </td>
-              <td class="col-players">{{ tournament.registered_count }} / {{ tournament.max_players }}</td>
-              <td class="col-start">{{ startModeLabel(tournament.start_mode) }}</td>
-              <td class="col-actions row-actions">
-                <NuxtLink class="action-button action-button-secondary" :to="`/tournaments/${tournament.id}`">
-                  View details
-                </NuxtLink>
+      <div v-else>
+        <!-- Desktop table -->
+        <div class="tournament-table-wrapper">
+          <table class="tournament-table">
+            <thead>
+              <tr>
+                <th class="col-id">#</th>
+                <th class="col-name">Name</th>
+                <th class="col-status">Status</th>
+                <th class="col-players">Players</th>
+                <th class="col-start">Start</th>
+                <th class="col-actions"></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr
+                v-for="tournament in tournaments"
+                :key="tournament.id"
+                class="tournament-row"
+                :class="{ 'tournament-row-registered': tournament.is_registered }"
+              >
+                <td class="col-id">{{ tournament.id }}</td>
+                <td class="col-name">
+                  <NuxtLink class="tournament-name hover:underline" :to="`/tournaments/${tournament.id}`">{{ tournament.name }}</NuxtLink>
+                  <span v-if="tournament.is_registered" class="registered-badge">Registered</span>
+                </td>
+                <td class="col-status">
+                  <span class="status-pill" :class="statusClass(tournament.status)">
+                    {{ statusLabel(tournament.status) }}
+                  </span>
+                </td>
+                <td class="col-players">{{ tournament.registered_count }} / {{ tournament.max_players }}</td>
+                <td class="col-start">{{ startModeLabel(tournament.start_mode) }}</td>
+                <td class="col-actions row-actions">
+                  <button
+                    v-if="isLoggedIn && tournament.status === 'open' && tournament.is_registered"
+                    class="action-button action-button-secondary"
+                    type="button"
+                    :disabled="pendingTournamentId === tournament.id"
+                    @click="unregisterTournament(tournament.id)"
+                  >
+                    {{ pendingTournamentId === tournament.id ? 'Leaving…' : 'Unregister' }}
+                  </button>
+                  <button
+                    v-else-if="tournament.status === 'open'"
+                    class="action-button"
+                    type="button"
+                    :disabled="!isLoggedIn || !tournament.can_register || pendingTournamentId === tournament.id"
+                    @click="registerTournament(tournament.id)"
+                  >
+                    {{ pendingTournamentId === tournament.id ? 'Joining…' : 'Register' }}
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <p v-if="!isLoggedIn" class="hint-copy table-hint">Log in to register for tournaments.</p>
+        </div>
+
+        <!-- Mobile cards -->
+        <div class="tournament-cards">
+          <div
+            v-for="tournament in tournaments"
+            :key="`card-${tournament.id}`"
+            class="tournament-card"
+            :class="{ 'tournament-card-registered': tournament.is_registered }"
+          >
+            <div class="tc-header">
+              <NuxtLink class="tc-name hover:underline" :to="`/tournaments/${tournament.id}`">{{ tournament.name }}</NuxtLink>
+              <span class="status-pill" :class="statusClass(tournament.status)">{{ statusLabel(tournament.status) }}</span>
+            </div>
+            <div class="tc-meta">
+              <span>{{ tournament.registered_count }} / {{ tournament.max_players }} players</span>
+              <span>{{ startModeLabel(tournament.start_mode) }}</span>
+            </div>
+            <div class="tc-footer">
+              <span v-if="tournament.is_registered" class="registered-badge">Registered</span>
+              <div class="tc-actions">
                 <button
                   v-if="isLoggedIn && tournament.status === 'open' && tournament.is_registered"
                   class="action-button action-button-secondary"
@@ -186,11 +229,11 @@
                 >
                   {{ pendingTournamentId === tournament.id ? 'Joining…' : 'Register' }}
                 </button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p v-if="!isLoggedIn" class="hint-copy table-hint">Log in to register for tournaments.</p>
+              </div>
+            </div>
+          </div>
+          <p v-if="!isLoggedIn" class="hint-copy" style="font-size:13px">Log in to register for tournaments.</p>
+        </div>
       </div>
       </template>
       </div>
@@ -211,7 +254,7 @@ import {
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
-const toast = useToast()
+const toast = useAppToast()
 const router = useRouter()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
@@ -676,26 +719,75 @@ onMounted(() => {
   gap: 10px;
 }
 
-@media (max-width: 768px) {
-  .col-id,
-  .col-players,
-  .col-start {
-    display: none;
-  }
+/* Mobile cards: hidden on desktop */
+.tournament-cards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
 }
 
-@media (max-width: 480px) {
-  .row-actions {
-    flex-direction: column;
-    align-items: stretch;
+.tournament-card {
+  padding: 16px;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  background: var(--surface-bg);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tournament-card-registered {
+  background: color-mix(in srgb, var(--status-open) 6%, var(--surface-bg));
+  border-color: color-mix(in srgb, var(--status-open) 25%, var(--surface-border));
+}
+
+.tc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tc-name {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--control-text);
+  font-family: monospace;
+  flex: 1;
+  min-width: 0;
+}
+
+.tc-meta {
+  display: flex;
+  gap: 12px;
+  font-size: 12px;
+  font-family: monospace;
+  color: var(--page-text-muted);
+  flex-wrap: wrap;
+}
+
+.tc-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.tc-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .tournament-table-wrapper {
+    display: none;
   }
 
-  .row-actions .action-button {
-    justify-content: center;
-  }
-
-  .tournament-table td {
-    padding: 12px 12px;
+  .tournament-cards {
+    display: flex;
   }
 }
 </style>

@@ -39,7 +39,7 @@ type FriendsPayload = {
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
-const toast = useToast()
+const toast = useAppToast()
 
 const messagesContainer = ref<HTMLElement | null>(null)
 const draftInput = ref<any>(null)
@@ -387,7 +387,7 @@ onBeforeUnmount(() => {
           <UAvatar :src="targetAvatarUrl" icon="i-lucide-user" size="md" />
 
           <div class="min-w-0">
-            <p class="font-semibold text-base">{{ targetLabel }}</p>
+            <NuxtLink :to="`/users/${targetUserId}?back=/chat/${targetUserId}`" class="font-semibold text-base hover:underline">{{ targetLabel }}</NuxtLink>
             <p class="text-xs text-muted">{{ targetPresence }}</p>
             <!-- <p class="text-xs text-muted/80">{{ threadId ? `Thread #${threadId}` : 'New conversation' }}</p> -->
             </div>
@@ -419,9 +419,9 @@ onBeforeUnmount(() => {
                 ? 'bg-primary text-white rounded-br-none'
                 : 'bg-elevated text-default rounded-bl-none'"
             >
-              <p v-if="message.sender.id !== myUserId" class="text-xs text-muted mb-1">
+              <NuxtLink v-if="message.sender.id !== myUserId" :to="`/users/${message.sender.id}?back=/chat/${targetUserId}`" class="text-xs text-muted mb-1 block hover:underline">
                 @{{ message.sender.username }}
-              </p>
+              </NuxtLink>
               <p class="whitespace-pre-wrap break-words">{{ message.content }}</p>
               <p class="text-[10px] opacity-70 mt-1">{{ new Date(message.created_at).toLocaleTimeString() }}</p>
             </div>

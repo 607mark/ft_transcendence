@@ -276,7 +276,7 @@ async function handleAvatarRemove() {
   }
 }
 
-const toast = useToast()
+const toast = useAppToast()
 const isSavingProfile = ref(false)
 
 const schema = z.object({
