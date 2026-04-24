@@ -39,7 +39,7 @@ const avatarSrc = computed(() => {
   const url = store.getUser.profile.avatarUrl
 
   if (!url) {
-    return ''
+    return DEFAULT_AVATAR
   }
 
   const separator = url.includes('?') ? '&' : '?'
@@ -276,7 +276,7 @@ async function handleAvatarRemove() {
   }
 }
 
-const toast = useToast()
+const toast = useAppToast()
 const isSavingProfile = ref(false)
 
 const schema = z.object({

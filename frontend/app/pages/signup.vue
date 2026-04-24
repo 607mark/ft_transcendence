@@ -14,7 +14,7 @@ useSeoMeta({
   description: 'Create an account to get started'
 })
 
-const toast = useToast()
+const toast = useAppToast()
 
 const fields = [{
   name: 'username',

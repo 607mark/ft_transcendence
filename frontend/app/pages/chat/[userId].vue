@@ -39,7 +39,7 @@ type FriendsPayload = {
 const route = useRoute()
 const router = useRouter()
 const store = useUserStore()
-const toast = useToast()
+const toast = useAppToast()
 
 const messagesContainer = ref<HTMLElement | null>(null)
 const draftInput = ref<any>(null)
@@ -50,7 +50,7 @@ const draft = ref('')
 const isLoading = ref(true)
 const isSending = ref(false)
 const targetUsername = ref('')
-const targetAvatarUrl = ref('')
+const targetAvatarUrl = ref(DEFAULT_AVATAR)
 const targetIsOnline = ref<boolean | null>(null)
 const targetLastSeenAt = ref<string | null>(null)
 const hasInitialAutoScroll = ref(false)
@@ -58,6 +58,7 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const targetUserId = computed(() => Number(route.params.userId))
 const isValidTarget = computed(() => Number.isInteger(targetUserId.value) && targetUserId.value > 0)
+const chatBackPath = computed(() => route.fullPath || `/chat/${targetUserId.value}`)
 const targetLabel = computed(() => {
   if (targetUsername.value.trim().length) {
     return `@${targetUsername.value.trim()}`
@@ -387,7 +388,12 @@ onBeforeUnmount(() => {
           <UAvatar :src="targetAvatarUrl" icon="i-lucide-user" size="md" />
 
           <div class="min-w-0">
-            <p class="font-semibold text-base">{{ targetLabel }}</p>
+            <NuxtLink
+              :to="{ path: `/users/${targetUserId}`, query: { back: chatBackPath } }"
+              class="font-semibold text-base hover:underline"
+            >
+              {{ targetLabel }}
+            </NuxtLink>
             <p class="text-xs text-muted">{{ targetPresence }}</p>
             <!-- <p class="text-xs text-muted/80">{{ threadId ? `Thread #${threadId}` : 'New conversation' }}</p> -->
             </div>
@@ -419,9 +425,13 @@ onBeforeUnmount(() => {
                 ? 'bg-primary text-white rounded-br-none'
                 : 'bg-elevated text-default rounded-bl-none'"
             >
-              <p v-if="message.sender.id !== myUserId" class="text-xs text-muted mb-1">
+              <NuxtLink
+                v-if="message.sender.id !== myUserId"
+                :to="{ path: `/users/${message.sender.id}`, query: { back: chatBackPath } }"
+                class="text-xs text-muted mb-1 block hover:underline"
+              >
                 @{{ message.sender.username }}
-              </p>
+              </NuxtLink>
               <p class="whitespace-pre-wrap break-words">{{ message.content }}</p>
               <p class="text-[10px] opacity-70 mt-1">{{ new Date(message.created_at).toLocaleTimeString() }}</p>
             </div>

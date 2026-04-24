@@ -375,11 +375,10 @@
                 <template v-else>
                   <div v-for="item in urgentMatches" :key="item.matchId" class="tourney-row tourney-row-urgent">
                     <div class="tourney-row-info">
-                      <span class="tourney-row-name">{{ item.tournamentName }}</span>
+                      <NuxtLink class="tourney-row-name tourney-name-link" :to="`/tournaments/${item.tournamentId}?back=/game?lobby=tournament`">{{ item.tournamentName }}</NuxtLink>
                       <span class="tourney-row-meta">Match #{{ item.matchId }}</span>
                     </div>
                     <div class="tourney-row-actions">
-                      <NuxtLink class="tourney-link" :to="`/tournaments/${item.tournamentId}?back=/game?lobby=tournament`">View</NuxtLink>
                       <button
                         class="lobby-button tourney-play-btn"
                         type="button"
@@ -579,7 +578,7 @@ type RunningGame = {
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const route = useRoute()
 const router = useRouter()
-const toast = useToast()
+const toast = useAppToast()
 const userStore = useUserStore()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')

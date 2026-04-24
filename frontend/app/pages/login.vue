@@ -16,7 +16,7 @@ useSeoMeta({
   description: 'Login to your account to continue'
 })
 
-const toast = useToast()
+const toast = useAppToast()
 const route = useRoute()
 
 const fields = [{

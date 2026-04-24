@@ -76,24 +76,49 @@
           <p class="state-copy">{{ leaderboardEmptyCopy }}</p>
         </div>
 
-        <div v-else class="leaderboard-table">
-          <div class="leaderboard-row leaderboard-row-head">
-            <span>#</span>
-            <span>Player</span>
-            <span>Wins</span>
-            <span>Losses</span>
-            <span>Win rate</span>
-            <span>Last match</span>
+        <template v-else>
+          <!-- Desktop grid table -->
+          <div class="leaderboard-table">
+            <div class="leaderboard-row leaderboard-row-head">
+              <span>#</span>
+              <span>Player</span>
+              <span>Wins</span>
+              <span>Losses</span>
+              <span>Win rate</span>
+            </div>
+            <div v-for="(entry, index) in leaderboard" :key="entry.user_id" class="leaderboard-row">
+              <span class="rank-cell">{{ index + 1 }}</span>
+              <NuxtLink :to="`/users/${entry.user_id}?back=/leaderboard`" class="player-cell hover:underline">{{ entry.username }}</NuxtLink>
+              <span>{{ entry.wins }}</span>
+              <span>{{ entry.losses }}</span>
+              <span>{{ formatWinRate(entry.win_rate) }}</span>
+            </div>
           </div>
-          <div v-for="(entry, index) in leaderboard" :key="entry.user_id" class="leaderboard-row">
-            <span class="rank-cell">{{ index + 1 }}</span>
-            <span class="player-cell">{{ entry.username }}</span>
-            <span>{{ entry.wins }}</span>
-            <span>{{ entry.losses }}</span>
-            <span>{{ formatWinRate(entry.win_rate) }}</span>
-            <span>{{ formatDate(entry.last_match_at) }}</span>
+
+          <!-- Mobile cards -->
+          <div class="lb-cards">
+            <div v-for="(entry, index) in leaderboard" :key="`lbc-${entry.user_id}`" class="lb-card">
+              <div class="lb-card-top">
+                <span class="lb-rank">{{ index + 1 }}</span>
+                <NuxtLink :to="`/users/${entry.user_id}?back=/leaderboard`" class="lb-username hover:underline">{{ entry.username }}</NuxtLink>
+              </div>
+              <div class="lb-card-stats">
+                <div class="lb-stat">
+                  <span class="meta-label">Wins</span>
+                  <strong class="lb-stat-value">{{ entry.wins }}</strong>
+                </div>
+                <div class="lb-stat">
+                  <span class="meta-label">Losses</span>
+                  <strong class="lb-stat-value">{{ entry.losses }}</strong>
+                </div>
+                <div class="lb-stat">
+                  <span class="meta-label">Win rate</span>
+                  <strong class="lb-stat-value">{{ formatWinRate(entry.win_rate) }}</strong>
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
+        </template>
       </section>
 
       <section v-else-if="activeSection === 'history'" class="content-card">
@@ -165,7 +190,8 @@
             <div class="history-grid">
               <div class="history-item">
                 <span class="meta-label">Opponent</span>
-                <strong>{{ entry.opponent?.username ?? 'Unknown' }}</strong>
+                <NuxtLink v-if="entry.opponent" :to="`/users/${entry.opponent.user_id}?back=/leaderboard`" class="font-bold hover:underline">{{ entry.opponent.username }}</NuxtLink>
+                <strong v-else>Unknown</strong>
               </div>
               <div class="history-item">
                 <span class="meta-label">Score</span>
@@ -733,7 +759,7 @@ onMounted(() => {
 
 .leaderboard-row {
   display: grid;
-  grid-template-columns: 52px minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  grid-template-columns: 52px minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   gap: 12px;
   align-items: center;
   padding: 14px 16px;
@@ -948,18 +974,91 @@ onMounted(() => {
   background: var(--achievement-badge-unlocked-bg);
 }
 
+/* Mobile leaderboard cards: hidden on desktop */
+.lb-cards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lb-card {
+  padding: 16px;
+  border: 1px solid var(--surface-border);
+  border-radius: 12px;
+  background: var(--surface-bg-soft);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  font-family: monospace;
+  font-size: 13px;
+}
+
+.lb-card-top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 12px;
+}
+
+.lb-rank {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--rank-color);
+  min-width: 36px;
+  line-height: 1;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.lb-username {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--heading);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lb-card-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--surface-border);
+  padding-top: 12px;
+}
+
+.lb-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+  padding: 0 4px;
+}
+
+.lb-stat + .lb-stat {
+  border-left: 1px solid var(--surface-border);
+}
+
+
+.lb-stat-value {
+  font-size: 16px;
+  color: var(--heading);
+}
+
 @media (max-width: 860px) {
   .section-header,
   .history-card-top {
     flex-direction: column;
   }
 
-  .leaderboard-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .leaderboard-table {
+    display: none;
   }
 
-  .leaderboard-row-head {
-    display: none;
+  .lb-cards {
+    display: flex;
   }
 }
 

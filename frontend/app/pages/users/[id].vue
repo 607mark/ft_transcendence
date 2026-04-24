@@ -6,6 +6,30 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 
+const SAFE_PROFILE_BACK_PATHS = new Set(['/friends', '/leaderboard', '/chat'])
+const SAFE_PROFILE_BACK_CHAT_RE = /^\/chat\/\d+(\?.*)?$/
+const SAFE_PROFILE_BACK_TOURNAMENT_RE = /^\/tournaments\/\d+(\?.*)?$/
+
+const profileBackDest = computed(() => {
+  const back = route.query.back
+  if (typeof back === 'string') {
+    if (
+      SAFE_PROFILE_BACK_PATHS.has(back) ||
+      SAFE_PROFILE_BACK_CHAT_RE.test(back) ||
+      SAFE_PROFILE_BACK_TOURNAMENT_RE.test(back)
+    ) return back
+  }
+  return '/friends'
+})
+
+const profileBackLabel = computed(() => {
+  const dest = profileBackDest.value
+  if (dest === '/leaderboard') return 'Leaderboard'
+  if (dest.startsWith('/chat')) return 'Chat'
+  if (dest.startsWith('/tournaments')) return 'Tournament'
+  return 'Friends'
+})
+
 const isLoading = ref(true)
 const errorMessage = ref('')
 const profile = ref<PublicUserProfile | null>(null)
@@ -98,10 +122,10 @@ watch(viewedUserId, async () => {
       <div class="mb-4">
         <UButton
           icon="i-lucide-arrow-left"
-          label="Friends"
+          :label="profileBackLabel"
           color="neutral"
           variant="ghost"
-          to="/friends"
+          :to="profileBackDest"
         />
       </div>
 
@@ -120,7 +144,7 @@ watch(viewedUserId, async () => {
       <UCard v-else-if="profile" class="overflow-hidden">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex items-start gap-4">
-            <UAvatar :src="profile.avatar_url ?? ''" icon="i-lucide-user" size="3xl" />
+            <UAvatar :src="profile.avatar_url ?? DEFAULT_AVATAR" icon="i-lucide-user" size="3xl" />
             <div class="space-y-2">
               <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-2xl font-semibold text-highlighted">{{ displayName }}</h1>
