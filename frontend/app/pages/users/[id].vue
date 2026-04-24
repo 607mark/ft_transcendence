@@ -144,7 +144,7 @@ watch(viewedUserId, async () => {
       <UCard v-else-if="profile" class="overflow-hidden">
         <div class="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
           <div class="flex items-start gap-4">
-            <UAvatar :src="profile.avatar_url ?? ''" icon="i-lucide-user" size="3xl" />
+            <UAvatar :src="profile.avatar_url ?? DEFAULT_AVATAR" icon="i-lucide-user" size="3xl" />
             <div class="space-y-2">
               <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-2xl font-semibold text-highlighted">{{ displayName }}</h1>

@@ -9,7 +9,7 @@ import { useUserStore } from '@/stores/user';
     const displayName = store.user.profile.display_name?.trim()
     return displayName || store.user.username || 'Profile'
   })
-  const headerAvatarSrc = computed(() => store.user.profile.avatarUrl || '')
+  const headerAvatarSrc = computed(() => store.user.profile.avatarUrl || DEFAULT_AVATAR)
   const profileLink = computed(() => {
     return store.user.id > 0 ? `/users/${store.user.id}` : '/profile'
   })

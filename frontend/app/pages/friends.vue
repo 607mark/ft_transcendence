@@ -358,7 +358,7 @@ onMounted(async () => {
               class="flex items-center justify-between py-3 px-1 gap-4"
             >
               <div class="flex items-center gap-3 min-w-0">
-                <UAvatar :src="user.avatar_url ?? ''" icon="i-lucide-user" size="md" />
+                <UAvatar :src="user.avatar_url ?? DEFAULT_AVATAR" icon="i-lucide-user" size="md" />
                 <div class="min-w-0">
                   <NuxtLink :to="`/users/${user.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                     {{ user.display_name || user.username }}
@@ -429,7 +429,7 @@ onMounted(async () => {
               class="flex items-center justify-between py-3 px-1"
             >
               <div class="flex items-center gap-3 min-w-0">
-                <UAvatar :src="friend.avatar_url ?? ''" icon="i-lucide-user" size="md" />
+                <UAvatar :src="friend.avatar_url ?? DEFAULT_AVATAR" icon="i-lucide-user" size="md" />
                 <div class="min-w-0">
                   <NuxtLink :to="`/users/${friend.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                     {{ friend.display_name || friend.username }}
@@ -499,7 +499,7 @@ onMounted(async () => {
                   class="flex items-center justify-between gap-3 py-3 px-1"
                 >
                   <div class="flex items-center gap-3 min-w-0">
-                    <UAvatar :src="request.avatar_url ?? ''" icon="i-lucide-user" size="md" />
+                    <UAvatar :src="request.avatar_url ?? DEFAULT_AVATAR" icon="i-lucide-user" size="md" />
                     <div class="min-w-0">
                       <NuxtLink :to="`/users/${request.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                         {{ request.display_name || request.username }}
@@ -552,7 +552,7 @@ onMounted(async () => {
                   class="flex items-center justify-between py-3 px-1"
                 >
                   <div class="flex items-center gap-3 min-w-0">
-                    <UAvatar :src="request.avatar_url ?? ''" icon="i-lucide-user" size="md" />
+                    <UAvatar :src="request.avatar_url ?? DEFAULT_AVATAR" icon="i-lucide-user" size="md" />
                     <div class="min-w-0">
                       <NuxtLink :to="`/users/${request.id}?back=/friends`" class="font-medium text-sm truncate block hover:underline">
                         {{ request.display_name || request.username }}
