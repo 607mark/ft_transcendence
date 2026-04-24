@@ -28,6 +28,7 @@ type JoinEvent = {
   room_status: 'waiting' | 'ready' | 'playing'
   resumed: boolean
   settings: GameSettingsApiPayload
+  player_names: Record<string, string>
 }
 
 type DisconnectEvent = {
@@ -119,6 +120,7 @@ const EMPTY_STATE: GameState = {
   status: 'waiting',
   winner: null,
   score: [0, 0],
+  countdownRemaining: null,
   ball: {
     x: CANVAS_WIDTH / 2,
     y: CANVAS_HEIGHT / 2,
@@ -360,6 +362,12 @@ export class OnlineGame {
     this.resumed = payload.resumed
     this.settings = settingsFromApi(payload.settings)
     this.renderer.setSettings(this.settings)
+    if (payload.player_names) {
+      this.renderer.setPlayerNames({
+        1: payload.player_names['1'] ?? 'Player 1',
+        2: payload.player_names['2'] ?? 'Player 2',
+      })
+    }
     this.shouldAttemptResume = false
     this.reconnectDeadlineAt = null
     this.clearReconnectTimer()

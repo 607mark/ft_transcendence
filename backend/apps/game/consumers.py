@@ -47,6 +47,7 @@ class PlayerSession:
 	user_id: int
 	player_number: int
 	consumer: "GameConsumer | None"
+	username: str = ""
 	input_action: PaddleInput = "stop"
 	connected: bool = True
 
@@ -209,7 +210,7 @@ class GameRoom:
 		finally:
 			self.disconnect_tasks.pop(user_id, None)
 
-	async def join(self, consumer: "GameConsumer", user_id: int, resume: dict[str, Any] | None) -> dict[str, Any]:
+	async def join(self, consumer: "GameConsumer", user_id: int, resume: dict[str, Any] | None, username: str = "") -> dict[str, Any]:
 		resume_requested = resume is not None
 		resumed = False
 		session = self.players.get(user_id)
@@ -253,6 +254,7 @@ class GameRoom:
 				user_id=user_id,
 				player_number=player_number,
 				consumer=consumer,
+				username=username,
 			)
 			self.players[user_id] = session
 
@@ -260,12 +262,17 @@ class GameRoom:
 		if self.active_player_count == 2 and not self.running and self.engine.status != "finished":
 			await self.start_loop()
 
+		player_names = {
+			str(s.player_number): s.username or f"Player {s.player_number}"
+			for s in self.players.values()
+		}
 		return {
 			"player_number": session.player_number,
 			"connected_players": self.active_player_count,
 			"room_status": room_status,
 			"resumed": resumed,
 			"settings": dict(self.settings),
+			"player_names": player_names,
 		}
 
 	async def start_loop(self) -> None:
@@ -395,9 +402,11 @@ class GameRoom:
 
 
 @database_sync_to_async
-def get_user_id_from_token(token_key: str) -> int | None:
-	token = Token.objects.filter(key=token_key).first()
-	return token.user_id if token else None
+def get_user_from_token(token_key: str) -> tuple[int, str] | None:
+	token = Token.objects.select_related("user").filter(key=token_key).first()
+	if token is None:
+		return None
+	return (token.user_id, token.user.username)
 
 
 @database_sync_to_async
@@ -543,8 +552,8 @@ class GameConsumer(AsyncWebsocketConsumer):
 			await self.close()
 			return
 
-		user_id = await get_user_id_from_token(token)
-		if user_id is None:
+		user_info = await get_user_from_token(token)
+		if user_info is None:
 			await self.send_json(
 				{
 					"type": "error",
@@ -555,6 +564,7 @@ class GameConsumer(AsyncWebsocketConsumer):
 			await self.close()
 			return
 
+		user_id, username = user_info
 		cleanup_expired_rooms()
 		entry = get_room_entry(self.room_id)
 		if entry is None:
@@ -601,7 +611,7 @@ class GameConsumer(AsyncWebsocketConsumer):
 			)
 			set_room_instance(self.room_id, room)
 		try:
-			join_payload = await room.join(self, user_id, resume)
+			join_payload = await room.join(self, user_id, resume, username=username)
 		except RoomFullError:
 			await self.send_json(
 				{

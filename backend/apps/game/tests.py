@@ -11,7 +11,7 @@ from django.utils import timezone
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
-from apps.game.engine.engine import SERVE_DELAY
+from apps.game.engine.engine import SERVE_DELAY, START_DELAY
 from apps.game.engine.physics import CANVAS_WIDTH
 from apps.game.engine import GameEngine
 from apps.game.routing import websocket_urlpatterns
@@ -62,17 +62,19 @@ def register_test_room(room: GameRoom, state: str = ROOM_STATE_OPEN) -> RoomRegi
 
 
 class GameEngineTests(SimpleTestCase):
-	def test_initial_engine_state_is_playing(self) -> None:
+	def test_initial_engine_state_is_starting(self) -> None:
 		engine = GameEngine()
 		state = engine.get_state()
 
-		self.assertEqual(state["status"], "playing")
+		self.assertEqual(state["status"], "starting")
+		self.assertEqual(state["countdownRemaining"], 3)
 		self.assertEqual(state["score"], [0, 0])
 		self.assertIsNone(state["winner"])
 		self.assertEqual(len(state["paddles"]), 2)
 
 	def test_left_paddle_collision_reverses_ball_direction(self) -> None:
 		engine = GameEngine()
+		engine.status = "playing"
 		engine.ball.x = engine.paddle1.x + engine.paddle1.width + engine.ball.radius - 1
 		engine.ball.y = engine.paddle1.y + engine.paddle1.height / 2
 		engine.ball.vx = -300
@@ -85,6 +87,7 @@ class GameEngineTests(SimpleTestCase):
 
 	def test_scoring_updates_status_and_winner(self) -> None:
 		engine = GameEngine()
+		engine.status = "playing"
 		engine.score = [10, 0]
 		engine.ball.x = CANVAS_WIDTH + engine.ball.radius + 1
 		engine.ball.vx = 300
@@ -98,6 +101,7 @@ class GameEngineTests(SimpleTestCase):
 
 	def test_non_final_score_enters_scored_then_serves_again(self) -> None:
 		engine = GameEngine()
+		engine.status = "playing"
 		engine.ball.x = CANVAS_WIDTH + engine.ball.radius + 1
 		engine.ball.vx = 300
 		engine.ball.vy = 0
@@ -116,6 +120,7 @@ class GameEngineTests(SimpleTestCase):
 
 	def test_scored_state_uses_leftover_time_after_serve(self) -> None:
 		engine = GameEngine()
+		engine.status = "playing"
 		engine.ball.x = CANVAS_WIDTH + engine.ball.radius + 1
 		engine.ball.vx = 300
 		engine.ball.vy = 0
@@ -130,11 +135,16 @@ class GameEngineTests(SimpleTestCase):
 		self.assertAlmostEqual(engine.ball.y, 300.0)
 
 	def test_custom_settings_change_serve_and_paddle_speed(self) -> None:
-		with patch("apps.game.engine.engine.random_serve_velocity", return_value=(450.0, 0.0)) as serve_mock:
-			engine = GameEngine(ball_speed=450, paddle_speed=520)
+		engine = GameEngine(ball_speed=450, paddle_speed=520)
 
 		self.assertEqual(engine.paddle1.speed, 520)
 		self.assertEqual(engine.paddle2.speed, 520)
+		self.assertEqual(engine.ball_speed, 450)
+
+		# After the starting countdown, serve() is called with the correct speed.
+		with patch("apps.game.engine.engine.random_serve_velocity", return_value=(450.0, 0.0)) as serve_mock:
+			engine.update(START_DELAY, {"p1": "stop", "p2": "stop"})
+
 		self.assertEqual(engine.ball.vx, 450.0)
 		self.assertEqual(serve_mock.call_args.args, (1, 450))
 

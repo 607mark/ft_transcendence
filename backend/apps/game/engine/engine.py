@@ -15,12 +15,13 @@ from .physics import (
 	resolve_paddle_collision,
 )
 
-GameStatus = Literal["waiting", "playing", "scored", "finished"]
+GameStatus = Literal["waiting", "starting", "playing", "scored", "finished"]
 
 WIN_SCORE = 11
 INITIAL_SPEED = 300
 DEFAULT_PADDLE_SPEED = 400
 SERVE_DELAY = 1.5
+START_DELAY = 3.0
 
 
 class GameInputs(TypedDict):
@@ -46,18 +47,24 @@ class GameEngine:
 		self.paddle1 = Paddle(1, 20, CANVAS_HEIGHT / 2 - 40, speed=paddle_speed)
 		self.paddle2 = Paddle(2, CANVAS_WIDTH - 32, CANVAS_HEIGHT / 2 - 40, speed=paddle_speed)
 		self.score: list[int] = [0, 0]
-		self.status: GameStatus = "waiting"
+		self.status: GameStatus = "starting"
 		self.winner: int | None = None
 		self.tick = 0
 		self.serve_timer = 0.0
+		self.start_timer = 0.0
 		self.next_serve = 1
-		self.serve()
 
 	def update(self, dt: float, inputs: GameInputs) -> None:
 		if self.status == "finished":
 			return
 
 		self.tick += 1
+
+		if self.status == "starting":
+			self.start_timer += dt
+			if self.start_timer >= START_DELAY:
+				self.serve()
+			return
 
 		if self.status == "scored":
 			remaining_delay = SERVE_DELAY - self.serve_timer
@@ -114,9 +121,11 @@ class GameEngine:
 				self.serve_timer = 0
 
 	def get_state(self) -> dict[str, object]:
+		countdown = math.ceil(START_DELAY - self.start_timer) if self.status == "starting" else None
 		return {
 			"tick": self.tick,
 			"status": self.status,
+			"countdownRemaining": countdown,
 			"winner": self.winner,
 			"score": [*self.score],
 			"ball": {
@@ -148,16 +157,16 @@ class GameEngine:
 
 	def reset(self) -> None:
 		self.score = [0, 0]
-		self.status = "waiting"
+		self.status = "starting"
 		self.winner = None
 		self.tick = 0
 		self.serve_timer = 0
+		self.start_timer = 0.0
 		self.next_serve = 1
 		self.paddle1.y = CANVAS_HEIGHT / 2 - 40
 		self.paddle2.y = CANVAS_HEIGHT / 2 - 40
 		self.paddle1.prev_y = self.paddle1.y
 		self.paddle2.prev_y = self.paddle2.y
-		self.serve()
 
 	def serve(self) -> None:
 		vx, vy = random_serve_velocity(self.next_serve, self.ball_speed)

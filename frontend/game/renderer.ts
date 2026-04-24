@@ -58,6 +58,7 @@ export class Renderer {
   private readonly ctx: CanvasRenderingContext2D;
   private readonly dpr: number;
   private theme: RendererTheme;
+  private playerNames: { 1: string; 2: string } = { 1: 'Player 1', 2: 'Player 2' };
 
   /**
    * @param canvas  The <canvas> DOM element to draw into.
@@ -85,6 +86,10 @@ export class Renderer {
 
   setSettings(settings: GameCustomizationSettings): void {
     this.theme = themeFromSettings(settings);
+  }
+
+  setPlayerNames(names: { 1: string; 2: string }): void {
+    this.playerNames = names;
   }
 
   /**
@@ -147,9 +152,15 @@ export class Renderer {
     ctx.restore();
 
     // ── Overlays ──────────────────────────────────────────────────────────────
-    if (status === 'finished' && winner !== null) {
+    if (status === 'starting') {
+      const n = state.countdownRemaining ?? 0
+      if (n > 0) {
+        drawOverlay(ctx);
+        centeredText(ctx, String(n), CANVAS_HEIGHT / 2, STATIC_COLORS.winText, 'bold 120px monospace');
+      }
+    } else if (status === 'finished' && winner !== null) {
       drawOverlay(ctx);
-      centeredText(ctx, `Player ${winner} wins!`,   CANVAS_HEIGHT / 2 - 28, STATIC_COLORS.winText,  'bold 44px monospace');
+      centeredText(ctx, `${this.playerNames[winner]} wins!`, CANVAS_HEIGHT / 2 - 28, STATIC_COLORS.winText, 'bold 44px monospace');
       centeredText(ctx, `${score[0]} — ${score[1]}`, CANVAS_HEIGHT / 2 + 24, STATIC_COLORS.scoreActive, '26px monospace');
       if (showRestartHint) {
         centeredText(ctx, 'Press R to play again', CANVAS_HEIGHT / 2 + 70, STATIC_COLORS.hintText, '18px monospace');
