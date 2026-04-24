@@ -58,6 +58,7 @@ let pollTimer: ReturnType<typeof setInterval> | null = null
 
 const targetUserId = computed(() => Number(route.params.userId))
 const isValidTarget = computed(() => Number.isInteger(targetUserId.value) && targetUserId.value > 0)
+const chatBackPath = computed(() => route.fullPath || `/chat/${targetUserId.value}`)
 const targetLabel = computed(() => {
   if (targetUsername.value.trim().length) {
     return `@${targetUsername.value.trim()}`
@@ -387,7 +388,12 @@ onBeforeUnmount(() => {
           <UAvatar :src="targetAvatarUrl" icon="i-lucide-user" size="md" />
 
           <div class="min-w-0">
-            <NuxtLink :to="`/users/${targetUserId}?back=/chat/${targetUserId}`" class="font-semibold text-base hover:underline">{{ targetLabel }}</NuxtLink>
+            <NuxtLink
+              :to="{ path: `/users/${targetUserId}`, query: { back: chatBackPath } }"
+              class="font-semibold text-base hover:underline"
+            >
+              {{ targetLabel }}
+            </NuxtLink>
             <p class="text-xs text-muted">{{ targetPresence }}</p>
             <!-- <p class="text-xs text-muted/80">{{ threadId ? `Thread #${threadId}` : 'New conversation' }}</p> -->
             </div>
@@ -419,7 +425,11 @@ onBeforeUnmount(() => {
                 ? 'bg-primary text-white rounded-br-none'
                 : 'bg-elevated text-default rounded-bl-none'"
             >
-              <NuxtLink v-if="message.sender.id !== myUserId" :to="`/users/${message.sender.id}?back=/chat/${targetUserId}`" class="text-xs text-muted mb-1 block hover:underline">
+              <NuxtLink
+                v-if="message.sender.id !== myUserId"
+                :to="{ path: `/users/${message.sender.id}`, query: { back: chatBackPath } }"
+                class="text-xs text-muted mb-1 block hover:underline"
+              >
                 @{{ message.sender.username }}
               </NuxtLink>
               <p class="whitespace-pre-wrap break-words">{{ message.content }}</p>

@@ -1,7 +1,5 @@
 import type { StringOrVNode } from "@nuxt/ui";
 
-const toast = useAppToast()
-
 export default async function toastedFetch(
     path: string,
     options: RequestInit,
@@ -11,6 +9,7 @@ export default async function toastedFetch(
     failTitle : string = "Request fail"
 )
 {
+    const toast = useAppToast()
     try {
         const response = await fetch(path, options);
         if (response.ok)
