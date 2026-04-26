@@ -479,6 +479,13 @@ export class OnlineGame {
     this.syncInput()
   }
 
+  public setVirtualKey(key: string, isDown: boolean): void {
+    if (!this.running) return
+    if (isDown) this.keys.add(key)
+    else this.keys.delete(key)
+    this.syncInput()
+  }
+
   private buildInputAction(): 'paddle_up' | 'paddle_down' | 'paddle_stop' {
     const hasUp = [...this.keys].some(key => UP_KEYS.has(key))
     const hasDown = [...this.keys].some(key => DOWN_KEYS.has(key))
