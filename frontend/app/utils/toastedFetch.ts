@@ -42,7 +42,7 @@ export default async function toastedFetch(
     {
         toast.add({
             title: failTitle,
-            description: "Coouldn't process the request"
+            description: "Couldn't process the request"
         })
     }
     if (asyncFinally)
