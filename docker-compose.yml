@@ -28,6 +28,18 @@ services:
       db:
         condition: service_healthy
 
+  bootstrap-superuser:
+    build: ./backend/
+    command: python scripts/bootstrap_superuser.py
+    env_file:
+      - .env
+    networks: [intra]
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
   django-web:
     build: ./backend/
     container_name: django-docker
@@ -40,6 +52,8 @@ services:
       db:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      bootstrap-superuser:
         condition: service_completed_successfully
 
   frontend:
