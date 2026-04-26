@@ -147,6 +147,8 @@ Presence fields are scoped:
 
 ### Success
 
+Authenticated request:
+
 - `200 OK`
 
 ```json
@@ -158,6 +160,22 @@ Presence fields are scoped:
   "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
   "last_seen_at": "2026-04-22T10:30:00Z",
   "is_online": true
+}
+```
+
+Anonymous request:
+
+- `200 OK`
+
+```json
+{
+  "id": 2,
+  "username": "bob",
+  "display_name": "Bob",
+  "bio": "Ready for a match",
+  "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
+  "last_seen_at": null,
+  "is_online": null
 }
 ```
 
