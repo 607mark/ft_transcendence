@@ -59,7 +59,7 @@
           </div>
 
           <!-- Zone 3: Action zone -->
-          <div v-if="isLoggedIn || tournament.status === 'open'" class="action-zone">
+          <div v-if="shouldShowActionZone" class="action-zone">
             <!-- Play assigned match (highest priority) -->
             <button
               v-if="assignedMatchId !== null"
@@ -156,7 +156,6 @@
                             :key="slot.key"
                             class="participant-row"
                             :class="{
-                              'participant-row-empty': !slot.participant,
                               'participant-row-winner': slot.participant?.result === 'win',
                               'participant-row-eliminated': slot.participant?.result === 'loss',
                             }"
@@ -245,7 +244,7 @@ function statusClass(status: TournamentSummary['status']) {
 
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(iso).toLocaleDateString('en', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
 function normalizedParticipants(participants: TournamentBracketParticipant[]) {
@@ -265,6 +264,20 @@ const assignedMatchId = computed(() => {
   if (!myEntry.value || tournament.value?.status !== 'in_progress') return null
   if (myEntry.value.status !== 'assigned' || myEntry.value.match_id === null) return null
   return myEntry.value.match_id
+})
+
+const shouldShowActionZone = computed(() => {
+  if (!tournament.value) return false
+
+  return (
+    assignedMatchId.value !== null ||
+    (isStaff.value && tournament.value.status === 'open') ||
+    (isLoggedIn.value && tournament.value.status === 'open' && tournament.value.is_registered) ||
+    (tournament.value.status === 'open' && !tournament.value.is_registered) ||
+    (!isLoggedIn.value && tournament.value.status === 'open') ||
+    (myEntry.value?.status === 'queued' && tournament.value.status === 'in_progress') ||
+    myEntry.value?.status === 'eliminated'
+  )
 })
 
 const winnerEntry = computed(() => {
