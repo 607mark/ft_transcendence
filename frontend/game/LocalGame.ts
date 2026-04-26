@@ -118,6 +118,12 @@ export class LocalGame {
     this.keys.delete(e.key);
   }
 
+  public setVirtualKey(key: string, isDown: boolean): void {
+    if (!this.running) return;
+    if (isDown) this.keys.add(key);
+    else this.keys.delete(key);
+  }
+
   private buildInputs(): GameInputs {
     const p1: PaddleInput = [...this.keys].some(k => P1_UP.has(k))
       ? 'up'

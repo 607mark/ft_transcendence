@@ -92,3 +92,5 @@ Thumbs.db
 # If you want consistent dev certs across team, remove this and commit them.
 # =====================
 nginx/certs/
+
+cloudflared-linux-amd64.deb

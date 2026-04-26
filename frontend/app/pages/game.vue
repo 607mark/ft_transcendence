@@ -523,6 +523,28 @@
             {{ onlineSnapshot.infoMessage }}
           </div>
 
+          <div v-if="isTouchDevice && onlineSnapshot.connectionState !== 'error'" class="mobile-controls-wrapper">
+            <div v-if="!isOnlineMode" class="mobile-controls-row">
+              <div class="mobile-controls-col">
+                <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('w', true)" @pointerup.prevent="handleVirtualKey('w', false)" @pointercancel.prevent="handleVirtualKey('w', false)" @contextmenu.prevent>P1 UP</button>
+                <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('s', true)" @pointerup.prevent="handleVirtualKey('s', false)" @pointercancel.prevent="handleVirtualKey('s', false)" @contextmenu.prevent>P1 DOWN</button>
+              </div>
+              <div class="mobile-controls-col mobile-controls-center">
+                <button class="mobile-btn mobile-btn-restart" @pointerdown.prevent="handleVirtualKey('r', true)" @pointerup.prevent="handleVirtualKey('r', false)" @pointercancel.prevent="handleVirtualKey('r', false)" @contextmenu.prevent>RESTART</button>
+              </div>
+              <div class="mobile-controls-col">
+                <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('ArrowUp', true)" @pointerup.prevent="handleVirtualKey('ArrowUp', false)" @pointercancel.prevent="handleVirtualKey('ArrowUp', false)" @contextmenu.prevent>P2 UP</button>
+                <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('ArrowDown', true)" @pointerup.prevent="handleVirtualKey('ArrowDown', false)" @pointercancel.prevent="handleVirtualKey('ArrowDown', false)" @contextmenu.prevent>P2 DOWN</button>
+              </div>
+            </div>
+            <div v-else class="mobile-controls-row">
+              <div class="mobile-controls-col">
+                <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('ArrowUp', true)" @pointerup.prevent="handleVirtualKey('ArrowUp', false)" @pointercancel.prevent="handleVirtualKey('ArrowUp', false)" @contextmenu.prevent>UP</button>
+                <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('ArrowDown', true)" @pointerup.prevent="handleVirtualKey('ArrowDown', false)" @pointercancel.prevent="handleVirtualKey('ArrowDown', false)" @contextmenu.prevent>DOWN</button>
+              </div>
+            </div>
+          </div>
+
           <div class="controls">
             <div v-if="!isOnlineMode" class="controls-group">
               <span class="controls-label">Player 1</span>
@@ -566,6 +588,7 @@ definePageMeta({ layout: false })
 
 type RunningGame = {
   stop: () => void
+  setVirtualKey?: (key: string, isDown: boolean) => void
 }
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
@@ -575,6 +598,8 @@ const toast = useAppToast()
 const userStore = useUserStore()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
+
+const isTouchDevice = ref(false)
 
 // lobby state
 const selectedMode = ref<null | 'local' | 'online' | 'tournament'>(null)
@@ -861,6 +886,12 @@ function resetLobbyState() {
   selectedMode.value = null
   onlineStep.value = 'choose'
   showCustomizationPanel.value = false
+}
+
+function handleVirtualKey(key: string, isDown: boolean) {
+  if (game?.setVirtualKey) {
+    game.setVirtualKey(key, isDown)
+  }
 }
 
 async function mountGame() {
@@ -1171,6 +1202,10 @@ async function playTournamentMatch(matchId: number) {
 }
 
 onMounted(() => {
+  if (typeof window !== 'undefined') {
+    isTouchDevice.value = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0
+  }
+
   // Restore lobby sub-view when returning from /how-to-play via ?back=
   const lobby = route.query.lobby
   if (typeof lobby === 'string') {
@@ -1834,6 +1869,60 @@ kbd {
   font-family: monospace;
   color: var(--text-subtle);
   line-height: 1.6;
+}
+
+.mobile-controls-wrapper {
+  width: min(800px, 100%);
+  margin-top: 10px;
+}
+
+.mobile-controls-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+}
+
+.mobile-controls-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.mobile-controls-center {
+  flex: 0 1 auto;
+  justify-content: center;
+}
+
+.mobile-btn {
+  flex: 1;
+  min-height: 64px;
+  padding: 10px;
+  border: 1px solid var(--control-border);
+  border-radius: 8px;
+  background: var(--surface-bg);
+  color: var(--text-heading);
+  font-family: monospace;
+  font-size: 16px;
+  font-weight: bold;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+
+.mobile-btn:active {
+  background: var(--button-hover);
+}
+
+.mobile-btn-restart {
+  min-height: auto;
+  min-width: 80px;
+  background: var(--surface-bg-soft);
+  color: var(--text-body);
+  font-size: 12px;
 }
 
 @media (max-width: 480px) {
