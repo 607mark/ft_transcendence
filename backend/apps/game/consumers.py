@@ -235,6 +235,7 @@ class GameRoom:
 			self._cancel_disconnect_timeout(user_id)
 			session.consumer = consumer
 			session.connected = True
+			session.username = username or session.username
 			session.input_action = "stop"
 			resumed = resume_requested or was_disconnected
 		else:
@@ -262,17 +263,13 @@ class GameRoom:
 		if self.active_player_count == 2 and not self.running and self.engine.status != "finished":
 			await self.start_loop()
 
-		player_names = {
-			str(s.player_number): s.username or f"Player {s.player_number}"
-			for s in self.players.values()
-		}
 		return {
 			"player_number": session.player_number,
 			"connected_players": self.active_player_count,
 			"room_status": room_status,
 			"resumed": resumed,
 			"settings": dict(self.settings),
-			"player_names": player_names,
+			"player_names": self._player_names_payload(),
 		}
 
 	async def start_loop(self) -> None:
@@ -355,10 +352,17 @@ class GameRoom:
 			key=lambda item: item[0],
 		)
 
+	def _player_names_payload(self) -> dict[str, str]:
+		return {
+			str(session.player_number): session.username or f"Player {session.player_number}"
+			for session in self.players.values()
+		}
+
 	def _state_payload(self) -> dict[str, Any]:
 		state = self.engine.get_state()
 		return {
 			"type": "state",
+			"player_names": self._player_names_payload(),
 			**state,
 		}
 

@@ -149,7 +149,7 @@ export class Renderer {
 
     // ── Overlays ──────────────────────────────────────────────────────────────
     if (status === 'starting') {
-      const n = state.countdownRemaining ?? 0
+      const n = state.countdownRemaining ?? 0;
       if (n > 0) {
         drawOverlay(ctx);
         centeredText(ctx, String(n), CANVAS_HEIGHT / 2, STATIC_COLORS.winText, 'bold 120px monospace');

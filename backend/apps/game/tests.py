@@ -474,7 +474,7 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		connected, _ = await communicator.connect()
 		self.assertTrue(connected)
 
-		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)):
+		with patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(1, "missing_user"))):
 			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
 			response = await communicator.receive_json_from()
 
@@ -502,7 +502,7 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		connected, _ = await communicator.connect()
 		self.assertTrue(connected)
 
-		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)):
+		with patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(1, "alpha"))):
 			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
 			response = await communicator.receive_json_from()
 
@@ -510,10 +510,55 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		self.assertEqual(response["room_status"], "waiting")
 		self.assertEqual(response["settings"]["ball_speed"], 420)
 		self.assertEqual(response["settings"]["background_color"], "#112233")
+		self.assertEqual(response["player_names"], {"1": "alpha"})
 		self.assertIsNotNone(ROOM_REGISTRY["AB12"].room)
 		self.assertEqual(ROOM_REGISTRY["AB12"].room.engine.ball_speed, 420)
 		self.assertEqual(ROOM_REGISTRY["AB12"].room.engine.paddle1.speed, 610)
 		await communicator.disconnect()
+
+	async def test_state_payload_updates_existing_player_names_when_opponent_joins(self) -> None:
+		now = timezone.now()
+		ROOM_REGISTRY["AB12"] = RoomRegistryEntry(
+			code="AB12",
+			created_by_user_id=1,
+			state=ROOM_STATE_OPEN,
+			created_at=now,
+			expires_at=now + timedelta(seconds=OPEN_ROOM_TTL_SECONDS),
+			settings=default_game_settings(),
+			room=None,
+		)
+
+		host = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/AB12/")
+		connected, _ = await host.connect()
+		self.assertTrue(connected)
+
+		with patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(1, "alpha"))):
+			await host.send_json_to({"type": "connect", "token": "host-token", "resume": None})
+			host_join = await host.receive_json_from()
+
+		self.assertEqual(host_join["type"], "join")
+		self.assertEqual(host_join["player_names"], {"1": "alpha"})
+
+		opponent = WebsocketCommunicator(URLRouter(websocket_urlpatterns), "/ws/game/AB12/")
+		connected, _ = await opponent.connect()
+		self.assertTrue(connected)
+
+		with (
+			patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(2, "beta"))),
+			patch("apps.game.consumers.create_match_record", new=AsyncMock(return_value=123)),
+		):
+			await opponent.send_json_to({"type": "connect", "token": "opponent-token", "resume": None})
+			opponent_join = await opponent.receive_json_from()
+
+		self.assertEqual(opponent_join["type"], "join")
+		self.assertEqual(opponent_join["player_names"], {"1": "alpha", "2": "beta"})
+
+		host_state = await host.receive_json_from()
+		self.assertEqual(host_state["type"], "state")
+		self.assertEqual(host_state["player_names"], {"1": "alpha", "2": "beta"})
+
+		await opponent.disconnect()
+		await host.disconnect()
 
 	async def test_finished_room_is_closed_to_new_connects(self) -> None:
 		room = GameRoom("DONE")
@@ -523,7 +568,7 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		connected, _ = await communicator.connect()
 		self.assertTrue(connected)
 
-		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)):
+		with patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(1, "done_user"))):
 			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
 			response = await communicator.receive_json_from()
 
@@ -548,7 +593,7 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		connected, _ = await communicator.connect()
 		self.assertTrue(connected)
 
-		with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=3)):
+		with patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(3, "outsider"))):
 			await communicator.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
 			response = await communicator.receive_json_from()
 
@@ -574,7 +619,7 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 		self.assertTrue(connected)
 
 		with (
-			patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=1)),
+			patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(1, "alpha"))),
 			patch("apps.game.consumers.activate_match_record", new=AsyncMock(side_effect=ValueError("Tournament match is no longer playable."))),
 		):
 			await communicator_one.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
@@ -587,7 +632,7 @@ class GameConsumerTests(IsolatedAsyncioTestCase):
 			connected, _ = await communicator_two.connect()
 			self.assertTrue(connected)
 
-			with patch("apps.game.consumers.get_user_id_from_token", new=AsyncMock(return_value=2)):
+			with patch("apps.game.consumers.get_user_from_token", new=AsyncMock(return_value=(2, "beta"))):
 				await communicator_two.send_json_to({"type": "connect", "token": "valid-token", "resume": None})
 				second_response = await communicator_two.receive_json_from()
 
