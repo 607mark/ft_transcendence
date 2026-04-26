@@ -12,7 +12,7 @@ from django.contrib.auth import get_user_model  # noqa: E402
 
 def main() -> int:
     username = os.getenv("DJANGO_SUPERUSER_USERNAME", "").strip()
-    email = os.getenv("DJANGO_SUPERUSER_EMAIL", "").strip()
+    email = os.getenv("DJANGO_SUPERUSER_EMAIL", "").strip().lower()
     password = os.getenv("DJANGO_SUPERUSER_PASSWORD", "")
 
     if not username or not email or not password:
@@ -20,11 +20,18 @@ def main() -> int:
         return 0
 
     user_model = get_user_model()
-    existing_user = user_model.objects.filter(username=username).first()
+    existing_user = user_model.objects.filter(username__iexact=username).first()
 
     if existing_user is not None:
         changed = False
         if existing_user.email != email:
+            if user_model.objects.filter(email__iexact=email).exclude(pk=existing_user.pk).exists():
+                print(
+                    "bootstrap-superuser: failed, a different user already uses "
+                    f"'{email}'. Adjust DJANGO_SUPERUSER_EMAIL or clean the data.",
+                    file=sys.stderr,
+                )
+                return 1
             existing_user.email = email
             changed = True
         if not existing_user.is_staff:
@@ -44,7 +51,8 @@ def main() -> int:
     if user_model.objects.filter(email=email).exists():
         print(
             "bootstrap-superuser: failed, a different user already uses "
-            f"'{email}'. Adjust DJANGO_SUPERUSER_EMAIL or clean the data."
+            f"'{email}'. Adjust DJANGO_SUPERUSER_EMAIL or clean the data.",
+            file=sys.stderr,
         )
         return 1
 
