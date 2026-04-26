@@ -46,6 +46,9 @@ export default defineNuxtConfig({
       crawlLinks: true
     }
   },
+  ogImage: {
+	enabled: false
+  },
 
   eslint: {
     config: {

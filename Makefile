@@ -1,12 +1,32 @@
-.env:	.env.example
-	cp .env.example .env
+all: up
 
-all: .env
-	sudo docker compose up --build
+.env: .env.example
+	@if [ ! -f .env ]; then \
+		echo "Creating .env with default values"; \
+		cp .env.example .env; \
+	fi
 
-fclean:
-	sudo docker stop $(sudo docker ps -q); sudo docker system prune -a --volumes -f
+up: .env
+	@docker compose up -d --build
 
-re: fclean all
+build:
+	@docker compose build --no-cache
 
-.PHONY: all fclean re
+down:
+	@docker compose down
+
+stop:
+	@docker compose stop
+
+restart: down up
+
+ps:
+	@docker compose ps
+
+clean: down
+	@docker system prune -f
+
+fclean: clean
+	@docker compose down --volumes --remove-orphans --rmi local
+
+.PHONY: all up build down stop restart ps clean fclean
