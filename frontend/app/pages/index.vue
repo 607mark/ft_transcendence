@@ -30,26 +30,6 @@ useSeoMeta({
           unwrap="p"
         />
       </template>
-      <!-- <PromotionalVideo /> -->
     </UPageHero>
-    <!-- <UPageSection
-      v-for="(section, index) in page.sections"
-      :key="index"
-      :title="section.title"
-      :description="section.description"
-      :orientation="section.orientation"
-      :reverse="section.reverse"
-      :features="section.features"
-    >
-      <ImagePlaceholder />
-    </UPageSection> -->
-
-    <!-- features grid, testimonials, and CTA sections commented out
-    <UPageSection :title="page.features.title" :description="page.features.description">
-      ...
-    </UPageSection>
-    <UPageSection id="testimonials" ...> ... </UPageSection>
-    <USeparator />
-    <UPageCTA ... />-->
   </div>
 </template>
