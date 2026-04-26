@@ -143,7 +143,6 @@
                 <th class="col-name">Name</th>
                 <th class="col-status">Status</th>
                 <th class="col-players">Players</th>
-                <th class="col-start">Start</th>
                 <th class="col-actions"></th>
               </tr>
             </thead>
@@ -165,7 +164,6 @@
                   </span>
                 </td>
                 <td class="col-players">{{ tournament.registered_count }} / {{ tournament.max_players }}</td>
-                <td class="col-start">{{ startModeLabel(tournament.start_mode) }}</td>
                 <td class="col-actions row-actions">
                   <button
                     v-if="isLoggedIn && tournament.status === 'open' && tournament.is_registered"
@@ -206,7 +204,6 @@
             </div>
             <div class="tc-meta">
               <span>{{ tournament.registered_count }} / {{ tournament.max_players }} players</span>
-              <span>{{ startModeLabel(tournament.start_mode) }}</span>
             </div>
             <div class="tc-footer">
               <span v-if="tournament.is_registered" class="registered-badge">Registered</span>
@@ -330,13 +327,6 @@ function statusClass(status: TournamentSummary['status']) {
   return `status-${status}`
 }
 
-function startModeLabel(mode: TournamentSummary['start_mode']) {
-  return mode === 'auto' ? 'Auto start' : 'Manual start'
-}
-
-function seedModeLabel(mode: TournamentSummary['seed_mode']) {
-  return mode === 'random' ? 'Random' : 'Join order'
-}
 
 async function loadTournaments() {
   isLoading.value = true
@@ -657,8 +647,7 @@ onMounted(() => {
   letter-spacing: 0.06em;
 }
 
-.col-players,
-.col-start {
+.col-players {
   white-space: nowrap;
   color: var(--page-text-muted) !important;
 }
