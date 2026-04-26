@@ -135,6 +135,20 @@ class ProfileSerializer(serializers.ModelSerializer):
 		fields = ("display_name", "bio", "avatar", "avatar_url", "last_seen_at")
 		read_only_fields = ("avatar_url", "last_seen_at")
 
+	def validate_display_name(self, value):
+		if value is None:
+			return value
+
+		value = value.strip()
+		return value or None
+
+	def validate_bio(self, value):
+		if value is None:
+			return value
+		if len(value) > 2000:
+			raise serializers.ValidationError("Bio must be 2000 characters or less.")
+		return value
+
 	def validate_avatar(self, value):
 		if value is None:
 			return value

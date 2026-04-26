@@ -42,6 +42,40 @@ class AuthAndProfileStaffExposureTests(APITestCase):
 		self.assertEqual(response.data["is_staff"], True)
 
 
+class ProfileUpdateValidationTests(APITestCase):
+	def setUp(self):
+		self.user = User.objects.create_user(
+			username="profile_user",
+			email="profile_user@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(user=self.user, display_name="Original")
+		self.token = Token.objects.create(user=self.user)
+		self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.token.key}")
+
+	def test_patch_rejects_bio_over_2000_characters(self):
+		response = self.client.patch(
+			"/api/v1/profile/me",
+			{"bio": "a" * 2001},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+		self.assertIn("bio", response.data)
+
+	def test_patch_whitespace_only_display_name_clears_field(self):
+		response = self.client.patch(
+			"/api/v1/profile/me",
+			{"display_name": "   "},
+			format="json",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_200_OK)
+		self.user.profile.refresh_from_db()
+		self.assertIsNone(self.user.profile.display_name)
+		self.assertIsNone(response.data["profile"]["display_name"])
+
+
 class PublicUserProfileTests(APITestCase):
 	def test_public_user_profile_returns_expected_fields(self):
 		user = User.objects.create_user(

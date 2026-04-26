@@ -7,7 +7,7 @@ from rest_framework.views import APIView
 
 from .models import Match, MatchParticipant, UserStats
 from .registry import OPEN_ROOM_TTL_SECONDS, create_room_entry
-from .services import get_user_game_settings, save_user_game_settings
+from .services import GAME_SETTINGS_BOUNDS, get_user_game_settings, save_user_game_settings
 
 
 class StatsQuerySerializer(serializers.Serializer):
@@ -229,8 +229,16 @@ def _build_achievements(
 
 
 class GameSettingsSerializer(serializers.Serializer):
-	ball_speed = serializers.IntegerField(required=False, min_value=150, max_value=600)
-	paddle_speed = serializers.IntegerField(required=False, min_value=200, max_value=800)
+	ball_speed = serializers.IntegerField(
+		required=False,
+		min_value=GAME_SETTINGS_BOUNDS["ball_speed"][0],
+		max_value=GAME_SETTINGS_BOUNDS["ball_speed"][1],
+	)
+	paddle_speed = serializers.IntegerField(
+		required=False,
+		min_value=GAME_SETTINGS_BOUNDS["paddle_speed"][0],
+		max_value=GAME_SETTINGS_BOUNDS["paddle_speed"][1],
+	)
 	background_color = serializers.RegexField(r"^#[0-9A-Fa-f]{6}$", required=False)
 	center_line_color = serializers.RegexField(r"^#[0-9A-Fa-f]{6}$", required=False)
 	paddle_color = serializers.RegexField(r"^#[0-9A-Fa-f]{6}$", required=False)

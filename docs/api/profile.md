@@ -57,6 +57,12 @@ Accepted body types:
 }
 ```
 
+Validation notes:
+
+- `display_name` is trimmed before save
+- whitespace-only `display_name` clears the field
+- `bio` must be `2000` characters or less
+
 ### Avatar upload example (multipart)
 
 Use field name `avatar`.

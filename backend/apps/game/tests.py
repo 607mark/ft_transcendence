@@ -687,6 +687,25 @@ class GameSettingsApiTests(TestCase):
 		self.assertEqual(response.data["ball_speed"], 360)
 		self.assertNotIn("debug_only", response.data)
 
+	def test_get_sanitizes_invalid_stored_values_back_to_defaults(self) -> None:
+		GameSettings.objects.create(
+			owner_user=self.user,
+			settings_json={
+				"ball_speed": "fast",
+				"paddle_speed": 999,
+				"background_color": "blue",
+				"ball_color": "#123456",
+			},
+		)
+
+		response = self.client.get("/api/v1/game/settings")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data["ball_speed"], 300)
+		self.assertEqual(response.data["paddle_speed"], 400)
+		self.assertEqual(response.data["background_color"], "#0a0a0f")
+		self.assertEqual(response.data["ball_color"], "#123456")
+
 	def test_put_creates_and_returns_saved_settings(self) -> None:
 		response = self.client.put(
 			"/api/v1/game/settings",
