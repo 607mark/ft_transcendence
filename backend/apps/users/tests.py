@@ -96,9 +96,37 @@ class PublicUserProfileTests(APITestCase):
 		self.assertEqual(response.data["username"], "public_user")
 		self.assertEqual(response.data["display_name"], "Public User")
 		self.assertEqual(response.data["bio"], "Visible bio")
-		self.assertIn("is_online", response.data)
-		self.assertIn("last_seen_at", response.data)
+		self.assertIsNone(response.data["is_online"])
+		self.assertIsNone(response.data["last_seen_at"])
 		self.assertNotIn("email", response.data)
+
+	def test_authenticated_public_user_profile_includes_presence(self):
+		user = User.objects.create_user(
+			username="presence_target",
+			email="presence_target@example.com",
+			password="Passw0rd!",
+		)
+		Profile.objects.create(
+			user=user,
+			display_name="Presence Target",
+			last_seen_at=timezone.now(),
+		)
+
+		requester = User.objects.create_user(
+			username="viewer",
+			email="viewer@example.com",
+			password="Passw0rd!",
+		)
+		token = Token.objects.create(user=requester)
+
+		response = self.client.get(
+			f"/api/v1/users/{user.id}",
+			HTTP_AUTHORIZATION=f"Token {token.key}",
+		)
+
+		self.assertEqual(response.status_code, status.HTTP_200_OK)
+		self.assertIsNotNone(response.data["last_seen_at"])
+		self.assertTrue(response.data["is_online"])
 
 	def test_public_user_profile_returns_404_for_missing_user(self):
 		response = self.client.get("/api/v1/users/999999")

@@ -140,6 +140,11 @@ Search results:
 Returns a public profile view for the requested user.
 No authentication required.
 
+Presence fields are scoped:
+
+- unauthenticated requests get `last_seen_at: null` and `is_online: null`
+- authenticated requests receive real presence values
+
 ### Success
 
 - `200 OK`
