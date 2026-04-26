@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import re
 
 from django.db import transaction
 from django.utils import timezone
@@ -16,6 +17,13 @@ DEFAULT_GAME_SETTINGS = {
 	"ball_color": "#ffffff",
 }
 
+GAME_SETTINGS_BOUNDS = {
+	"ball_speed": (150, 600),
+	"paddle_speed": (200, 800),
+}
+
+HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
+
 
 def default_game_settings() -> dict[str, object]:
 	return copy.deepcopy(DEFAULT_GAME_SETTINGS)
@@ -26,8 +34,27 @@ def _merge_game_settings(settings_json: dict[str, object] | None) -> dict[str, o
 	if settings_json:
 		for key in DEFAULT_GAME_SETTINGS:
 			if key in settings_json:
-				settings[key] = settings_json[key]
+				settings[key] = _sanitize_game_setting_value(key, settings_json[key], settings[key])
 	return settings
+
+
+def _sanitize_game_setting_value(key: str, value: object, fallback: object) -> object:
+	if key in GAME_SETTINGS_BOUNDS:
+		min_value, max_value = GAME_SETTINGS_BOUNDS[key]
+		try:
+			int_value = int(value)
+		except (TypeError, ValueError):
+			return fallback
+		if min_value <= int_value <= max_value:
+			return int_value
+		return fallback
+
+	if isinstance(fallback, str):
+		if isinstance(value, str) and HEX_COLOR_RE.match(value):
+			return value
+		return fallback
+
+	return fallback
 
 
 def get_user_game_settings(user) -> dict[str, object]:

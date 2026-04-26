@@ -57,6 +57,12 @@ Accepted body types:
 }
 ```
 
+Validation notes:
+
+- `display_name` is trimmed before save
+- whitespace-only `display_name` clears the field
+- `bio` must be `2000` characters or less
+
 ### Avatar upload example (multipart)
 
 Use field name `avatar`.
@@ -134,7 +140,14 @@ Search results:
 Returns a public profile view for the requested user.
 No authentication required.
 
+Presence fields are scoped:
+
+- unauthenticated requests get `last_seen_at: null` and `is_online: null`
+- authenticated requests receive real presence values
+
 ### Success
+
+Authenticated request:
 
 - `200 OK`
 
@@ -147,6 +160,22 @@ No authentication required.
   "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
   "last_seen_at": "2026-04-22T10:30:00Z",
   "is_online": true
+}
+```
+
+Anonymous request:
+
+- `200 OK`
+
+```json
+{
+  "id": 2,
+  "username": "bob",
+  "display_name": "Bob",
+  "bio": "Ready for a match",
+  "avatar_url": "https://localhost/media/avatars/user_2/xyz789.png",
+  "last_seen_at": null,
+  "is_online": null
 }
 ```
 

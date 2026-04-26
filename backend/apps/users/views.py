@@ -135,6 +135,20 @@ class ProfileSerializer(serializers.ModelSerializer):
 		fields = ("display_name", "bio", "avatar", "avatar_url", "last_seen_at")
 		read_only_fields = ("avatar_url", "last_seen_at")
 
+	def validate_display_name(self, value):
+		if value is None:
+			return value
+
+		value = value.strip()
+		return value or None
+
+	def validate_bio(self, value):
+		if value is None:
+			return value
+		if len(value) > 2000:
+			raise serializers.ValidationError("Bio must be 2000 characters or less.")
+		return value
+
 	def validate_avatar(self, value):
 		if value is None:
 			return value
@@ -372,6 +386,7 @@ def _user_payload(user, profile, now, request=None):
 	last_seen_at = profile.last_seen_at if profile else None
 	is_online = bool(last_seen_at and last_seen_at >= now - ONLINE_WINDOW)
 	avatar_url = None
+	include_presence = bool(request is not None and getattr(request.user, "is_authenticated", False))
 	if profile and profile.avatar_url:
 		raw_url = profile.avatar_url.url
 		avatar_url = request.build_absolute_uri(raw_url) if request is not None else raw_url
@@ -381,8 +396,8 @@ def _user_payload(user, profile, now, request=None):
 		"display_name": profile.display_name if profile else None,
 		"bio": profile.bio if profile else None,
 		"avatar_url": avatar_url,
-		"last_seen_at": last_seen_at,
-		"is_online": is_online,
+		"last_seen_at": last_seen_at if include_presence else None,
+		"is_online": is_online if include_presence else None,
 	}
 
 
