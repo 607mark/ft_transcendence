@@ -1,9 +1,3 @@
-x-backend: &backend
-  build: ./backend/
-  env_file:
-    - .env
-  networks: [intra]
-
 services:
   db:
     image: postgres:17
@@ -25,15 +19,21 @@ services:
       retries: 5
 
   migrate:
-    <<: *backend
+    build: ./backend/
     command: python manage.py migrate --noinput
+    env_file:
+      - .env
+    networks: [intra]
     depends_on:
       db:
         condition: service_healthy
 
   bootstrap-superuser:
-    <<: *backend
+    build: ./backend/
     command: python scripts/bootstrap_superuser.py
+    env_file:
+      - .env
+    networks: [intra]
     depends_on:
       db:
         condition: service_healthy
@@ -41,8 +41,11 @@ services:
         condition: service_completed_successfully
 
   django-web:
-    <<: *backend
+    build: ./backend/
     container_name: django-docker
+    env_file:
+      - .env
+    networks: [intra]
     volumes:
       - ./backend/media:/app/media
     depends_on:
