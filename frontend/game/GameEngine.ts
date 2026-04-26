@@ -40,9 +40,10 @@ export interface GameInputs {
  */
 export interface GameState {
   tick:   number;
-  status: 'waiting' | 'playing' | 'scored' | 'finished';
+  status: 'waiting' | 'starting' | 'playing' | 'scored' | 'finished';
   winner: 1 | 2 | null;
   score:  [number, number];
+  countdownRemaining: number | null;
   ball: {
     x:      number;
     y:      number;
@@ -66,6 +67,7 @@ const WIN_SCORE    = 11;
 const INITIAL_SPEED = 300;   // px/s
 const DEFAULT_PADDLE_SPEED = 400;
 const SERVE_DELAY   = 1.5;   // seconds pause after a point before next serve
+const START_DELAY   = 3.0;   // seconds countdown before the very first serve
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -94,13 +96,14 @@ export class GameEngine {
   /** Live score: [p1, p2]. */
   score: [number, number] = [0, 0];
 
-  status: 'waiting' | 'playing' | 'scored' | 'finished' = 'waiting';
+  status: 'waiting' | 'starting' | 'playing' | 'scored' | 'finished' = 'starting';
   winner: 1 | 2 | null = null;
 
   /** Monotonic counter incremented each update() call. Useful for lag detection. */
   tick = 0;
 
   private serveTimer = 0;
+  private startTimer = 0;
   private nextServe:  1 | 2 = 1;
   private readonly ballSpeed: number;
   private readonly paddleSpeed: number;
@@ -111,7 +114,6 @@ export class GameEngine {
     this.ball    = new Ball(CANVAS_WIDTH / 2, CANVAS_HEIGHT / 2, 0, 0);
     this.paddle1 = new Paddle(1,  20,                CANVAS_HEIGHT / 2 - 40, 12, 80, this.paddleSpeed);
     this.paddle2 = new Paddle(2,  CANVAS_WIDTH - 32, CANVAS_HEIGHT / 2 - 40, 12, 80, this.paddleSpeed);
-    this.serve();
   }
 
   // ─── Public API ────────────────────────────────────────────────────────────
@@ -126,6 +128,15 @@ export class GameEngine {
     if (this.status === 'finished') return;
 
     this.tick++;
+
+    // Pre-game countdown: freeze ball until START_DELAY elapses.
+    if (this.status === 'starting') {
+      this.startTimer += dt;
+      if (this.startTimer >= START_DELAY) {
+        this.serve();
+      }
+      return;
+    }
 
     // During scored pause: count down then re-serve.
     if (this.status === 'scored') {
@@ -197,6 +208,7 @@ export class GameEngine {
       status: this.status,
       winner: this.winner,
       score:  [...this.score] as [number, number],
+      countdownRemaining: this.status === 'starting' ? Math.ceil(START_DELAY - this.startTimer) : null,
       ball: {
         x:      this.ball.x,
         y:      this.ball.y,
@@ -228,16 +240,16 @@ export class GameEngine {
   /** Restarts the game from scratch (used when pressing R after game over). */
   reset(): void {
     this.score      = [0, 0];
-    this.status     = 'waiting';
+    this.status     = 'starting';
     this.winner     = null;
     this.tick       = 0;
     this.serveTimer = 0;
+    this.startTimer = 0;
     this.nextServe  = 1;
     this.paddle1.y  = CANVAS_HEIGHT / 2 - 40;
     this.paddle2.y  = CANVAS_HEIGHT / 2 - 40;
     this.paddle1.prevY = this.paddle1.y;
     this.paddle2.prevY = this.paddle2.y;
-    this.serve();
   }
 
   // ─── Private ──────────────────────────────────────────────────────────────

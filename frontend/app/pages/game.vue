@@ -18,13 +18,6 @@
         <div class="lobby-topbar-spacer" />
       </div>
 
-      <!-- countdown overlay (covers entire card) -->
-      <Transition name="countdown-fade">
-        <div v-if="showCountdown" class="countdown-overlay">
-          <span class="countdown-value">{{ countdownValue }}</span>
-        </div>
-      </Transition>
-
       <!-- ── mode tiles ───────────────────────────────────────────── -->
       <template v-if="selectedMode === null">
         <h1 class="lobby-title">Choose game mode</h1>
@@ -144,7 +137,7 @@
             </Transition>
           </div>
 
-          <button class="lobby-button lobby-cta" type="button" :disabled="showCountdown" @click="startLocalGame">
+          <button class="lobby-button lobby-cta" type="button" @click="startLocalGame">
             Start
           </button>
         </div>
@@ -587,9 +580,6 @@ const isDark = computed(() => colorMode.value === 'dark')
 const selectedMode = ref<null | 'local' | 'online' | 'tournament'>(null)
 const onlineStep = ref<'choose' | 'host' | 'join'>('choose')
 const roomDraft = ref('')
-const showCountdown = ref(false)
-const countdownValue = ref<number | string>(3)
-
 // tournament panel state
 type UrgentMatch = { tournamentId: number; tournamentName: string; matchId: number }
 const isLoadingTournaments = ref(false)
@@ -845,16 +835,6 @@ function handleLobbyBack() {
   }
 }
 
-async function runCountdown(): Promise<void> {
-  showCountdown.value = true
-  const steps: Array<number | string> = [3, 2, 1, 'Go!']
-  for (const step of steps) {
-    countdownValue.value = step
-    await new Promise<void>((resolve) => setTimeout(resolve, step === 'Go!' ? 600 : 900))
-  }
-  showCountdown.value = false
-}
-
 function resetOnlineSnapshot(nextRoomId: string | null) {
   onlineSnapshot.value = {
     connectionState: 'connecting',
@@ -951,7 +931,6 @@ function onRoomInput(event: Event) {
 }
 
 async function startLocalGame() {
-  await runCountdown()
   await router.push({ path: '/game', query: { mode: 'local' } })
 }
 
@@ -1309,11 +1288,11 @@ watch(isLocalMode, () => {
   --danger-bg-hover: #38171e;
   --danger-text: #ffdbe0;
   --status-muted: #7d7da8;
-  --status-label-text: #4a4a70;
+  --status-label-text: #7070a0;
   --notice-text: #9b9bc7;
   --error-text: #ff8d8d;
-  --controls-text: #404060;
-  --controls-label-text: #2a2a4a;
+  --controls-text: #6e6ea0;
+  --controls-label-text: #54547a;
   --popup-shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
   --backdrop-bg: rgba(2, 6, 23, 0.36);
 }
@@ -1493,40 +1472,6 @@ watch(isLocalMode, () => {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
-}
-
-/* ── Countdown overlay ──────────────────────────────────────── */
-
-.countdown-overlay {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--backdrop-bg);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border-radius: 12px;
-  z-index: 10;
-}
-
-.countdown-value {
-  font-size: 80px;
-  font-weight: 700;
-  font-family: monospace;
-  color: var(--text-heading);
-  line-height: 1;
-  user-select: none;
-}
-
-.countdown-fade-enter-active,
-.countdown-fade-leave-active {
-  transition: opacity 0.18s ease;
-}
-
-.countdown-fade-enter-from,
-.countdown-fade-leave-to {
-  opacity: 0;
 }
 
 /* ── Shared button styles ───────────────────────────────────── */
@@ -1832,6 +1777,8 @@ watch(isLocalMode, () => {
 
 .game-canvas {
   display: block;
+  width: min(800px, 100%);
+  aspect-ratio: 800 / 600;
   border: 1px solid var(--surface-border);
   border-radius: 6px;
 }

@@ -28,6 +28,7 @@ type JoinEvent = {
   room_status: 'waiting' | 'ready' | 'playing'
   resumed: boolean
   settings: GameSettingsApiPayload
+  player_names: Record<string, string>
 }
 
 type DisconnectEvent = {
@@ -56,7 +57,10 @@ type MatchEndEvent = {
   reason: 'score' | 'left_match' | 'disconnect_timeout'
 }
 
-type StateEvent = GameState & { type: 'state' }
+type StateEvent = GameState & {
+  type: 'state'
+  player_names?: Record<string, string>
+}
 
 type InboundEvent =
   | JoinEvent
@@ -119,6 +123,7 @@ const EMPTY_STATE: GameState = {
   status: 'waiting',
   winner: null,
   score: [0, 0],
+  countdownRemaining: null,
   ball: {
     x: CANVAS_WIDTH / 2,
     y: CANVAS_HEIGHT / 2,
@@ -360,6 +365,7 @@ export class OnlineGame {
     this.resumed = payload.resumed
     this.settings = settingsFromApi(payload.settings)
     this.renderer.setSettings(this.settings)
+    this.applyPlayerNames(payload.player_names)
     this.shouldAttemptResume = false
     this.reconnectDeadlineAt = null
     this.clearReconnectTimer()
@@ -379,11 +385,12 @@ export class OnlineGame {
   private handleState(payload: StateEvent): void {
     if (payload.tick <= this.lastTick) return
 
-    const { type: _type, ...state } = payload
+    const { type: _type, player_names, ...state } = payload
     this.gameState = state
     this.lastTick = state.tick
     this.lastStateReceivedAt = performance.now()
     this.score = [...state.score] as [number, number]
+    this.applyPlayerNames(player_names)
 
     if (state.status === 'finished') {
       this.connectionState = 'finished'
@@ -395,6 +402,15 @@ export class OnlineGame {
     }
 
     this.emitUpdate()
+  }
+
+  private applyPlayerNames(playerNames?: Record<string, string>): void {
+    if (!playerNames) return
+
+    this.renderer.setPlayerNames({
+      1: playerNames['1'] ?? 'Player 1',
+      2: playerNames['2'] ?? 'Player 2',
+    })
   }
 
   private handleDisconnect(payload: DisconnectEvent): void {
