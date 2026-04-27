@@ -114,7 +114,6 @@ export const useUserStore = defineStore('user', {
       }
       catch (err)
       {
-        console.log("error", err);
       }
       finally {
         this.clearSession()
@@ -138,17 +137,14 @@ export const useUserStore = defineStore('user', {
 
         if (response.status === 401 || response.status === 403) {
           this.clearSession();
-          console.log("fetch profile unauthorized, cleared local auth state", response.status);
           return false;
         }
 
         if (!response.ok) {
-          console.log("fetch profile failed", response.status);
           return false;
         }
 
         const dataJson = await response.json();
-        console.log("data on fetch profile", dataJson);
         this.user.profile.display_name = dataJson.profile.display_name ?? "";
         this.user.profile.bio = dataJson.profile.bio ?? "";
         this.user.profile.avatarUrl = dataJson.profile.avatar_url ?? "";
@@ -161,7 +157,6 @@ export const useUserStore = defineStore('user', {
       }
       catch (err)
       {
-        console.log("error", err);
         return false;
       }
     },
@@ -183,26 +178,13 @@ export const useUserStore = defineStore('user', {
         }
         if (response.status === 401 || response.status === 403) {
           this.clearSession()
-          console.log("presence ping unauthorized, cleared local auth state", response.status)
           return
         }
-        console.log("presence ping failed", response.status)
       }
       catch (err)
       {
-        console.log("presence ping error", err)
       }
     }
-    /*
-    saveUser({token, username, email, id} : {token: string, username: string, email: string, id: number}) {
-      this.token = token;
-      this.user.username = username;
-      this.user.email = email;
-     // this.user.profile.avatar = avatar;
-      //this.user.profile.avatarUrl = avatarUrl;
-      this.user.id = id;
-    },
-    */
   },
 })
 

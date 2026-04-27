@@ -13,7 +13,11 @@ export default defineNuxtConfig({
   vite: {
     server: {
       allowedHosts: ['frontend']
-    }
+    },
+    esbuild: {
+      drop: ['debugger'],
+      pure: ['console.log', 'console.error', 'console.warn', 'console.debug', 'console.trace'],
+    },
   },
   pinia: {
     /**
