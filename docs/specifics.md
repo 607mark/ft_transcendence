@@ -62,10 +62,12 @@ This file summarizes the subject requirements and narrows them to our current pr
   - Basic chat system (send/receive).
   - Profile system (view user info).
   - Friends system (add/remove friends, see friends list).
+<!-- NOT CLAIMED — Public API module was considered but API key auth and rate limiting were not implemented.
 - Major (+2): Public API to interact with the database.
   - Secured API key and rate limiting.
   - Documentation.
   - At least 5 endpoints including GET/POST/PUT/DELETE /api/{something}.
+-->
 - Minor (+1): Use an ORM for the database.
   - Django ORM is used throughout — models, querysets, migrations, and relations are all handled via the ORM with no raw SQL.
 
@@ -78,7 +80,7 @@ This file summarizes the subject requirements and narrows them to our current pr
 - Minor (+1): Game statistics and match history (requires a game).
   - Track stats (wins, losses, ranking, level, etc.).
   - Display match history (1v1 games, dates, results, opponents).
-  - Show achievements and progression.
+  - Show derived achievements and progression (computed from match and tournament records, not stored in a separate table).
   - Leaderboard integration.
 - Minor (optional, +1): OAuth 2.0 (Google, GitHub, 42, etc.).
 - Minor (optional, +1): 2FA (Two-Factor Authentication).
@@ -126,7 +128,7 @@ This file summarizes the subject requirements and narrows them to our current pr
 - Multiplayer 3+ depends on the base game and proper synchronization across clients.
 
 ## Points Total
-- Total: 19 points.
+- Total: 18 points (6 majors × 2 + 6 minors × 1).
 
 ## Out of Scope (Not Selected Modules)
 - Accessibility and Internationalization modules (WCAG, i18n, RTL) — except additional browser support, which is now in scope.

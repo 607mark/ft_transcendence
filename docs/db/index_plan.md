@@ -43,13 +43,6 @@ This is a draft list of performance indexes for common queries. Adjust after usa
 ## user_stats
 - UNIQUE(`user_id`)
 
-## achievements
-- UNIQUE(`code`)
-
-## user_achievements
-- INDEX(`user_id`)
-- INDEX(`achievement_id`)
-- UNIQUE(`user_id`, `achievement_id`)
 
 ## tournaments
 - INDEX(`status`)
@@ -61,16 +54,3 @@ This is a draft list of performance indexes for common queries. Adjust after usa
 - INDEX(`tournament_id`, `seed`)
 - INDEX(`user_id`)
 
-## api_keys
-- UNIQUE(`key_hash`)
-
-## api_key_usage
-- INDEX(`api_key_id`)
-- INDEX(`used_at`)
-
-## oauth_accounts
-- INDEX(`user_id`)
-- UNIQUE(`provider`, `provider_user_id`)
-
-## user_2fa
-- UNIQUE(`user_id`)

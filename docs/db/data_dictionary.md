@@ -100,19 +100,8 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `online_last_match_at`: timestamp with time zone, NULL
 - `tournament_last_match_at`: timestamp with time zone, NULL
 
-## `achievements`
-- `id`: integer, PK
-- `code`: varchar, NOT NULL, UNIQUE
-- `name`: varchar, NOT NULL
-- `description`: text, NULL
-
-## `user_achievements`
-- `id`: integer, PK
-- `user_id`: integer, FK -> `users.id`, NOT NULL
-- `achievement_id`: integer, FK -> `achievements.id`, NOT NULL
-- `progress`: integer, NOT NULL, default 0
-- `unlocked`: boolean, NOT NULL, default false
-- `unlocked_at`: timestamp, NULL
+## Achievements
+> No physical table. Achievements are derived at query time in `apps/game/views.py` from `user_stats` and `tournament_entries`. They are returned by the `/api/v1/stats/summary` endpoint but never persisted.
 
 ## `tournaments`
 - `id`: bigint, PK
@@ -138,38 +127,6 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 - `created_at`: timestamp with time zone, NOT NULL
 - UNIQUE(`tournament_id`, `user_id`)
 - UNIQUE(`tournament_id`, `seed`) when `seed IS NOT NULL`
-
-## Authentication / Security
-
-## `api_keys`
-- `id`: integer, PK
-- `key_hash`: varchar, NOT NULL, UNIQUE
-- `label`: varchar, NULL
-- `created_at`: timestamp, NOT NULL
-- `last_used_at`: timestamp, NULL
-
-## `api_key_usage`
-- `id`: integer, PK
-- `api_key_id`: integer, FK -> `api_keys.id`, NOT NULL
-- `endpoint`: varchar, NOT NULL
-- `used_at`: timestamp, NOT NULL
-
-## `oauth_accounts`
-- `id`: integer, PK
-- `user_id`: integer, FK -> `users.id`, NOT NULL
-- `provider`: varchar, NOT NULL
-- `provider_user_id`: varchar, NOT NULL
-- `access_token`: varchar, NULL
-- `refresh_token`: varchar, NULL
-- `created_at`: timestamp, NOT NULL
-
-## `user_2fa`
-- `id`: integer, PK
-- `user_id`: integer, FK -> `users.id`, NOT NULL, UNIQUE
-- `secret`: varchar, NOT NULL
-- `enabled`: boolean, NOT NULL, default false
-- `backup_codes`: text, NULL
-- `updated_at`: timestamp, NOT NULL
 
 ## `authtoken_token`
 *(System table managed by Django REST Framework for token-based authentication)*

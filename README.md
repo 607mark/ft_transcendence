@@ -13,7 +13,7 @@ Key features:
 - user accounts, profiles, avatars, and friends
 - direct chat between users
 - tournament creation, registration, bracket display, and progression
-- match history, leaderboard, achievements, and progression
+- match history, leaderboard, derived achievements, and progression
 - game customization and persistent player settings
 - HTTPS via nginx and a Docker-based development setup
 
@@ -166,14 +166,10 @@ Key fields and types:
 | Pong | Two-player local match in the browser. Real-time remote match with reconnect/disconnect handling. | `aapadill`, `wweerasi` |
 | Tournaments | Registration, bracket generation, assigned match flow, and progression. | `aapadill`, `mbutuzov` |
 | Game customization | Persisted game settings and frontend customization UI. | `aapadill`, `wweerasi` |
-| Stats page | Leaderboard, match history, achievements, and progression. | `aapadill`, `mbutuzov`, `mshabano` |
+| Stats page | Leaderboard, match history, derived achievements (computed from match and tournament data), and progression. | `aapadill`, `mbutuzov`, `mshabano` |
 | Compliance pages | Rules, Privacy Policy, and Terms of Service. | `gorg` |
 
 ## Modules
-Total selected module points:
-- Majors: 6 × 2 = `12`
-- Minors: 5 × 1 = `5`
-- Total = `17`
 
 ### Framework for frontend and backend
 - Type / points: `Major` / `2`
