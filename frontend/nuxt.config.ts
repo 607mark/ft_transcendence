@@ -26,8 +26,12 @@ export default defineNuxtConfig({
      */
     storesDirs: []
   },
+  debug: false,
   devtools: {
     enabled: false
+  },
+  experimental: {
+    browserDevtoolsTiming: false
   },
 
   css: ['~/assets/css/main.css'],
