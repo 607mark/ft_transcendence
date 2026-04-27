@@ -1,9 +1,10 @@
 /**
- * physics.ts — pure collision / movement functions.
- *
- * No imports from Vue or browser APIs. No side effects.
- * Every function takes objects by reference and mutates them directly
- * so callers (GameEngine) have zero allocation overhead per tick.
+ * @module Physics
+ * @description Core movement and collision logic for the game.
+ * 
+ * Operates independently of rendering or browser APIs. Game objects are 
+ * mutated directly by reference to prevent memory allocation overhead 
+ * and garbage collection pauses during the game loop.
  */
 
 import type { Ball } from './entities/Ball';

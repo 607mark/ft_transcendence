@@ -1,10 +1,6 @@
-# Reconnection Spec (W3-GAME-02)
+# Reconnection Spec
 
 This document defines how the online Pong match should behave when a player leaves, disconnects, reconnects, or opens duplicate sockets.
-
-Consumers:
-- `BACK-team`
-- `FRONT-team`
 
 Source documents:
 - `docs/game/ws_events_spec.md`

@@ -1,15 +1,12 @@
 /**
- * renderer.ts — all canvas drawing logic.
- *
- * The Renderer knows nothing about game rules — it only converts a GameState
- * snapshot into pixels on a <canvas> element.
- *
- * Performance notes:
- *  - Canvas is sized to physical pixels via devicePixelRatio → crisp on HiDPI/Retina.
- *  - `alpha` (0..1) interpolates positions between the previous and current physics
- *    tick so motion stays smooth even on 120 / 144 Hz displays.
- *  - Canvas context state (shadow, lineDash, …) is wrapped in save()/restore() to
- *    avoid leaking settings between draw calls.
+ * @module Renderer
+ * @description Canvas-based rendering engine for the game.
+ * 
+ * A stateless presentation layer that converts GameState snapshots into pixels.
+ * It scales to physical pixels via `devicePixelRatio` for high-DPI displays and 
+ * uses alpha interpolation between physics ticks to ensure smooth visual motion
+ * independent of the fixed physics update rate. Canvas context states are scoped 
+ * using save/restore to prevent style leaking between draw calls.
  */
 
 import type { GameState } from './GameEngine';

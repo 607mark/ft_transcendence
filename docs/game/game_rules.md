@@ -1,4 +1,4 @@
-# Game Rules (W1-GAME-01)
+# Game Rules & Mechanics
 
 ## Canvas
 
@@ -36,7 +36,7 @@
 
 ### Bounce angle
 - Hit position is normalized: top edge = −1, center = 0, bottom edge = +1.
-- Max deflection angle: **75°** from horizontal.
+- Max deflection angle: **45°** from horizontal.
 - Center hit → ball returns nearly straight; edge hit → sharp angle.
 
 ---
@@ -50,7 +50,8 @@
 | Win condition | First to **11** points |
 | Win margin | **Win by 1**. No 2-point lead is required. |
 | Tiebreak / deuce | **None**. At `10-10`, the next point wins `11-10`. |
-| Serve delay after point | 1.5 s pause, then re-serve |
+| Initial Serve Delay | 3.0 s countdown (`starting` state) |
+| Serve delay after point | 1.5 s pause, then re-serve (`scored` state) |
 | Who serves next | The player who lost the point |
 
 ---
@@ -58,23 +59,20 @@
 ## Game States
 
 ```
-waiting → playing → scored → playing (repeat)
-                  → finished
+waiting → starting → playing → scored → playing (repeat)
+                     └───────► finished
 ```
 
 | State | Description |
 |---|---|
-| `waiting` | Before first serve |
+| `waiting` | Match pending / Before players connect |
+| `starting`| 3.0 s initial countdown before the very first serve |
 | `playing` | Ball in motion |
-| `scored` | Point just scored, 1.5 s countdown |
-| `finished` | A player reached 11 points |
+| `scored`  | Point just scored, 1.5 s pause before next serve |
+| `finished`| A player reached 11 points |
 
 ---
 
 ## Restart
 
-- Press `R` when game is in `finished` state to reset all scores and positions.
-
-## Consumers
-
-- This document defines the rules contract for both `BACK-team` and `FRONT-team`.
+- Press `R` when the game is in the `finished` state (local play) to reset all scores and positions.

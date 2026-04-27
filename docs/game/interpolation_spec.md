@@ -1,10 +1,6 @@
-# Interpolation Spec (W3-GAME-01)
+# Interpolation Spec
 
 This document defines how the frontend should render the authoritative online Pong state smoothly between server ticks.
-
-Consumers:
-- `FRONT-team`
-- `BACK-team`
 
 Related documents:
 - `docs/game/game_state_schema.md`
@@ -136,9 +132,9 @@ if (incoming.tick <= currentTick) return
 
 ---
 
-## No extrapolation in MVP
+## Extrapolation Constraint
 
-For Week 3 MVP:
+To maintain perfect sync:
 - do not predict future ball position
 - do not continue movement past `alpha = 1`
 - do not simulate missing server ticks on the client
