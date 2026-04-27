@@ -3,7 +3,7 @@
 # Pong Hub
 
 ## Description
-Pong Hub is a full-stack web application built around a real-time multiplayer Pong experience. The project combines authentication, social features, matchmaking, tournaments, customization, and sta[...]
+Pong Hub is a full-stack web application built around a real-time multiplayer Pong experience. The project combines authentication, social features, matchmaking, tournaments, customization, and statistics in a single browser-based platform.
 
 Goal:
 - deliver a complete web Pong platform that supports local play, online real-time matches, tournaments, player profiles, chat, friends, and persistent match tracking.
@@ -23,7 +23,7 @@ Key features:
 | `wweerasi` | Developer | Developed the core game logic and led the frontend game implementation (rendering, gameplay UI, and interactions). |
 | `gorg` | Developer, Backend Architect| Made key backend stack decisions and implemented infrastructure-related work (deployment/dev tooling, services, and integration support). |
 | `mbutuzov` | Developer, Scrum Master | Scrum Master responsibilities (planning, weekly coordination, and ticket tracking) while contributing to frontend development tasks. |
-| `mshabano` | Developer, Frontend Architect | Made key backend stack decisions and contributed significantly to frontend development and architecture direction. |
+| `mshabano` | Developer, Frontend Architect | Made key frontend architecture decisions and contributed significantly to frontend development and implementation. |
 | `aapadill` | Developer, Product Owner | Helped define priorities, validate feature scope, and contributed implementation work across the product. |
 
 ## Project Management
@@ -37,10 +37,7 @@ Key features:
 ### Prerequisites
 - Docker
 - Docker Compose
-- ports available locally:
-  - `8443` for the application through nginx
-  - `5432` for PostgreSQL
-  - `3000` for the frontend dev server
+- port `8443` available locally (nginx entry point)
 - a local `.env` file based on `.env.example`
 
 ### Run the project
@@ -160,7 +157,7 @@ Key fields and types:
 | Feature | What it does | Team member(s) |
 |---|---|---|
 | Authentication | Signup, login, logout, token-based session flow. | `gorg`, `mbutuzov` |
-| Profile management | Update display name, bio, avatar, and view public profile pages. | `aapadill`, `mbutuzov`, `mshabano` |
+| Profile management | Update display name, bio, avatar, view public profile pages, and see online/last-seen presence status. | `aapadill`, `mbutuzov`, `mshabano` |
 | Friends system | Send, accept, reject, cancel, and remove friend relationships. | `aapadill`, `mshabano` |
 | Chat | Direct messaging between users with persistent message history. | `aapadill`, `gorg`, `mshabano` |
 | Pong | Two-player local match in the browser. Real-time remote match with reconnect/disconnect handling. | `aapadill`, `wweerasi` |
@@ -260,7 +257,7 @@ AI usage:
 - Claude Opus / Sonnet and Gemini Pro: used to cross-check implementation ideas, review logic, and compare solution approaches.
 - Perplexity: used for early-stage research and quick topic lookup.
 - Final decisions, code integration, testing, and project direction remained with the team.
-- Documentation.
+- Documentation drafting and technical writing assistance.
 
 Project-specific references:
 - `docs/plan.md`
