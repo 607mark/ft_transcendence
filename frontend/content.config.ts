@@ -34,7 +34,7 @@ const createImageSchema = () => z.object({
 
 export const collections = {
   index: defineCollection({
-    source: '0.index.yml',
+    source: 'index.yml',
     type: 'page',
     schema: z.object({
       hero: z.object(({
