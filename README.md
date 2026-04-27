@@ -47,7 +47,7 @@ Key features:
 #### Option A (recommended): via Makefile
 The repository includes a `Makefile` that wraps common Docker Compose tasks.
 
-- First-time setup + start (creates `.env` from `.env.example` if missing, can also use ```make .env```):
+- First-time setup + start (creates `.env` from `.env.example` if missing):
   ```bash
   make up
   ```
@@ -159,88 +159,96 @@ Key fields and types:
 ## Features List
 | Feature | What it does | Team member(s) |
 |---|---|---|
-| Authentication | Signup, login, logout, token-based session flow. | `mbutuzov` `gorg` |
-| Profile management | Update display name, bio, avatar, and view public profile pages. | `aapadill` `mshabano` |
-| Friends system | Send, accept, reject, cancel, and remove friend relationships. | `aapadill` `mshabano` |
-| Chat | Direct messaging between users with persistent message history. | `gorg` `mshabano` |
-| Pong | Two-player local match in the browser. Real-time remote match with reconnect/disconnect handling.  | `wweerasi` `aapadill` |
-| Tournaments | Registration, bracket generation, assigned match flow, and progression. | `aapadill` `mbutuzov` |
-| Game customization | Persisted game settings and frontend customization UI. | `wweerasi` `aapadill` `gorg` |
-| Stats page | Leaderboard, match history, achievements, and progression. | `mbutuzov` `aapadill` |
-| Compliance pages | Rules, Privacy Policy, and Terms of Service. | `gorg` `wweerasi` |
+| Authentication | Signup, login, logout, token-based session flow. | `<boilerplate>assign team members</boilerplate>` |
+| Profile management | Update display name, bio, avatar, and view public profile pages. | `<boilerplate>assign team members</boilerplate>` |
+| Friends system | Send, accept, reject, cancel, and remove friend relationships. | `<boilerplate>assign team members</boilerplate>` |
+| Presence | Track online/last-seen state and expose it to authenticated users. | `<boilerplate>assign team members</boilerplate>` |
+| Chat | Direct messaging between users with persistent message history. | `<boilerplate>assign team members</boilerplate>` |
+| Local Pong | Two-player local match in the browser. | `<boilerplate>assign team members</boilerplate>` |
+| Online Pong | Real-time remote match with reconnect/disconnect handling. | `<boilerplate>assign team members</boilerplate>` |
+| Tournaments | Registration, bracket generation, assigned match flow, and progression. | `<boilerplate>assign team members</boilerplate>` |
+| Game customization | Persisted game settings and frontend customization UI. | `<boilerplate>assign team members</boilerplate>` |
+| Stats page | Leaderboard, match history, achievements, and progression. | `<boilerplate>assign team members</boilerplate>` |
+| Compliance pages | Rules, Privacy Policy, and Terms of Service. | `<boilerplate>assign team members</boilerplate>` |
+
+## Modules
+Total selected module points:
+- Majors: 6 × 2 = `12`
+- Minors: 5 × 1 = `5`
+- Total = `17`
 
 ### Framework for frontend and backend
 - Type / points: `Major` / `2`
 - Justification: A framework-based stack was necessary to move quickly while keeping routing, state, API structure, and deployment consistent.
 - Implementation: Implemented with Nuxt on the frontend and Django + DRF on the backend.
-- Team member(s): `gorg` `mbutuzov` `mshabano`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Real-time features
 - Type / points: `Major` / `2`
 - Justification: Real-time communication is core to online Pong and presence-sensitive multiplayer flows.
 - Implementation: Implemented with Django Channels/WebSockets, server-authoritative game state, disconnect handling, and reconnection logic.
-- Team member(s): `aapadill` `wweerasi` 
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### User interaction system
 - Type / points: `Major` / `2`
 - Justification: Social interaction is part of the platform, not just the game.
 - Implementation: Implemented with profiles, friends, public profile pages, and direct chat between users.
-- Team member(s): `gorg` `mshabano` `aapadill`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Standard user management and authentication
 - Type / points: `Major` / `2`
 - Justification: User identity, profile management, and session security are foundational to every other feature.
 - Implementation: Implemented with signup/login/logout, editable profiles, avatars, friend relationships, and online status handling.
-- Team member(s): `aapadill` `mshabano`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Game statistics and match history
 - Type / points: `Minor` / `1`
 - Justification: Persistent stats make the game progress measurable and support competition.
 - Implementation: Implemented with persisted match records, aggregated stats, leaderboard modes, history, and derived achievements/progression.
-- Team member(s): `mshabano` `wweerasi`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### ORM
 - Type / points: `Minor` / `1`
 - Justification: Using an ORM keeps the data model consistent, maintainable, and aligned with the relational nature of the project.
 - Implementation: Implemented with Django ORM models, querysets, migrations, relations, and constraints across users, game, chat, and tournament features.
-- Team member(s): `aapadill` `gorg`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Complete web-based game
 - Type / points: `Major` / `2`
 - Justification: The project’s core deliverable is a complete browser-based Pong game.
 - Implementation: Implemented as a playable Pong experience with clear rules, scoring, win/loss conditions, and browser rendering.
-- Team member(s):  `wweerasi` `aapadill`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Remote players
 - Type / points: `Major` / `2`
 - Justification: Playing live across separate devices is essential to the multiplayer scope.
 - Implementation: Implemented with synchronized online matches, latency-tolerant rendering, and reconnect/disconnect handling.
-- Team member(s):  `wweerasi` `aapadill` `gorg` `mbutuzov`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Tournament system
 - Type / points: `Minor` / `1`
 - Justification: Tournaments add structured competition beyond one-off matches.
 - Implementation: Implemented with tournament creation, registration, bracket rendering, match assignment, and progression rules.
-- Team member(s): `aapadill` `mbutuzov` 
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Game customization
 - Type / points: `Minor` / `1`
 - Justification: Customization improves UX and gives players control over how the game looks and feels.
 - Implementation: Implemented with persisted game settings, customization UI, and application of settings in gameplay/rendering.
-- Team member(s): `wweerasi` `aapadill` `gorg` 
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ### Additional browser support
 - Type / points: `Minor` / `1`
 - Justification: Browser compatibility is necessary to keep the project usable and evaluable beyond a single development environment.
 - Implementation: Tested and adjusted the UI/game flows across multiple browsers, fixing compatibility issues to keep behavior and presentation consistent.
-- Team member(s): `gorg` `mbutuzov` `mshabano`
+- Team member(s): `<boilerplate>assign team members</boilerplate>`
 
 ## Individual Contributions
-- `wweerasi`: `<boilerplate>List concrete features/modules/components and one challenge handled.</boilerplate>`
-- `gorg`: `<boilerplate>List concrete features/modules/components and one challenge handled.</boilerplate>`
-- `mbutuzov`: `<boilerplate>List concrete features/modules/components and one challenge handled.</boilerplate>`
-- `mshabano`: `<boilerplate>List concrete features/modules/components and one challenge handled.</boilerplate>`
-- `aapadill`: `<boilerplate>List concrete features/modules/components and one challenge handled.</boilerplate>`
+- `wweerasi`: Gameplay and frontend game UI; online match UX; customization integration.
+- `gorg`: Infrastructure/dev tooling; backend structure decisions; integration support.
+- `mbutuzov`: Scrum/coordination; feature integration; support on tournaments and stats.
+- `mshabano`: Frontend architecture direction; major frontend implementation; feature integration.
+- `aapadill`: Product prioritization; cross-feature implementation support; end-to-end validation/testing.
 
 ## Resources
 Classic references:
