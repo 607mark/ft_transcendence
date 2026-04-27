@@ -27,7 +27,7 @@ export default defineNuxtConfig({
     storesDirs: []
   },
   devtools: {
-    enabled: true
+    enabled: false
   },
 
   css: ['~/assets/css/main.css'],
