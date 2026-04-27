@@ -3,7 +3,7 @@
 # Pong Hub
 
 ## Description
-Pong Hub is a full-stack web application built around a real-time multiplayer Pong experience. The project combines authentication, social features, matchmaking, tournaments, customization, and statistics in a single browser-based platform.
+Pong Hub is a full-stack web application built around a real-time multiplayer Pong experience. The project combines authentication, social features, matchmaking, tournaments, customization, and sta[...]
 
 Goal:
 - deliver a complete web Pong platform that supports local play, online real-time matches, tournaments, player profiles, chat, friends, and persistent match tracking.
@@ -20,10 +20,10 @@ Key features:
 ## Team Information
 | Member | Role(s) | Responsibilities |
 |---|---|---|
-| `wweerasi` | Developer, PM / Scrum Master | Helped coordinate weekly execution, tracked progress, and contributed implementation work across the project. |
-| `gorg` | Developer | Worked as a core implementer across the codebase. `<boilerplate>Refine responsibilities if needed.</boilerplate>` |
-| `mbutuzov` | Developer | Worked as a core implementer across the codebase. `<boilerplate>Refine responsibilities if needed.</boilerplate>` |
-| `mshabano` | Developer, Tech Lead / Architect | Helped drive technical decisions, architecture direction, and critical implementation work. |
+| `wweerasi` | Developer | Developed the core game logic and led the frontend game implementation (rendering, gameplay UI, and interactions). |
+| `gorg` | Developer | Made key backend stack decisions and implemented infrastructure-related work (deployment/dev tooling, services, and integration support). |
+| `mbutuzov` | Developer, PM / Scrum Master | Scrum Master responsibilities (planning, weekly coordination, and ticket tracking) while contributing to frontend development tasks. |
+| `mshabano` | Developer, Tech Lead / Architect | Made key backend stack decisions and contributed significantly to frontend development and architecture direction. |
 | `aapadill` | Developer, Product Owner | Helped define priorities, validate feature scope, and contributed implementation work across the product. |
 
 ## Project Management
