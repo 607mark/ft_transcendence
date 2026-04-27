@@ -329,14 +329,6 @@ onMounted(async () => {
             icon="i-lucide-user-plus"
             @keyup.enter="sendFriendRequest"
           />
-          <UButton
-            label="Send Request"
-            color="primary"
-            icon="i-lucide-send"
-            :loading="activeActionKey === `request-username-${requestUsername.trim()}`"
-            :disabled="!requestUsername.trim()"
-            @click="sendFriendRequest"
-          />
         </div>
 
         <UCard v-if="shouldShowUserSearchResults">
