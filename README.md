@@ -47,7 +47,7 @@ Key features:
 #### Option A (recommended): via Makefile
 The repository includes a `Makefile` that wraps common Docker Compose tasks.
 
-- First-time setup + start (creates `.env` from `.env.example` if missing):
+- First-time setup + start (creates `.env` from `.env.example` if missing, can also use ```make .env```):
   ```bash
   make up
   ```
