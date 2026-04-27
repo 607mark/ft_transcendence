@@ -44,6 +44,40 @@ Key features:
 - a local `.env` file based on `.env.example`
 
 ### Run the project
+#### Option A (recommended): via Makefile
+The repository includes a `Makefile` that wraps common Docker Compose tasks.
+
+- First-time setup + start (creates `.env` from `.env.example` if missing):
+  ```bash
+  make up
+  ```
+- Stop containers (without removing them):
+  ```bash
+  make stop
+  ```
+- Tear down containers:
+  ```bash
+  make down
+  ```
+- Rebuild images from scratch:
+  ```bash
+  make build
+  ```
+- Restart the full stack:
+  ```bash
+  make restart
+  ```
+- Show running services:
+  ```bash
+  make ps
+  ```
+- Cleanup Docker resources:
+  ```bash
+  make clean     # docker system prune -f (after bringing stack down)
+  make fclean    # + remove volumes/orphans and local images
+  ```
+
+#### Option B: directly via Docker Compose
 1. Create the environment file:
    ```bash
    cp .env.example .env
