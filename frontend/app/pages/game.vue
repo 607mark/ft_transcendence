@@ -4,7 +4,6 @@
     <!-- ── LOBBY ──────────────────────────────────────────────────── -->
     <div v-if="showLobby" class="lobby-card">
 
-      <!-- top bar: single contextual back button -->
       <div class="lobby-topbar">
         <UButton
           icon="i-lucide-arrow-left"
@@ -18,7 +17,7 @@
         <div class="lobby-topbar-spacer" />
       </div>
 
-      <!-- ── mode tiles ───────────────────────────────────────────── -->
+      <!-- mode tiles -->
       <template v-if="selectedMode === null">
         <h1 class="lobby-title">Choose game mode</h1>
         <div class="mode-tiles">
@@ -37,429 +36,40 @@
         </div>
       </template>
 
-      <!-- ── local sub-view ──────────────────────────────────────── -->
-      <template v-else-if="selectedMode === 'local'">
-        <div class="subview-body">
-          <p class="subview-title">Local</p>
-          <p class="subview-tldr">
-            Player 1 (left) &nbsp;·&nbsp; <kbd>W</kbd> up &nbsp; <kbd>S</kbd> down<br>
-            Player 2 (right) &nbsp;·&nbsp; <kbd>↑</kbd> up &nbsp; <kbd>↓</kbd> down<br>
-            First to 11 wins
-          </p>
-          <NuxtLink class="subview-readmore" to="/how-to-play?back=/game?lobby=local">Read more ↗</NuxtLink>
+      <GameLobbyLocal
+        v-else-if="selectedMode === 'local'"
+        v-model:panel-open="showCustomizationPanel"
+        :settings="gameSettings"
+        :is-logged-in="isLoggedIn"
+        :is-loading="isLoadingGameSettings"
+        :is-saving="isSavingGameSettings"
+        :has-unsaved="hasUnsavedGameSettings"
+        @update:settings="gameSettings = $event"
+        @reset="resetGameSettings"
+        @save="saveGameSettings(() => (showCustomizationPanel.value = false))"
+        @start="startLocalGame"
+      />
 
-          <div class="custom-section">
-            <button class="custom-toggle" type="button" @click="showCustomizationPanel = !showCustomizationPanel">
-              <UIcon name="i-lucide-settings" style="width:14px;height:14px" />
-              Customization
-              <UIcon
-                :name="showCustomizationPanel ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                style="width:12px;height:12px;margin-left:auto"
-              />
-            </button>
-            <Transition :css="false" @before-enter="beforeExpandEnter" @enter="onExpandEnter" @after-enter="afterExpandEnter" @before-leave="beforeExpandLeave" @leave="onExpandLeave" @after-leave="afterExpandLeave">
-            <div v-if="showCustomizationPanel" class="custom-panel">
-              <p v-if="!isLoggedIn" class="custom-guest-note">
-                Log in to save settings permanently. Changes apply to this session only.
-              </p>
-              <div class="settings-grid">
-                <label class="settings-field">
-                  <span class="settings-label">Ball speed</span>
-                  <input v-model.number="gameSettings.ballSpeed" class="settings-range" type="range" min="150" max="600" step="10">
-                  <span class="settings-value">{{ gameSettings.ballSpeed }}</span>
-                </label>
-                <label class="settings-field">
-                  <span class="settings-label">Paddle speed</span>
-                  <input v-model.number="gameSettings.paddleSpeed" class="settings-range" type="range" min="200" max="800" step="10">
-                  <span class="settings-value">{{ gameSettings.paddleSpeed }}</span>
-                </label>
-                <label class="settings-field settings-field-color">
-                  <span class="settings-label">Background</span>
-                  <div class="settings-color-row">
-                    <input v-model="gameSettings.backgroundColor" class="settings-color-input" type="color">
-                    <code class="settings-color-code">{{ gameSettings.backgroundColor }}</code>
-                  </div>
-                </label>
-                <label class="settings-field settings-field-color">
-                  <span class="settings-label">Center line</span>
-                  <div class="settings-color-row">
-                    <input v-model="gameSettings.centerLineColor" class="settings-color-input" type="color">
-                    <code class="settings-color-code">{{ gameSettings.centerLineColor }}</code>
-                  </div>
-                </label>
-                <label class="settings-field settings-field-color">
-                  <span class="settings-label">Paddle</span>
-                  <div class="settings-color-row">
-                    <input v-model="gameSettings.paddleColor" class="settings-color-input" type="color">
-                    <code class="settings-color-code">{{ gameSettings.paddleColor }}</code>
-                  </div>
-                </label>
-                <label class="settings-field settings-field-color">
-                  <span class="settings-label">Ball</span>
-                  <div class="settings-color-row">
-                    <input v-model="gameSettings.ballColor" class="settings-color-input" type="color">
-                    <code class="settings-color-code">{{ gameSettings.ballColor }}</code>
-                  </div>
-                </label>
-              </div>
-              <div class="settings-preview">
-                <span class="status-label">Preview</span>
-                <div
-                  class="settings-preview-canvas"
-                  :style="{ background: gameSettings.backgroundColor, borderColor: gameSettings.centerLineColor }"
-                >
-                  <span class="settings-preview-line" :style="{ background: gameSettings.centerLineColor }" />
-                  <span class="settings-preview-paddle settings-preview-paddle-left" :style="{ background: gameSettings.paddleColor }" />
-                  <span class="settings-preview-paddle settings-preview-paddle-right" :style="{ background: gameSettings.paddleColor }" />
-                  <span class="settings-preview-ball" :style="{ background: gameSettings.ballColor, boxShadow: `0 0 14px ${gameSettings.ballColor}` }" />
-                </div>
-              </div>
-              <div class="custom-actions">
-                <button
-                  class="lobby-button lobby-button-secondary"
-                  type="button"
-                  :disabled="isLoadingGameSettings || isSavingGameSettings"
-                  @click="resetGameSettingsForm"
-                >
-                  Restore defaults
-                </button>
-                <button
-                  v-if="isLoggedIn"
-                  class="lobby-button"
-                  type="button"
-                  :disabled="isLoadingGameSettings || isSavingGameSettings || !hasUnsavedGameSettings"
-                  @click="saveGameSettings"
-                >
-                  {{ isSavingGameSettings ? 'Saving…' : 'Save settings' }}
-                </button>
-              </div>
-            </div>
-            </Transition>
-          </div>
+      <GameLobbyOnline
+        v-else-if="selectedMode === 'online'"
+        v-model:step="onlineStep"
+        v-model:panel-open="showCustomizationPanel"
+        :is-logged-in="isLoggedIn"
+        :auth-token="authToken"
+        :settings="gameSettings"
+        :is-loading="isLoadingGameSettings"
+        :is-saving="isSavingGameSettings"
+        :has-unsaved="hasUnsavedGameSettings"
+        @update:settings="gameSettings = $event"
+        @reset="resetGameSettings"
+        @save="saveGameSettings(() => (showCustomizationPanel.value = false))"
+      />
 
-          <button class="lobby-button lobby-cta" type="button" @click="startLocalGame">
-            Start
-          </button>
-        </div>
-      </template>
-
-      <!-- ── online sub-view ─────────────────────────────────────── -->
-      <template v-else-if="selectedMode === 'online'">
-        <!-- not logged in -->
-        <template v-if="!isLoggedIn">
-          <div class="subview-body">
-            <p class="subview-title">Online</p>
-            <p class="subview-tldr">Online matches require an account.</p>
-            <div class="lobby-actions">
-              <button class="lobby-button" type="button" @click="goToLogin">Log in</button>
-              <button class="lobby-button lobby-button-secondary" type="button" @click="goToSignup">Sign up</button>
-            </div>
-          </div>
-        </template>
-
-        <!-- choose: host or join -->
-        <template v-else-if="onlineStep === 'choose'">
-          <div class="subview-body">
-            <p class="subview-title">Online</p>
-            <div class="mode-tiles mode-tiles-sm">
-              <button class="mode-tile" type="button" @click="onlineStep = 'host'">
-                <span class="mode-tile-label">Host</span>
-                <span class="mode-tile-hint">Create a room</span>
-              </button>
-              <button class="mode-tile" type="button" @click="onlineStep = 'join'">
-                <span class="mode-tile-label">Join</span>
-                <span class="mode-tile-hint">Enter room code</span>
-              </button>
-            </div>
-          </div>
-        </template>
-
-        <!-- host sub-view -->
-        <template v-else-if="onlineStep === 'host'">
-          <div class="subview-body">
-            <p class="subview-title">Host</p>
-            <p class="subview-tldr">
-              <kbd>W</kbd> / <kbd>S</kbd> or <kbd>↑</kbd> / <kbd>↓</kbd> to move &nbsp;·&nbsp; First to 11 wins
-            </p>
-            <NuxtLink class="subview-readmore" to="/how-to-play?back=/game?lobby=online-host">Read more ↗</NuxtLink>
-
-            <div class="custom-section">
-              <button class="custom-toggle" type="button" @click="showCustomizationPanel = !showCustomizationPanel">
-                <UIcon name="i-lucide-settings" style="width:14px;height:14px" />
-                Customization
-                <UIcon
-                  :name="showCustomizationPanel ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                  style="width:12px;height:12px;margin-left:auto"
-                />
-              </button>
-              <Transition :css="false" @before-enter="beforeExpandEnter" @enter="onExpandEnter" @after-enter="afterExpandEnter" @before-leave="beforeExpandLeave" @leave="onExpandLeave" @after-leave="afterExpandLeave">
-              <div v-if="showCustomizationPanel" class="custom-panel">
-                <p v-if="!isLoggedIn" class="custom-guest-note">
-                  Log in to save settings permanently. Changes apply to this session only.
-                </p>
-                <div class="settings-grid">
-                  <label class="settings-field">
-                    <span class="settings-label">Ball speed</span>
-                    <input v-model.number="gameSettings.ballSpeed" class="settings-range" type="range" min="150" max="600" step="10">
-                    <span class="settings-value">{{ gameSettings.ballSpeed }}</span>
-                  </label>
-                  <label class="settings-field">
-                    <span class="settings-label">Paddle speed</span>
-                    <input v-model.number="gameSettings.paddleSpeed" class="settings-range" type="range" min="200" max="800" step="10">
-                    <span class="settings-value">{{ gameSettings.paddleSpeed }}</span>
-                  </label>
-                  <label class="settings-field settings-field-color">
-                    <span class="settings-label">Background</span>
-                    <div class="settings-color-row">
-                      <input v-model="gameSettings.backgroundColor" class="settings-color-input" type="color">
-                      <code class="settings-color-code">{{ gameSettings.backgroundColor }}</code>
-                    </div>
-                  </label>
-                  <label class="settings-field settings-field-color">
-                    <span class="settings-label">Center line</span>
-                    <div class="settings-color-row">
-                      <input v-model="gameSettings.centerLineColor" class="settings-color-input" type="color">
-                      <code class="settings-color-code">{{ gameSettings.centerLineColor }}</code>
-                    </div>
-                  </label>
-                  <label class="settings-field settings-field-color">
-                    <span class="settings-label">Paddle</span>
-                    <div class="settings-color-row">
-                      <input v-model="gameSettings.paddleColor" class="settings-color-input" type="color">
-                      <code class="settings-color-code">{{ gameSettings.paddleColor }}</code>
-                    </div>
-                  </label>
-                  <label class="settings-field settings-field-color">
-                    <span class="settings-label">Ball</span>
-                    <div class="settings-color-row">
-                      <input v-model="gameSettings.ballColor" class="settings-color-input" type="color">
-                      <code class="settings-color-code">{{ gameSettings.ballColor }}</code>
-                    </div>
-                  </label>
-                </div>
-                <div class="settings-preview">
-                  <span class="status-label">Preview</span>
-                  <div
-                    class="settings-preview-canvas"
-                    :style="{ background: gameSettings.backgroundColor, borderColor: gameSettings.centerLineColor }"
-                  >
-                    <span class="settings-preview-line" :style="{ background: gameSettings.centerLineColor }" />
-                    <span class="settings-preview-paddle settings-preview-paddle-left" :style="{ background: gameSettings.paddleColor }" />
-                    <span class="settings-preview-paddle settings-preview-paddle-right" :style="{ background: gameSettings.paddleColor }" />
-                    <span class="settings-preview-ball" :style="{ background: gameSettings.ballColor, boxShadow: `0 0 14px ${gameSettings.ballColor}` }" />
-                  </div>
-                </div>
-                <div class="custom-actions">
-                  <button
-                    class="lobby-button lobby-button-secondary"
-                    type="button"
-                    :disabled="isLoadingGameSettings || isSavingGameSettings"
-                    @click="resetGameSettingsForm"
-                  >
-                    Restore defaults
-                  </button>
-                  <button
-                    v-if="isLoggedIn"
-                    class="lobby-button"
-                    type="button"
-                    :disabled="isLoadingGameSettings || isSavingGameSettings || !hasUnsavedGameSettings"
-                    @click="saveGameSettings"
-                  >
-                    {{ isSavingGameSettings ? 'Saving…' : 'Save settings' }}
-                  </button>
-                </div>
-              </div>
-              </Transition>
-            </div>
-
-            <button class="lobby-button lobby-cta" type="button" @click="createRoom">
-              Host room
-            </button>
-          </div>
-        </template>
-
-        <!-- join sub-view -->
-        <template v-else-if="onlineStep === 'join'">
-          <div class="subview-body">
-            <p class="subview-title">Join</p>
-            <p class="subview-tldr">
-              <kbd>W</kbd> / <kbd>S</kbd> or <kbd>↑</kbd> / <kbd>↓</kbd> to move &nbsp;·&nbsp; First to 11 wins
-            </p>
-            <NuxtLink class="subview-readmore" to="/how-to-play?back=/game?lobby=online-join">Read more ↗</NuxtLink>
-
-            <p class="subview-note">Game settings are controlled by the host when creating the room.</p>
-
-            <div class="lobby-room-form">
-              <input
-                v-model="roomDraft"
-                class="lobby-input"
-                type="text"
-                placeholder="AB12"
-                maxlength="4"
-                autocapitalize="characters"
-                @input="onRoomInput"
-                @keyup.enter="joinOnlineRoom"
-              >
-              <button class="lobby-button lobby-cta" type="button" :disabled="!canJoinRoom" @click="joinOnlineRoom">
-                Join room
-              </button>
-            </div>
-          </div>
-        </template>
-      </template>
-
-      <!-- ── tournament sub-view ────────────────────────────────── -->
-      <template v-else-if="selectedMode === 'tournament'">
-        <div class="subview-body">
-          <div class="tournament-header">
-            <p class="subview-title">Tournaments</p>
-            <button
-              class="refresh-btn"
-              type="button"
-              :disabled="isLoadingTournaments || isTournamentRefreshing"
-              :title="isTournamentRefreshing ? 'Refreshing…' : 'Refresh'"
-              @click="loadTournamentPanel(true)"
-            >
-              <UIcon
-                name="i-lucide-refresh-cw"
-                :class="{ 'spin': isTournamentRefreshing }"
-                style="width:14px;height:14px"
-              />
-            </button>
-          </div>
-
-          <!-- not logged in -->
-          <template v-if="!isLoggedIn">
-            <p class="subview-tldr">Log in to view your registered and urgent tournament matches.</p>
-            <div class="lobby-actions">
-              <button class="lobby-button" type="button" @click="goToLogin">Log in</button>
-              <button class="lobby-button lobby-button-secondary" type="button" @click="goToSignup">Sign up</button>
-            </div>
-          </template>
-
-          <!-- loading -->
-          <template v-else-if="isLoadingTournaments">
-            <p class="subview-tldr">Loading tournaments…</p>
-          </template>
-
-          <!-- error -->
-          <template v-else-if="tournamentLoadError">
-            <p class="tournament-error">{{ tournamentLoadError }}</p>
-            <button class="lobby-button" type="button" @click="loadTournamentPanel(false)">Try again</button>
-          </template>
-
-          <!-- sections -->
-          <template v-else>
-            <!-- Urgent -->
-            <div class="tourney-section">
-              <button class="tourney-section-toggle" type="button" @click="tournamentSectionOpen.urgent = !tournamentSectionOpen.urgent">
-                <span class="tourney-section-label">
-                  Urgent — match ready
-                  <span v-if="urgentMatches.length" class="tourney-count tourney-count-urgent">{{ urgentMatches.length }}</span>
-                </span>
-                <UIcon
-                  :name="tournamentSectionOpen.urgent ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                  style="width:12px;height:12px;flex-shrink:0"
-                />
-              </button>
-              <Transition :css="false" @before-enter="beforeExpandEnter" @enter="onExpandEnter" @after-enter="afterExpandEnter" @before-leave="beforeExpandLeave" @leave="onExpandLeave" @after-leave="afterExpandLeave">
-              <div v-if="tournamentSectionOpen.urgent" class="tourney-section-body">
-                <p v-if="urgentMatches.length === 0" class="tourney-empty">No matches waiting for you.</p>
-                <template v-else>
-                  <div v-for="item in urgentMatches" :key="item.matchId" class="tourney-row tourney-row-urgent">
-                    <div class="tourney-row-info">
-                      <NuxtLink class="tourney-row-name tourney-name-link" :to="`/tournaments/${item.tournamentId}?back=/game?lobby=tournament`">{{ item.tournamentName }}</NuxtLink>
-                      <span class="tourney-row-meta">Match #{{ item.matchId }}</span>
-                    </div>
-                    <div class="tourney-row-actions">
-                      <button
-                        class="lobby-button tourney-play-btn"
-                        type="button"
-                        :disabled="isLaunchingTournamentMatch !== null"
-                        @click="playTournamentMatch(item.matchId)"
-                      >
-                        {{ isLaunchingTournamentMatch === item.matchId ? 'Opening…' : 'Play →' }}
-                      </button>
-                    </div>
-                  </div>
-                </template>
-              </div>
-              </Transition>
-            </div>
-
-            <!-- Registered -->
-            <div class="tourney-section">
-              <button class="tourney-section-toggle" type="button" @click="tournamentSectionOpen.registered = !tournamentSectionOpen.registered">
-                <span class="tourney-section-label">
-                  Registered
-                  <span v-if="registeredTournaments.length" class="tourney-count">{{ registeredTournaments.length }}</span>
-                </span>
-                <UIcon
-                  :name="tournamentSectionOpen.registered ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                  style="width:12px;height:12px;flex-shrink:0"
-                />
-              </button>
-              <Transition :css="false" @before-enter="beforeExpandEnter" @enter="onExpandEnter" @after-enter="afterExpandEnter" @before-leave="beforeExpandLeave" @leave="onExpandLeave" @after-leave="afterExpandLeave">
-              <div v-if="tournamentSectionOpen.registered" class="tourney-section-body">
-                <p v-if="registeredTournaments.length === 0" class="tourney-empty">You're not registered in any tournament.</p>
-                <template v-else>
-                  <div v-for="t in registeredTournaments" :key="t.id" class="tourney-row">
-                    <div class="tourney-row-info">
-                      <NuxtLink class="tourney-row-name tourney-name-link" :to="`/tournaments/${t.id}?back=/game?lobby=tournament`">{{ t.name }}</NuxtLink>
-                      <span class="tourney-row-meta">{{ t.status === 'open' ? 'Waiting to start' : 'In progress' }}</span>
-                    </div>
-                    <button
-                      v-if="t.status === 'open'"
-                      class="lobby-button tourney-play-btn tourney-btn-danger"
-                      type="button"
-                      :disabled="isUnregisteringTournamentId !== null"
-                      @click="unregisterTournament(t.id)"
-                    >
-                      {{ isUnregisteringTournamentId === t.id ? 'Leaving…' : 'Leave' }}
-                    </button>
-                  </div>
-                </template>
-              </div>
-              </Transition>
-            </div>
-
-            <!-- Available to join -->
-            <div class="tourney-section">
-              <button class="tourney-section-toggle" type="button" @click="tournamentSectionOpen.available = !tournamentSectionOpen.available">
-                <span class="tourney-section-label">
-                  Available to join
-                  <span v-if="availableTournaments.length" class="tourney-count">{{ availableTournaments.length }}</span>
-                </span>
-                <UIcon
-                  :name="tournamentSectionOpen.available ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"
-                  style="width:12px;height:12px;flex-shrink:0"
-                />
-              </button>
-              <Transition :css="false" @before-enter="beforeExpandEnter" @enter="onExpandEnter" @after-enter="afterExpandEnter" @before-leave="beforeExpandLeave" @leave="onExpandLeave" @after-leave="afterExpandLeave">
-              <div v-if="tournamentSectionOpen.available" class="tourney-section-body">
-                <p v-if="availableTournaments.length === 0" class="tourney-empty">No open tournaments to join right now.</p>
-                <template v-else>
-                  <div v-for="t in availableTournaments" :key="t.id" class="tourney-row">
-                    <div class="tourney-row-info">
-                      <NuxtLink class="tourney-row-name tourney-name-link" :to="`/tournaments/${t.id}?back=/game?lobby=tournament`">{{ t.name }}</NuxtLink>
-                      <span class="tourney-row-meta">{{ t.registered_count }} / {{ t.max_players }} players</span>
-                    </div>
-                    <button
-                      class="lobby-button tourney-play-btn"
-                      type="button"
-                      :disabled="isJoiningTournamentId !== null"
-                      @click="joinTournament(t.id)"
-                    >
-                      {{ isJoiningTournamentId === t.id ? 'Joining…' : 'Join' }}
-                    </button>
-                  </div>
-                </template>
-              </div>
-              </Transition>
-            </div>
-          </template>
-        </div>
-      </template>
+      <GameLobbyTournament
+        v-else-if="selectedMode === 'tournament'"
+        :is-logged-in="isLoggedIn"
+        :auth-token="authToken"
+      />
     </div>
 
     <!-- ── IN-GAME ─────────────────────────────────────────────────── -->
@@ -476,7 +86,6 @@
       </div>
 
       <template v-else>
-        <!-- top bar: back + compact room pill -->
         <div class="game-topbar">
           <UButton
             icon="i-lucide-arrow-left"
@@ -499,7 +108,6 @@
           </div>
         </div>
 
-        <!-- fatal connection error: no canvas, no controls -->
         <div v-if="isOnlineMode && onlineSnapshot.connectionState === 'error'" class="auth-room-card">
           <p class="auth-room-title">Connection failed</p>
           <p class="auth-room-description">{{ onlineSnapshot.errorMessage || 'Could not connect to this room.' }}</p>
@@ -516,12 +124,8 @@
 
           <canvas ref="canvasRef" class="game-canvas" />
 
-          <div v-if="isOnlineMode && matchEndMessage" class="notice">
-            {{ matchEndMessage }}
-          </div>
-          <div v-if="isOnlineMode && onlineSnapshot.infoMessage" class="notice">
-            {{ onlineSnapshot.infoMessage }}
-          </div>
+          <div v-if="isOnlineMode && matchEndMessage" class="notice">{{ matchEndMessage }}</div>
+          <div v-if="isOnlineMode && onlineSnapshot.infoMessage" class="notice">{{ onlineSnapshot.infoMessage }}</div>
 
           <div v-if="isTouchDevice && onlineSnapshot.connectionState !== 'error'" class="mobile-controls-wrapper">
             <div v-if="!isOnlineMode" class="mobile-controls-row">
@@ -569,24 +173,12 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { LocalGame } from '../../game/LocalGame'
 import { OnlineGame, type OnlineGameSnapshot } from '../../game/OnlineGame'
-import { DEFAULT_GAME_SETTINGS, type GameCustomizationSettings } from '../../game/settings'
-import { apiCreateGameRoom, apiGetGameSettings, apiSaveGameSettings } from '@/services/game'
-import {
-  apiListTournaments,
-  apiGetTournament,
-  apiCreateTournamentMatchRoom,
-  apiRegisterTournament,
-  apiUnregisterTournament,
-  type TournamentSummary
-} from '@/services/tournaments'
+import { useGameSettings } from '@/composables/useGameSettings'
 import { useUserStore } from '@/stores/user'
 
 definePageMeta({ layout: false })
 
-type RunningGame = {
-  stop: () => void
-  setVirtualKey?: (key: string, isDown: boolean) => void
-}
+type RunningGame = { stop: () => void; setVirtualKey?: (key: string, isDown: boolean) => void }
 
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const route = useRoute()
@@ -595,32 +187,20 @@ const toast = useAppToast()
 const userStore = useUserStore()
 const colorMode = useColorMode()
 const isDark = computed(() => colorMode.value === 'dark')
-
 const isTouchDevice = ref(false)
 
-// lobby state
 const selectedMode = ref<null | 'local' | 'online' | 'tournament'>(null)
 const onlineStep = ref<'choose' | 'host' | 'join'>('choose')
-const roomDraft = ref('')
-// tournament panel state
-type UrgentMatch = { tournamentId: number; tournamentName: string; matchId: number }
-const isLoadingTournaments = ref(false)
-const isTournamentRefreshing = ref(false)
-const tournamentLoadError = ref<string | null>(null)
-const urgentMatches = ref<UrgentMatch[]>([])
-const registeredTournaments = ref<TournamentSummary[]>([])
-const availableTournaments = ref<TournamentSummary[]>([])
-const tournamentSectionOpen = ref({ urgent: true, registered: true, available: true })
-const isLaunchingTournamentMatch = ref<number | null>(null)
-const isJoiningTournamentId = ref<number | null>(null)
-const isUnregisteringTournamentId = ref<number | null>(null)
-
-// settings state
 const showCustomizationPanel = ref(false)
-const isLoadingGameSettings = ref(false)
-const isSavingGameSettings = ref(false)
-const gameSettings = ref<GameCustomizationSettings>({ ...DEFAULT_GAME_SETTINGS })
-const savedGameSettings = ref<GameCustomizationSettings>({ ...DEFAULT_GAME_SETTINGS })
+
+const isLoggedIn = computed(() => userStore.isLoggedIn)
+const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
+
+const {
+  isLoadingGameSettings, isSavingGameSettings,
+  gameSettings, hasUnsavedGameSettings,
+  loadGameSettings, resetGameSettings, discardGameSettings, saveGameSettings,
+} = useGameSettings(authToken, isLoggedIn)
 
 const roomId = computed(() => {
   const value = route.query.room
@@ -632,88 +212,55 @@ const roomId = computed(() => {
 const isLocalMode = computed(() => route.query.mode === 'local')
 const isOnlineMode = computed(() => roomId.value !== null)
 const showLobby = computed(() => !isLocalMode.value && !isOnlineMode.value)
-const isLoggedIn = computed(() => userStore.isLoggedIn)
-const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
-const ROOM_CODE_PATTERN = /^[A-Z0-9]{4}$/
-const canJoinRoom = computed(() => ROOM_CODE_PATTERN.test(roomDraft.value) && isLoggedIn.value)
+const showOnlineAuthPrompt = computed(() => isOnlineMode.value && onlineSnapshot.value.errorCode === 'AUTH_REQUIRED')
+
 const authRedirectPath = computed(() => {
-  if (isOnlineMode.value || isLocalMode.value) {
-    return route.fullPath || '/game'
-  }
-
-  if (selectedMode.value === 'local') {
-    return '/game?lobby=local'
-  }
-
-  if (selectedMode.value === 'tournament') {
-    return '/game?lobby=tournament'
-  }
-
+  if (isOnlineMode.value || isLocalMode.value) return route.fullPath || '/game'
+  if (selectedMode.value === 'local') return '/game?lobby=local'
+  if (selectedMode.value === 'tournament') return '/game?lobby=tournament'
   if (selectedMode.value === 'online') {
-    if (onlineStep.value === 'host') {
-      return '/game?lobby=online-host'
-    }
-    if (onlineStep.value === 'join') {
-      return '/game?lobby=online-join'
-    }
+    if (onlineStep.value === 'host') return '/game?lobby=online-host'
+    if (onlineStep.value === 'join') return '/game?lobby=online-join'
     return '/game?lobby=online'
   }
-
   return route.fullPath || '/game'
 })
-const showOnlineAuthPrompt = computed(() => isOnlineMode.value && onlineSnapshot.value.errorCode === 'AUTH_REQUIRED')
-const hasUnsavedGameSettings = computed(() =>
-  JSON.stringify(gameSettings.value) !== JSON.stringify(savedGameSettings.value)
-)
+
+const lobbyBackLabel = computed(() => {
+  if (selectedMode.value === null) return 'Home'
+  if (selectedMode.value === 'online' && onlineStep.value !== 'choose') return 'Online'
+  return 'Modes'
+})
 
 const onlineSnapshot = ref<OnlineGameSnapshot>({
-  connectionState: 'connecting',
-  roomId: '',
-  playerNumber: null,
-  connectedPlayers: 0,
-  resumed: false,
-  gameState: null,
-  score: [0, 0],
-  errorCode: null,
-  errorMessage: null,
-  infoMessage: null,
-  matchEndReason: null
+  connectionState: 'connecting', roomId: '', playerNumber: null, connectedPlayers: 0,
+  resumed: false, gameState: null, score: [0, 0],
+  errorCode: null, errorMessage: null, infoMessage: null, matchEndReason: null,
 })
 
 const statusLabel = computed(() => {
-  switch (onlineSnapshot.value.connectionState) {
-    case 'connecting':   return 'Connecting'
-    case 'waiting':      return 'Waiting'
-    case 'ready':        return 'Ready'
-    case 'playing':      return 'Playing'
-    case 'disconnected': return 'Disconnected'
-    case 'finished':     return 'Finished'
-    case 'error':        return 'Error'
-  }
+  const s = onlineSnapshot.value.connectionState
+  return s === 'connecting' ? 'Connecting' : s === 'waiting' ? 'Waiting' : s === 'ready' ? 'Ready'
+    : s === 'playing' ? 'Playing' : s === 'disconnected' ? 'Disconnected'
+    : s === 'finished' ? 'Finished' : 'Error'
 })
 
 const onlinePanelTitle = computed(() => {
-  switch (onlineSnapshot.value.connectionState) {
-    case 'connecting':   return 'Connecting'
-    case 'waiting':      return 'Waiting room'
-    case 'ready':        return 'Room ready'
-    case 'playing':      return 'Match in progress'
-    case 'disconnected': return 'Waiting for reconnect'
-    case 'finished':     return 'Match finished'
-    case 'error':        return 'Connection error'
-  }
+  const s = onlineSnapshot.value.connectionState
+  return s === 'connecting' ? 'Connecting' : s === 'waiting' ? 'Waiting room' : s === 'ready' ? 'Room ready'
+    : s === 'playing' ? 'Match in progress' : s === 'disconnected' ? 'Waiting for reconnect'
+    : s === 'finished' ? 'Match finished' : 'Connection error'
 })
 
 const onlinePanelDescription = computed(() => {
-  switch (onlineSnapshot.value.connectionState) {
-    case 'connecting':   return 'Connecting to the match.'
-    case 'waiting':      return 'Waiting for a second player to join this room.'
-    case 'ready':        return 'Both players are here. Starting now.'
-    case 'playing':      return 'Live match.'
-    case 'disconnected': return 'Waiting for the disconnected player to come back.'
-    case 'finished':     return 'The room stays open until you leave it.'
-    case 'error':        return onlineSnapshot.value.errorMessage || 'Could not connect to the match.'
-  }
+  const s = onlineSnapshot.value.connectionState
+  return s === 'connecting' ? 'Connecting to the match.'
+    : s === 'waiting' ? 'Waiting for a second player to join this room.'
+    : s === 'ready' ? 'Both players are here. Starting now.'
+    : s === 'playing' ? 'Live match.'
+    : s === 'disconnected' ? 'Waiting for the disconnected player to come back.'
+    : s === 'finished' ? 'The room stays open until you leave it.'
+    : onlineSnapshot.value.errorMessage || 'Could not connect to the match.'
 })
 
 const matchEndMessage = computed(() => {
@@ -727,230 +274,37 @@ const matchEndMessage = computed(() => {
 
 let game: RunningGame | null = null
 
-function cloneGameSettings(settings: GameCustomizationSettings): GameCustomizationSettings {
-  return { ...settings }
-}
+function stopGame() { game?.stop(); game = null }
 
-function applyGameSettings(settings: GameCustomizationSettings) {
-  gameSettings.value = cloneGameSettings(settings)
-}
-
-async function loadGameSettings() {
-  if (!authToken.value) {
-    savedGameSettings.value = cloneGameSettings(DEFAULT_GAME_SETTINGS)
-    applyGameSettings(DEFAULT_GAME_SETTINGS)
-    return
-  }
-
-  isLoadingGameSettings.value = true
-  try {
-    const settings = await apiGetGameSettings(authToken.value)
-    savedGameSettings.value = cloneGameSettings(settings)
-    applyGameSettings(settings)
-  } catch (error) {
-    savedGameSettings.value = cloneGameSettings(DEFAULT_GAME_SETTINGS)
-    applyGameSettings(DEFAULT_GAME_SETTINGS)
-    toast.add({
-      title: 'Settings unavailable',
-      description: error instanceof Error ? error.message : 'Using default game settings.',
-      color: 'warning',
-      duration: 4000
-    })
-  } finally {
-    isLoadingGameSettings.value = false
-  }
-}
-
-function resetGameSettingsForm() {
-  applyGameSettings(DEFAULT_GAME_SETTINGS)
-}
-
-// For logged-in users: close discards unsaved changes.
-// For guests: close keeps session changes (volatile persistence).
-function closeCustomizationPanel() {
-  if (isLoggedIn.value) {
-    applyGameSettings(savedGameSettings.value)
-  }
-  showCustomizationPanel.value = false
-}
-
-async function saveGameSettings() {
-  if (!authToken.value) {
-    toast.add({
-      title: 'Login required',
-      description: 'You need to log in before saving game settings.',
-      color: 'warning',
-      duration: 5000
-    })
-    return
-  }
-
-  isSavingGameSettings.value = true
-  try {
-    const saved = await apiSaveGameSettings(authToken.value, gameSettings.value)
-    savedGameSettings.value = cloneGameSettings(saved)
-    applyGameSettings(saved)
-    toast.add({
-      title: 'Settings saved',
-      description: 'Customization changes will apply to local games and newly created online rooms.',
-      color: 'success',
-      duration: 4000
-    })
-    showCustomizationPanel.value = false
-  } catch (error) {
-    toast.add({
-      title: 'Save failed',
-      description: error instanceof Error ? error.message : 'Could not save game settings.',
-      color: 'error',
-      duration: 6000
-    })
-  } finally {
-    isSavingGameSettings.value = false
-  }
-}
-
-const lobbyBackLabel = computed(() => {
-  if (selectedMode.value === null) return 'Home'
-  if (selectedMode.value === 'online' && onlineStep.value !== 'choose') return 'Online'
-  return 'Modes'
-})
-
-// Expand / collapse animation hooks (height-based, works on any panel)
-function beforeExpandEnter(el: Element) {
-  const e = el as HTMLElement
-  e.style.height = '0'
-  e.style.opacity = '0'
-  e.style.overflow = 'hidden'
-}
-function onExpandEnter(el: Element, done: () => void) {
-  const e = el as HTMLElement
-  requestAnimationFrame(() => {
-    e.style.transition = 'height 0.22s ease, opacity 0.18s ease'
-    e.style.height = e.scrollHeight + 'px'
-    e.style.opacity = '1'
-    setTimeout(done, 220)
-  })
-}
-function afterExpandEnter(el: Element) {
-  const e = el as HTMLElement
-  e.style.height = ''
-  e.style.opacity = ''
-  e.style.overflow = ''
-  e.style.transition = ''
-}
-function beforeExpandLeave(el: Element) {
-  const e = el as HTMLElement
-  e.style.height = e.offsetHeight + 'px'
-  e.style.overflow = 'hidden'
-}
-function onExpandLeave(el: Element, done: () => void) {
-  const e = el as HTMLElement
-  requestAnimationFrame(() => {
-    e.style.transition = 'height 0.18s ease, opacity 0.14s ease'
-    e.style.height = '0'
-    e.style.opacity = '0'
-    setTimeout(done, 180)
-  })
-}
-function afterExpandLeave(_el: Element) { /* element removed from DOM */ }
-
-function selectMode(mode: 'local' | 'online' | 'tournament') {
-  selectedMode.value = mode
-  showCustomizationPanel.value = false
-}
-
-function backToModes() {
-  closeCustomizationPanel()
-  selectedMode.value = null
-}
-
-function backInOnline() {
-  if (onlineStep.value !== 'choose') {
-    closeCustomizationPanel()
-    onlineStep.value = 'choose'
-  } else {
-    backToModes()
-  }
-}
-
-function handleLobbyBack() {
-  if (selectedMode.value === 'online' && onlineStep.value !== 'choose') {
-    backInOnline()
-  } else {
-    backToModes()
-  }
+function handleVirtualKey(key: string, isDown: boolean) {
+  game?.setVirtualKey?.(key, isDown)
 }
 
 function resetOnlineSnapshot(nextRoomId: string | null) {
   onlineSnapshot.value = {
-    connectionState: 'connecting',
-    roomId: nextRoomId ?? '',
-    playerNumber: null,
-    connectedPlayers: 0,
-    resumed: false,
-    gameState: null,
-    score: [0, 0],
-    errorCode: null,
-    errorMessage: null,
-    infoMessage: null,
-    matchEndReason: null
-  }
-}
-
-function stopGame() {
-  game?.stop()
-  game = null
-}
-
-function resetLobbyState() {
-  roomDraft.value = ''
-  selectedMode.value = null
-  onlineStep.value = 'choose'
-  showCustomizationPanel.value = false
-}
-
-function handleVirtualKey(key: string, isDown: boolean) {
-  if (game?.setVirtualKey) {
-    game.setVirtualKey(key, isDown)
+    connectionState: 'connecting', roomId: nextRoomId ?? '', playerNumber: null,
+    connectedPlayers: 0, resumed: false, gameState: null, score: [0, 0],
+    errorCode: null, errorMessage: null, infoMessage: null, matchEndReason: null,
   }
 }
 
 async function mountGame() {
   stopGame()
   const nextRoomId = roomId.value
-
-  if (showLobby.value) {
-    return
-  }
-
-  // Clear any stale online error state before the next render so the
-  // canvas mounts for newly selected room codes.
-  if (nextRoomId) {
-    resetOnlineSnapshot(nextRoomId)
-  }
-
+  if (showLobby.value) return
+  if (nextRoomId) resetOnlineSnapshot(nextRoomId)
   await nextTick()
   if (!canvasRef.value) return
 
   if (!nextRoomId) {
-    // Use gameSettings (not savedGameSettings) so guest volatile changes are respected
-    const localGame = new LocalGame(
-      canvasRef.value,
-      gameSettings.value
-    )
+    const localGame = new LocalGame(canvasRef.value, gameSettings.value)
     game = localGame
     localGame.start()
     return
   }
 
   if (!authToken.value) {
-    onlineSnapshot.value = {
-      ...onlineSnapshot.value,
-      connectionState: 'error',
-      errorCode: 'AUTH_REQUIRED',
-      errorMessage: 'Login required for online mode.',
-      infoMessage: null
-    }
+    onlineSnapshot.value = { ...onlineSnapshot.value, connectionState: 'error', errorCode: 'AUTH_REQUIRED', errorMessage: 'Login required for online mode.', infoMessage: null }
     return
   }
 
@@ -958,96 +312,14 @@ async function mountGame() {
     canvas: canvasRef.value,
     roomId: nextRoomId,
     token: authToken.value,
-    onUpdate: (snapshot) => {
-      onlineSnapshot.value = snapshot
-    }
+    onUpdate: (snapshot) => { onlineSnapshot.value = snapshot },
   })
   game = onlineGame
   onlineGame.start()
 }
 
-function normalizeRoomCode(value: string): string {
-  return value
-    .toUpperCase()
-    .replace(/[^A-Z0-9]/g, '')
-    .slice(0, 4)
-}
-
-function onRoomInput(event: Event) {
-  const target = event.target as HTMLInputElement
-  const normalized = normalizeRoomCode(target.value)
-  roomDraft.value = normalized
-  if (target.value !== normalized) {
-    target.value = normalized
-  }
-}
-
 async function startLocalGame() {
   await router.push({ path: '/game', query: { mode: 'local' } })
-}
-
-async function createRoom() {
-  if (!authToken.value) {
-    toast.add({
-      title: 'Login required',
-      description: 'You need to log in before creating an online room.',
-      color: 'warning'
-    })
-    return
-  }
-
-  try {
-    const result = await apiCreateGameRoom(authToken.value)
-    roomDraft.value = result.roomCode
-
-    toast.add({
-      title: result.created ? 'Room created' : 'Open room reused',
-      description: `Room ${result.roomCode}`,
-      color: 'success',
-      duration: 3000
-    })
-
-    await router.push({
-      path: '/game',
-      query: { room: result.roomCode }
-    })
-  } catch (error) {
-    toast.add({
-      title: 'Room creation failed',
-      description: error instanceof Error ? error.message : 'Could not create room.',
-      color: 'error',
-      duration: 6000
-    })
-  }
-}
-
-async function joinOnlineRoom() {
-  const nextRoomId = normalizeRoomCode(roomDraft.value)
-  roomDraft.value = nextRoomId
-  if (!ROOM_CODE_PATTERN.test(nextRoomId)) {
-    toast.add({
-      title: 'Invalid room code',
-      description: 'Room code must be 4 uppercase letters or numbers.',
-      color: 'warning',
-      duration: 4000
-    })
-    return
-  }
-
-  if (!isLoggedIn.value) {
-    toast.add({
-      title: 'Login required',
-      description: 'You need to log in before joining an online room.',
-      color: 'warning',
-      duration: 5000
-    })
-    return
-  }
-
-  await router.push({
-    path: '/game',
-    query: { room: nextRoomId }
-  })
 }
 
 async function leaveRoom() {
@@ -1055,211 +327,68 @@ async function leaveRoom() {
 }
 
 async function goToLogin() {
-  await router.push({
-    path: '/login',
-    query: { redirect: authRedirectPath.value }
-  })
+  await router.push({ path: '/login', query: { redirect: authRedirectPath.value } })
 }
 
 async function goToSignup() {
-  await router.push({
-    path: '/signup',
-    query: { redirect: authRedirectPath.value }
-  })
+  await router.push({ path: '/signup', query: { redirect: authRedirectPath.value } })
 }
 
 async function copyToClipboard(value: string, successTitle: string) {
   try {
     await navigator.clipboard.writeText(value)
-    toast.add({
-      title: successTitle,
-      description: value,
-      color: 'success',
-      duration: 2500
-    })
+    toast.add({ title: successTitle, description: value, color: 'success', duration: 2500 })
   } catch {
-    toast.add({
-      title: 'Copy failed',
-      description: 'Clipboard access is unavailable in this browser or context.',
-      color: 'error',
-      duration: 5000
-    })
+    toast.add({ title: 'Copy failed', description: 'Clipboard access is unavailable in this browser or context.', color: 'error', duration: 5000 })
   }
 }
 
-async function copyRoomLink() {
+function copyRoomLink() {
   if (!roomId.value) return
-  const roomUrl = `${window.location.origin}/game?room=${encodeURIComponent(roomId.value)}`
-  await copyToClipboard(roomUrl, 'Room link copied')
+  copyToClipboard(`${window.location.origin}/game?room=${encodeURIComponent(roomId.value)}`, 'Room link copied')
 }
 
-async function copyRoomCode() {
+function copyRoomCode() {
   if (!roomId.value) return
-  await copyToClipboard(roomId.value, 'Room code copied')
+  copyToClipboard(roomId.value, 'Room code copied')
 }
 
-async function loadTournamentPanel(silent = false) {
-  if (silent) {
-    isTournamentRefreshing.value = true
+function selectMode(mode: 'local' | 'online' | 'tournament') {
+  selectedMode.value = mode
+  showCustomizationPanel.value = false
+}
+
+function backToModes() {
+  discardGameSettings()
+  showCustomizationPanel.value = false
+  selectedMode.value = null
+}
+
+function handleLobbyBack() {
+  if (selectedMode.value === 'online' && onlineStep.value !== 'choose') {
+    discardGameSettings()
+    showCustomizationPanel.value = false
+    onlineStep.value = 'choose'
   } else {
-    isLoadingTournaments.value = true
-  }
-  tournamentLoadError.value = null
-
-  try {
-    const token = authToken.value || undefined
-    const list = await apiListTournaments(token)
-
-    // Fetch detail only for registered + in_progress tournaments (only ones that can have a match_id)
-    const needDetail = list.filter(t => t.is_registered && t.status === 'in_progress')
-    const detailMap = new Map<number, Awaited<ReturnType<typeof apiGetTournament>> | null>()
-    await Promise.all(
-      needDetail.map(async (t) => {
-        try {
-          const detail = await apiGetTournament(t.id, token)
-          detailMap.set(t.id, detail)
-        } catch {
-          detailMap.set(t.id, null)
-        }
-      })
-    )
-
-    const myId = userStore.getUser?.id
-    const newUrgent: UrgentMatch[] = []
-    const newRegistered: TournamentSummary[] = []
-
-    for (const t of list) {
-      if (!t.is_registered) continue
-      if (t.status === 'finished') continue
-
-      if (t.status === 'in_progress') {
-        const detail = detailMap.get(t.id)
-        const myEntry = myId != null ? detail?.entries.find(e => e.user.id === myId) : undefined
-        let assignedMatch = null
-        if (myEntry?.match_id != null) {
-          assignedMatch = detail?.bracket.flatMap((round) => round.matches).find((match) => match.id === myEntry.match_id) ?? null
-        }
-        const assignedMatchReady = assignedMatch != null
-          && assignedMatch.participants.length === 2
-          && new Set(assignedMatch.participants.map((participant) => participant.team)).size === 2
-
-        if (myEntry?.status === 'assigned' && myEntry.match_id !== null && assignedMatchReady) {
-          newUrgent.push({ tournamentId: t.id, tournamentName: t.name, matchId: myEntry.match_id })
-        } else {
-          newRegistered.push(t)
-        }
-      } else {
-        // open + registered → waiting to start
-        newRegistered.push(t)
-      }
-    }
-
-    urgentMatches.value = newUrgent
-    registeredTournaments.value = newRegistered
-    availableTournaments.value = list.filter(t => !t.is_registered && t.can_register && t.status === 'open')
-  } catch (err) {
-    tournamentLoadError.value = err instanceof Error ? err.message : 'Could not load tournaments.'
-  } finally {
-    isLoadingTournaments.value = false
-    isTournamentRefreshing.value = false
-  }
-}
-
-async function unregisterTournament(id: number) {
-  if (!authToken.value) return
-  isUnregisteringTournamentId.value = id
-  try {
-    await apiUnregisterTournament(id, authToken.value)
-    toast.add({
-      title: 'Unregistered',
-      description: 'You have left the tournament.',
-      color: 'success',
-      duration: 3000
-    })
-    await loadTournamentPanel(true)
-  } catch (err) {
-    toast.add({
-      title: 'Could not unregister',
-      description: err instanceof Error ? err.message : 'Try again.',
-      color: 'error',
-      duration: 5000
-    })
-  } finally {
-    isUnregisteringTournamentId.value = null
-  }
-}
-
-async function joinTournament(id: number) {
-  if (!authToken.value) return
-  isJoiningTournamentId.value = id
-  try {
-    await apiRegisterTournament(id, authToken.value)
-    toast.add({
-      title: 'Registered',
-      description: 'You have joined the tournament.',
-      color: 'success',
-      duration: 3000
-    })
-    await loadTournamentPanel(true)
-  } catch (err) {
-    toast.add({
-      title: 'Could not join tournament',
-      description: err instanceof Error ? err.message : 'Try again.',
-      color: 'error',
-      duration: 5000
-    })
-  } finally {
-    isJoiningTournamentId.value = null
-  }
-}
-
-async function playTournamentMatch(matchId: number) {
-  if (!authToken.value) return
-  isLaunchingTournamentMatch.value = matchId
-  try {
-    const payload = await apiCreateTournamentMatchRoom(matchId, authToken.value)
-    await router.push({ path: '/game', query: { room: payload.room_code } })
-  } catch (err) {
-    toast.add({
-      title: 'Could not open match room',
-      description: err instanceof Error ? err.message : 'Try again.',
-      color: 'error',
-      duration: 5000
-    })
-    isLaunchingTournamentMatch.value = null
+    backToModes()
   }
 }
 
 function restoreLobbySubview() {
   const lobby = route.query.lobby
-  if (typeof lobby === 'string') {
-    if (lobby === 'local') {
-      selectedMode.value = 'local'
-      onlineStep.value = 'choose'
-    } else if (lobby === 'online') {
-      selectedMode.value = 'online'
-      onlineStep.value = 'choose'
-    } else if (lobby === 'online-host') {
-      selectedMode.value = 'online'
-      onlineStep.value = 'host'
-    } else if (lobby === 'online-join') {
-      selectedMode.value = 'online'
-      onlineStep.value = 'join'
-    } else if (lobby === 'tournament') {
-      selectedMode.value = 'tournament'
-      onlineStep.value = 'choose'
-    }
-  }
+  if (typeof lobby !== 'string') return
+  if (lobby === 'local') { selectedMode.value = 'local'; onlineStep.value = 'choose' }
+  else if (lobby === 'online') { selectedMode.value = 'online'; onlineStep.value = 'choose' }
+  else if (lobby === 'online-host') { selectedMode.value = 'online'; onlineStep.value = 'host' }
+  else if (lobby === 'online-join') { selectedMode.value = 'online'; onlineStep.value = 'join' }
+  else if (lobby === 'tournament') { selectedMode.value = 'tournament'; onlineStep.value = 'choose' }
 }
 
 onMounted(() => {
   if (typeof window !== 'undefined') {
     isTouchDevice.value = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0
   }
-
-  // Restore lobby sub-view when returning from auth or /how-to-play via ?lobby=
   restoreLobbySubview()
-
   void (async () => {
     await userStore.setTokenRetrieveProfile()
     await loadGameSettings()
@@ -1267,27 +396,15 @@ onMounted(() => {
   })()
 })
 
-onUnmounted(() => {
-  stopGame()
-})
-
-watch(selectedMode, (val) => {
-  if (val === 'tournament' && isLoggedIn.value) {
-    void loadTournamentPanel(false)
-  }
-})
+onUnmounted(() => stopGame())
 
 watch(roomId, () => {
-  if (showLobby.value) {
-    resetLobbyState()
-  }
+  if (showLobby.value) { showCustomizationPanel.value = false; selectedMode.value = null; onlineStep.value = 'choose' }
   void mountGame()
 })
 
 watch(isLocalMode, () => {
-  if (showLobby.value) {
-    resetLobbyState()
-  }
+  if (showLobby.value) { showCustomizationPanel.value = false; selectedMode.value = null; onlineStep.value = 'choose' }
   void mountGame()
 })
 </script>
@@ -1393,9 +510,7 @@ watch(isLocalMode, () => {
   gap: 12px;
 }
 
-.lobby-topbar-spacer {
-  width: 72px;
-}
+.lobby-topbar-spacer { width: 72px; }
 
 .lobby-eyebrow {
   margin: 0;
@@ -1407,22 +522,9 @@ watch(isLocalMode, () => {
 
 /* ── Mode tiles ─────────────────────────────────────────────── */
 
-.lobby-title {
-  margin: 0;
-  font-size: 22px;
-  color: var(--text-heading);
-  text-align: center;
-}
+.lobby-title { margin: 0; font-size: 22px; color: var(--text-heading); text-align: center; }
 
-.mode-tiles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-}
-
-.mode-tiles-sm {
-  grid-template-columns: repeat(2, 1fr);
-}
+.mode-tiles    { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 
 .mode-tile {
   display: flex;
@@ -1436,299 +538,16 @@ watch(isLocalMode, () => {
   color: var(--text-heading);
   font-family: monospace;
   cursor: pointer;
-  text-decoration: none;
   transition: background 0.12s ease, border-color 0.12s ease;
 }
 
-.mode-tile:hover {
-  background: var(--button-hover);
-  border-color: var(--control-border);
-}
-
-.mode-tile-label {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.mode-tile-hint {
-  font-size: 11px;
-  color: var(--text-subtle);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* ── Sub-view ───────────────────────────────────────────────── */
-
-.subview-body {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.subview-title {
-  margin: 0;
-  font-size: 20px;
-  color: var(--text-heading);
-}
-
-.subview-tldr {
-  margin: 0;
-  color: var(--text-body);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-.subview-readmore {
-  display: inline-flex;
-  align-self: flex-start;
-  color: var(--text-link);
-  font-size: 13px;
-  text-decoration: none;
-}
-
-.subview-readmore:hover {
-  color: var(--text-link-hover);
-  text-decoration: underline;
-}
-
-.subview-note {
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: 12px;
-  font-style: italic;
-}
-
-/* ── Customization collapsible ──────────────────────────────── */
-
-.custom-section {
-  border: 1px solid var(--surface-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.custom-toggle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 11px 14px;
-  border: none;
-  background: var(--surface-bg-soft);
-  color: var(--text-body);
-  font-family: monospace;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-}
-
-.custom-toggle:hover {
-  background: var(--button-hover);
-}
-
-.custom-panel {
-  padding: 16px;
-  border-top: 1px solid var(--surface-border);
-  background: var(--surface-bg);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.custom-guest-note {
-  margin: 0;
-  color: var(--text-subtle);
-  font-size: 12px;
-  font-style: italic;
-}
-
-.custom-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-}
-
-/* ── Shared button styles ───────────────────────────────────── */
-
-.lobby-button {
-  position: relative;
-  overflow: hidden;
-  padding: 10px 14px;
-  border: 1px solid var(--button-border);
-  border-radius: 8px;
-  background: var(--button-bg);
-  color: var(--button-text);
-  font-family: monospace;
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.lobby-button:hover {
-  background: var(--button-hover);
-}
-
-.lobby-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.45;
-}
-
-.lobby-button-secondary {
-  background: transparent;
-}
-
-.lobby-button-danger {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
-  color: var(--danger-text);
-}
-
-.lobby-button-danger:hover {
-  background: var(--danger-bg-hover);
-}
-
-.lobby-cta {
-  align-self: flex-end;
-  padding: 11px 22px;
-  font-size: 14px;
-}
-
-.lobby-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.lobby-input {
-  width: 100%;
-  padding: 12px 14px;
-  border: 1px solid var(--control-border);
-  border-radius: 8px;
-  background: var(--control-bg);
-  color: var(--text-heading);
-  font-family: monospace;
-  font-size: 14px;
-  box-sizing: border-box;
-}
-
-.lobby-room-form {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* ── Settings panel (sliders, colors, preview) ──────────────── */
-
-.settings-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 10px;
-}
-
-.settings-field {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--surface-border);
-  border-radius: 8px;
-  background: var(--surface-bg-soft);
-}
-
-.settings-label {
-  color: var(--notice-text);
-  font-size: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.settings-range {
-  width: 100%;
-}
-
-.settings-value {
-  color: var(--button-text);
-  font-size: 14px;
-}
-
-.settings-field-color {
-  justify-content: space-between;
-}
-
-.settings-color-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.settings-color-input {
-  width: 48px;
-  height: 36px;
-  padding: 0;
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
-  background: transparent;
-}
-
-.settings-color-code {
-  color: var(--control-text);
-  font-family: monospace;
-  font-size: 13px;
-}
-
-.settings-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.settings-preview-canvas {
-  position: relative;
-  width: 100%;
-  height: 100px;
-  border: 1px solid;
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.settings-preview-line {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  width: 2px;
-  transform: translateX(-50%);
-  opacity: 0.7;
-}
-
-.settings-preview-paddle {
-  position: absolute;
-  width: 10px;
-  height: 36px;
-  top: 50%;
-  transform: translateY(-50%);
-  border-radius: 4px;
-}
-
-.settings-preview-paddle-left  { left: 16px; }
-.settings-preview-paddle-right { right: 16px; }
-
-.settings-preview-ball {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  left: 50%;
-  top: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 999px;
-}
+.mode-tile:hover { background: var(--button-hover); border-color: var(--control-border); }
+.mode-tile-label { font-size: 15px; font-weight: 600; }
+.mode-tile-hint  { font-size: 11px; color: var(--text-subtle); text-transform: uppercase; letter-spacing: 0.06em; }
 
 /* ── In-game ────────────────────────────────────────────────── */
 
-.game-topbar {
-  width: min(800px, 100%);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.game-topbar { width: min(800px, 100%); display: flex; align-items: center; gap: 12px; }
 
 .room-pill {
   display: flex;
@@ -1746,22 +565,9 @@ watch(isLocalMode, () => {
   -webkit-touch-callout: none;
 }
 
-.room-pill-code {
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--text-heading);
-}
-
-.room-pill-sep {
-  color: var(--text-subtle);
-}
-
-.room-pill-status {
-  color: var(--text-subtle);
-  text-transform: uppercase;
-  font-size: 11px;
-  letter-spacing: 0.08em;
-}
+.room-pill-code   { font-weight: 700; letter-spacing: 0.1em; color: var(--text-heading); }
+.room-pill-sep    { color: var(--text-subtle); }
+.room-pill-status { color: var(--text-subtle); text-transform: uppercase; font-size: 11px; letter-spacing: 0.08em; }
 
 .room-pill-btn {
   display: inline-flex;
@@ -1781,18 +587,9 @@ watch(isLocalMode, () => {
   -webkit-tap-highlight-color: transparent;
 }
 
-.room-pill-btn:hover {
-  background: var(--button-hover);
-}
-
-.room-pill-btn-danger {
-  border-color: var(--danger-border);
-  color: var(--danger-text);
-}
-
-.room-pill-btn-danger:hover {
-  background: var(--danger-bg);
-}
+.room-pill-btn:hover { background: var(--button-hover); }
+.room-pill-btn-danger { border-color: var(--danger-border); color: var(--danger-text); }
+.room-pill-btn-danger:hover { background: var(--danger-bg); }
 
 .auth-room-card {
   width: min(480px, 100%);
@@ -1808,17 +605,8 @@ watch(isLocalMode, () => {
   -webkit-touch-callout: none;
 }
 
-.auth-room-title {
-  margin: 0 0 8px;
-  color: var(--text-heading);
-  font-size: 18px;
-}
-
-.auth-room-description {
-  margin: 0;
-  color: var(--text-body);
-  line-height: 1.5;
-}
+.auth-room-title       { margin: 0 0 8px; color: var(--text-heading); font-size: 18px; }
+.auth-room-description { margin: 0; color: var(--text-body); line-height: 1.5; }
 
 .auth-room-actions {
   display: flex;
@@ -1827,6 +615,23 @@ watch(isLocalMode, () => {
   gap: 10px;
   margin-top: 16px;
 }
+
+.lobby-button {
+  position: relative;
+  overflow: hidden;
+  padding: 10px 14px;
+  border: 1px solid var(--button-border);
+  border-radius: 8px;
+  background: var(--button-bg);
+  color: var(--button-text);
+  font-family: monospace;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.lobby-button:hover    { background: var(--button-hover); }
+.lobby-button:disabled { cursor: not-allowed; opacity: 0.45; }
+.lobby-button-secondary { background: transparent; }
 
 .room-panel {
   width: min(800px, 100%);
@@ -1842,24 +647,8 @@ watch(isLocalMode, () => {
   -webkit-touch-callout: none;
 }
 
-.room-panel-title {
-  margin: 0 0 4px;
-  color: var(--text-heading);
-  font-size: 14px;
-}
-
-.room-panel-description {
-  margin: 0;
-  color: var(--text-body);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.status-label {
-  color: var(--status-label-text);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
+.room-panel-title       { margin: 0 0 4px; color: var(--text-heading); font-size: 14px; }
+.room-panel-description { margin: 0; color: var(--text-body); font-size: 13px; line-height: 1.5; }
 
 .game-canvas {
   display: block;
@@ -1881,10 +670,6 @@ watch(isLocalMode, () => {
   -webkit-touch-callout: none;
 }
 
-.notice-error {
-  color: var(--error-text);
-}
-
 .controls {
   display: flex;
   align-items: center;
@@ -1897,25 +682,9 @@ watch(isLocalMode, () => {
   -webkit-touch-callout: none;
 }
 
-.controls-group {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-}
-
-.controls-label {
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--controls-label-text);
-}
-
-.controls-separator {
-  width: 1px;
-  height: 32px;
-  background: var(--button-hover);
-}
+.controls-group { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.controls-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--controls-label-text); }
+.controls-separator { width: 1px; height: 32px; background: var(--button-hover); }
 
 kbd {
   display: inline-block;
@@ -1938,25 +707,8 @@ kbd {
   -webkit-touch-callout: none;
 }
 
-.mobile-controls-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: stretch;
-  gap: 10px;
-  width: 100%;
-}
-
-.mobile-controls-col {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  flex: 1;
-}
-
-.mobile-controls-center {
-  flex: 0 1 auto;
-  justify-content: center;
-}
+.mobile-controls-row { display: flex; justify-content: space-between; align-items: stretch; gap: 10px; width: 100%; }
+.mobile-controls-col { display: flex; flex-direction: column; gap: 10px; flex: 1; }
 
 .mobile-btn {
   flex: 1;
@@ -1977,247 +729,12 @@ kbd {
   cursor: pointer;
 }
 
-.mobile-btn:active {
-  background: var(--button-hover);
-}
+.mobile-btn:active { background: var(--button-hover); }
 
 @media (max-width: 480px) {
-  .mode-tiles {
-    grid-template-columns: 1fr;
-  }
-
-  .mode-tiles-sm {
-    grid-template-columns: 1fr;
-  }
-
-  .controls {
-    flex-direction: column;
-  }
-
-  .controls-separator {
-    width: 100%;
-    height: 1px;
-  }
-
-  .room-pill {
-    flex-wrap: wrap;
-    border-radius: 10px;
-  }
-}
-
-/* ── Tournament sub-view ────────────────────────────────────── */
-
-.tournament-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.tournament-header .subview-title {
-  margin: 0;
-}
-
-.refresh-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--surface-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-subtle);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.1s ease, color 0.1s ease;
-}
-
-.refresh-btn:hover {
-  background: var(--button-hover);
-  color: var(--text-heading);
-}
-
-.refresh-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-@keyframes spin {
-  from { transform: rotate(0deg); }
-  to   { transform: rotate(360deg); }
-}
-
-.spin {
-  animation: spin 0.7s linear infinite;
-}
-
-.tournament-error {
-  margin: 0;
-  color: var(--error-text);
-  font-size: 13px;
-}
-
-.tourney-section {
-  border: 1px solid var(--surface-border);
-  border-radius: 10px;
-  overflow: hidden;
-}
-
-.tourney-section-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  width: 100%;
-  padding: 10px 14px;
-  border: none;
-  background: var(--surface-bg-soft);
-  color: var(--text-body);
-  font-family: monospace;
-  font-size: 13px;
-  cursor: pointer;
-  text-align: left;
-}
-
-.tourney-section-toggle:hover {
-  background: var(--button-hover);
-}
-
-.tourney-section-label {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.tourney-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 18px;
-  padding: 0 5px;
-  height: 18px;
-  border-radius: 999px;
-  border: 1px solid var(--surface-border);
-  background: var(--surface-bg);
-  color: var(--text-subtle);
-  font-size: 11px;
-  line-height: 1;
-  flex-shrink: 0;
-}
-
-.tourney-count-urgent {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
-  color: var(--danger-text);
-}
-
-.tourney-section-body {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  border-top: 1px solid var(--surface-border);
-  background: var(--surface-bg);
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.tourney-empty {
-  margin: 0;
-  padding: 12px 14px;
-  color: var(--text-subtle);
-  font-size: 12px;
-  font-style: italic;
-}
-
-.tourney-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px 14px;
-  border-bottom: 1px solid var(--surface-border);
-}
-
-.tourney-row:last-child {
-  border-bottom: none;
-}
-
-.tourney-row-urgent {
-  background: var(--danger-bg);
-}
-
-.tourney-row-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.tourney-row-name {
-  color: var(--text-heading);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.tourney-name-link {
-  text-decoration: none;
-}
-
-.tourney-name-link:hover {
-  text-decoration: underline;
-  color: var(--text-link);
-}
-
-.tourney-row-meta {
-  color: var(--text-subtle);
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-.tourney-row-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-
-.tourney-link {
-  padding: 4px 10px;
-  border: 1px solid var(--control-border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-subtle);
-  font-family: monospace;
-  font-size: 11px;
-  text-decoration: none;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.tourney-link:hover {
-  background: var(--button-hover);
-  color: var(--text-heading);
-}
-
-.tourney-play-btn {
-  padding: 5px 12px;
-  font-size: 12px;
-}
-
-.tourney-btn-danger {
-  border-color: var(--danger-border);
-  background: var(--danger-bg);
-  color: var(--danger-text);
-}
-
-.tourney-btn-danger:hover:not(:disabled) {
-  background: var(--danger-bg-hover);
+  .mode-tiles { grid-template-columns: 1fr; }
+  .controls { flex-direction: column; }
+  .controls-separator { width: 100%; height: 1px; }
+  .room-pill { flex-wrap: wrap; border-radius: 10px; }
 }
 </style>
