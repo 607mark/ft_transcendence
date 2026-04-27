@@ -21,9 +21,9 @@ Key features:
 | Member | Role(s) | Responsibilities |
 |---|---|---|
 | `wweerasi` | Developer | Developed the core game logic and led the frontend game implementation (rendering, gameplay UI, and interactions). |
-| `gorg` | Developer | Made key backend stack decisions and implemented infrastructure-related work (deployment/dev tooling, services, and integration support). |
-| `mbutuzov` | Developer, PM / Scrum Master | Scrum Master responsibilities (planning, weekly coordination, and ticket tracking) while contributing to frontend development tasks. |
-| `mshabano` | Developer, Tech Lead / Architect | Made key backend stack decisions and contributed significantly to frontend development and architecture direction. |
+| `gorg` | Developer / Backend Architect| Made key backend stack decisions and implemented infrastructure-related work (deployment/dev tooling, services, and integration support). |
+| `mbutuzov` | Developer, Scrum Master | Scrum Master responsibilities (planning, weekly coordination, and ticket tracking) while contributing to frontend development tasks. |
+| `mshabano` | Developer, Frontend Architect | Made key backend stack decisions and contributed significantly to frontend development and architecture direction. |
 | `aapadill` | Developer, Product Owner | Helped define priorities, validate feature scope, and contributed implementation work across the product. |
 
 ## Project Management
