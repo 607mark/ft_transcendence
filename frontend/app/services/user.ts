@@ -11,7 +11,7 @@ const signinSignUpSuccess = async (response : any, redirectTo : string = '/') =>
         router.push(redirectTo);
     }
 
-export async function apiSignIn(formData : { email : string, password : string}, redirectTo : string = '/')
+export async function apiSignIn(formData : { email : string, password : string}, redirectTo : string = '/', toast?: { add: Function })
 {
     const onFail = async (response : any) => {
         const returnable : string[] = [];
@@ -30,7 +30,7 @@ export async function apiSignIn(formData : { email : string, password : string},
         },
         method: "post",
         body: JSON.stringify(formData)
-    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail)
+    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail, null, "Request fail", toast)
 }
 export async function apiSignUp(formData : { username: string, email : string, password : string }, redirectTo : string = '/')
 {

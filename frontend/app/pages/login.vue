@@ -64,9 +64,10 @@ const redirectTarget = computed(() => {
   return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
 })
 
+const toast = useAppToast()
+
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
-  const formData = payload.data;
-  await apiSignIn(formData, redirectTarget.value)
+  await apiSignIn(payload.data, redirectTarget.value, toast)
 }
 </script>
 
