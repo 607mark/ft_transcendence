@@ -96,6 +96,31 @@ const items = computed(() => {
     to: '/friends'
   }]
 })
+
+// Fix aria-hidden focus warning on mobile menu close
+const headerRef = ref<HTMLElement | null>(null)
+
+// Watch for aria-hidden being set on the header
+onMounted(() => {
+  const header = document.querySelector('header[data-slot="root"]')
+  if (!header) return
+
+  const observer = new MutationObserver((mutations) => {
+    for (const mutation of mutations) {
+      if (
+        mutation.attributeName === 'aria-hidden' &&
+        header.getAttribute('aria-hidden') === 'true'
+      ) {
+        const focused = header.querySelector(':focus') as HTMLElement | null
+        focused?.blur()
+      }
+    }
+  })
+
+  observer.observe(header, { attributes: true })
+
+  onBeforeUnmount(() => observer.disconnect())
+})
 </script>
 
 <template>
