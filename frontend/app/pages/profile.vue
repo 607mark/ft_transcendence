@@ -16,17 +16,15 @@ definePageMeta({
 
 
 import * as z from 'zod'
-//import * as v from 'valibot'
-//import type { FormSubmitEvent } from '@nuxt/ui'
+import type { FormSubmitEvent } from '@nuxt/ui'
 const router = useRouter()
 
 import { useUserStore } from '@/stores/user'
 
 const store = useUserStore();
 const formData = reactive({
-  displayName: store.getUser.profile.display_name,
-  bio: store.getUser.profile.bio,
-  /*avatarUrl: store.getUser.profile.avatarUrl*/
+  displayName: store.getUser.profile.display_name || '',
+  bio: store.getUser.profile.bio || '',
 });
 const file = ref<File | null>(null)
 const avatarCacheBuster = ref(Date.now())
@@ -277,13 +275,17 @@ const toast = useAppToast()
 const isSavingProfile = ref(false)
 
 const schema = z.object({
-  displayName: z.string().max(64, "Display name cannot have more than 64 characters")
-  //TODO: add bio limits
+  displayName: z
+    .string()
+    .max(64, "Display name cannot exceed 64 characters"),
+  bio: z
+    .string()
+    .max(2000, "Bio cannot exceed 2000 characters")
 })
 
 type Schema = z.output<typeof schema>
 
-async function onSubmit() {
+async function onSubmit(payload: FormSubmitEvent<Schema>) {
   isSavingProfile.value = true
 
   try {
@@ -294,15 +296,15 @@ async function onSubmit() {
       },
       method: "PATCH",
       body: JSON.stringify({
-        bio: formData.bio,
-        display_name: formData.displayName
+        bio: payload.data.bio.trim() || null,
+        display_name: payload.data.displayName.trim() || null
       })
     });
     const status = response.status;
     if (status === 200)
     {
       const responseData = await response.json();
-      const store = useUserStore();
+      await store.fetchProfile();
       toast.add({
         title: 'Profile updated',
         description: 'Your changes were saved successfully.',
@@ -312,10 +314,10 @@ async function onSubmit() {
     }
     else if (status === 400)
     {
-      const responseData = await response.text();
+      const errorText = await response.text();
       toast.add({
         title: 'Could not update profile',
-        description: responseData || 'Please check your input and try again.',
+        description: errorText || 'Please check your input and try again.',
         color: 'error',
         duration: 6000
       })
@@ -418,28 +420,48 @@ async function onSubmit() {
         <UForm
           :schema="schema"
           :state="formData"
-          title="Welcome back"
           class="w-full space-y-4"
+          @submit="onSubmit"
         >
-          <UFormField label="Display Name" name="display_name" class="w-full">
-            <UInput v-model="formData.displayName" class="w-full" />
+          <UFormField label="Display Name" name="displayName" class="w-full">
+            <template #hint>
+              <div class="text-xs text-muted">
+                {{ formData.displayName.length }} / 64
+              </div>
+            </template>
+            <UInput 
+              v-model="formData.displayName" 
+              class="w-full"
+              maxlength="64"
+              placeholder="Enter your display name"
+            />
           </UFormField>
 
           <UFormField label="Bio" name="bio" class="w-full">
-            <UTextarea v-model="formData.bio" class="w-full" />
+            <template #hint>
+              <div class="text-xs text-muted">
+                {{ formData.bio.length }} / 2000
+              </div>
+            </template>
+            <UTextarea 
+              v-model="formData.bio" 
+              class="w-full"
+              maxlength="2000"
+              placeholder="Tell us about yourself"
+            />
           </UFormField>
-        </UForm>
 
-        <UButton
-          :label="isSavingProfile ? 'Saving changes...' : 'Save changes'"
-          color="primary"
-          variant="solid"
-          block
-          icon="i-lucide-save"
-          :loading="isSavingProfile"
-          :disabled="isSavingProfile"
-          @click="onSubmit"
-        />
+          <UButton
+            type="submit"
+            :label="isSavingProfile ? 'Saving changes...' : 'Save changes'"
+            color="primary"
+            variant="solid"
+            block
+            icon="i-lucide-save"
+            :loading="isSavingProfile"
+            :disabled="isSavingProfile"
+          />
+        </UForm>
       </div>
       </UCard>
     </div>
