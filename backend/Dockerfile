@@ -38,5 +38,5 @@ COPY . /app/
 # Expose the Django port
 EXPOSE 8000
  
-# Run Django’s development server
-CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+# Run the ASGI application with Daphne.
+CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "core.asgi:application"]
