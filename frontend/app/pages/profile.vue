@@ -134,7 +134,7 @@ async function handleFileSubmit() {
     else
     {
       const errorText = await response.text();
-      console.log(response)
+      //console.log(response)
       toast.add({
         title: 'Upload failed',
         description: errorText || `Request failed with status ${response.status}.`,
@@ -146,7 +146,7 @@ async function handleFileSubmit() {
   catch (err)
   {
     //TODO: suppress
-    console.error("error", err)
+    //console.error("error", err)
     toast.add({
       title: 'Network error',
       description: 'Unable to upload avatar right now. Try again in a moment.',
@@ -306,7 +306,7 @@ async function onSubmit() {
     {
       const responseData = await response.json();
       const store = useUserStore();
-      console.log("responseData", responseData);
+//      console.log("responseData", responseData);
       toast.add({
         title: 'Profile updated',
         description: 'Your changes were saved successfully.',
@@ -317,7 +317,7 @@ async function onSubmit() {
     else if (status === 400)
     {
       const responseData = await response.text();
-      console.log("responseData", responseData);
+      //console.log("responseData", responseData);
       toast.add({
         title: 'Could not update profile',
         description: responseData || 'Please check your input and try again.',
@@ -337,7 +337,7 @@ async function onSubmit() {
   }
   catch (err)
   {
-    console.error("Signup fetch error", err)
+    //console.error("Signup fetch error", err)
     toast.add({
       title: 'Network error',
       description: 'Unable to save your profile right now. Try again in a moment.',

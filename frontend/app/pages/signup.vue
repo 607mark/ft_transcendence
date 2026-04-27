@@ -75,7 +75,7 @@ const redirectTarget = computed(() => {
 const toast = useAppToast()
 
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
-  console.log('Submitted', payload.data)
+  //console.log('Submitted', payload.data)
   
   try {
     const formData = payload.data;
@@ -88,7 +88,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
   catch (err)
   {
     // TODO: suppress
-    console.error("Signup fetch error", err)
+    //console.error("Signup fetch error", err)
   }
 }
 </script>
