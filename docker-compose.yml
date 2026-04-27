@@ -70,6 +70,7 @@ services:
       - PORT=3000
       - NITRO_HOST=0.0.0.0
       - NITRO_PORT=3000
+      - INTERNAL_BACKEND_ORIGIN=http://django-web:8000
     networks: [intra]
 
   nginx:
