@@ -66,7 +66,8 @@ This file summarizes the subject requirements and narrows them to our current pr
   - Secured API key and rate limiting.
   - Documentation.
   - At least 5 endpoints including GET/POST/PUT/DELETE /api/{something}.
-- Minor (optional, +1): Use an ORM for the database.
+- Minor (+1): Use an ORM for the database.
+  - Django ORM is used throughout — models, querysets, migrations, and relations are all handled via the ORM with no raw SQL.
 
 ### User Management
 - Major (+2): Standard user management and authentication.
@@ -81,6 +82,13 @@ This file summarizes the subject requirements and narrows them to our current pr
   - Leaderboard integration.
 - Minor (optional, +1): OAuth 2.0 (Google, GitHub, 42, etc.).
 - Minor (optional, +1): 2FA (Two-Factor Authentication).
+
+### Accessibility and Internationalization
+- Minor (+1): Support for additional browsers.
+  - Full compatibility with at least 2 additional browsers (Firefox, Safari, Edge, etc.).
+  - Test and fix all features in each browser.
+  - Document any browser-specific limitations.
+  - Consistent UI/UX across all supported browsers.
 
 ### Gaming and User Experience
 - Major (+2): Complete web-based game where users can play against each other.
@@ -118,11 +126,10 @@ This file summarizes the subject requirements and narrows them to our current pr
 - Multiplayer 3+ depends on the base game and proper synchronization across clients.
 
 ## Points Total
-- Base total (selected, non-optional): 17 points.
-- With optionals (ORM + OAuth + 2FA + Multiplayer 3+): 22 points.
+- Total: 19 points.
 
 ## Out of Scope (Not Selected Modules)
-- Accessibility and Internationalization modules (WCAG, i18n, RTL, extra browsers).
+- Accessibility and Internationalization modules (WCAG, i18n, RTL) — except additional browser support, which is now in scope.
 - Artificial Intelligence modules (AI opponent, RAG, LLM interface, recommendations, etc.).
 - Cybersecurity module (WAF/ModSecurity + HashiCorp Vault).
 - DevOps modules (ELK, Prometheus/Grafana, microservices, backups).
