@@ -5,7 +5,7 @@ export type PublicUserProfile = {
   bio: string | null
   avatar_url: string | null
   last_seen_at: string | null
-  is_online: boolean
+  is_online: boolean | null
 }
 
 async function parseError(response: Response, fallback: string): Promise<Error> {

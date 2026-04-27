@@ -42,11 +42,12 @@ const viewedUserId = computed(() => {
 
 const isOwnProfile = computed(() => profile.value !== null && profile.value.id === userStore.getUser.id)
 const displayName = computed(() => profile.value?.display_name || profile.value?.username || 'User profile')
+const hasPresence = computed(() => profile.value?.is_online !== null)
 const presenceLabel = computed(() => profile.value?.is_online ? 'Online' : 'Offline')
 const hasBio = computed(() => Boolean(profile.value?.bio?.trim()))
 const canMessage = computed(() => userStore.isLoggedIn && profile.value !== null && !isOwnProfile.value)
 
-function formatLastSeen(value: string | null, isOnline: boolean): string {
+function formatLastSeen(value: string | null, isOnline: boolean | null): string {
   if (isOnline) return 'Online now'
   if (!value) return 'No recent activity'
 
@@ -148,7 +149,7 @@ watch(viewedUserId, async () => {
             <div class="space-y-2">
               <div class="flex flex-wrap items-center gap-2">
                 <h1 class="text-2xl font-semibold text-highlighted">{{ displayName }}</h1>
-                <UBadge :color="profile.is_online ? 'success' : 'neutral'" variant="soft">
+                <UBadge v-if="hasPresence" :color="profile.is_online ? 'success' : 'neutral'" variant="soft">
                   {{ presenceLabel }}
                 </UBadge>
               </div>
@@ -157,7 +158,7 @@ watch(viewedUserId, async () => {
               <p class="text-sm text-toned">
                 {{ hasBio ? profile.bio : 'This player has not added a bio yet.' }}
               </p>
-              <p class="text-xs text-muted">
+              <p v-if="hasPresence" class="text-xs text-muted">
                 Last seen: {{ formatLastSeen(profile.last_seen_at, profile.is_online) }}
               </p>
             </div>
