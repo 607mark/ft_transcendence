@@ -54,7 +54,7 @@ const fields = [{
 
 const schema = z.object({
   email: z.email('Invalid email'),
-  password: z.string().min(8, 'Must be at least 8 characters')
+  password: z.string( { error: 'Password is missing' }).min(8, 'Must be at least 8 characters')
 })
 
 type Schema = z.output<typeof schema>
@@ -86,13 +86,13 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       </span>
     </template>
 
-    <template #password-hint>
+    <!-- <template #password-hint>
       <ULink
         to="/"
         class="text-primary font-medium"
         tabindex="-1"
       >Forgot password?</ULink>
-    </template>
+    </template> -->
 
     <template #footer>
       <span class="block text-center">

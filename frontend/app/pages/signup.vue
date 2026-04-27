@@ -54,10 +54,12 @@ const fields = [{
 // }]
 
 const schema = z.object({
-  username: z.string().min(1, 'Username is required').max(150, "Username is too long"),
+  username: z.string( { error: 'Username is missing' }).min(1, 'Username is required').max(150, "Username is too long"),
   email: z.email('Invalid email'),
-  password: z.string().min(8, 'Must be at least 8 characters').max(128, "Password is too long"),
-  passwordRepeat: z.string()
+  password: z.string({
+    error: 'Password is missing'
+  }).min(8, 'Must be at least 8 characters').max(128, "Password is too long"),
+  passwordRepeat: z.string({  error: 'Password is missing' })
 }).refine((data) => data.password === data.passwordRepeat, {
   message: "Passwords do not match",
   path: ["passwordRepeat"]
