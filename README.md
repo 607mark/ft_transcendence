@@ -269,10 +269,15 @@ AI usage:
 
 Project-specific references:
 - `docs/plan.md`
-- `docs/api/`
-- `docs/db/`
-- `docs/game/`
-- `<boilerplate>Add any extra references, articles, or internal documents you want evaluators to notice.</boilerplate>`
+- Auth API: `docs/api/auth.md`
+- Game API: `docs/api/game.md`
+- Stats API: `docs/api/stats.md`
+- DB: data dictionary `docs/db/data_dictionary.md`
+- DB: index plan `docs/db/index_plan.md`
+- DB: avatar storage strategy `docs/db/avatar_storage.md`
+- DB: game schema mapping `docs/db/game_schema.md`
+- DB: tournament schema mapping `docs/db/tournament_schema.md`
+- Game docs: state schema `docs/game/game_state_schema.md`
 
 ## Known Limitations
 - `<boilerplate>Add any limitations you want to acknowledge before evaluation.</boilerplate>`
