@@ -1,9 +1,12 @@
 from datetime import timedelta
+from io import BytesIO
+import tempfile
 
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 from django.utils import timezone
+from PIL import Image
 
 from .models import Profile, User
 
@@ -74,6 +77,44 @@ class ProfileUpdateValidationTests(APITestCase):
 		self.user.profile.refresh_from_db()
 		self.assertIsNone(self.user.profile.display_name)
 		self.assertIsNone(response.data["profile"]["display_name"])
+
+	def test_patch_uploads_avatar(self):
+		with tempfile.TemporaryDirectory() as media_root, self.settings(MEDIA_ROOT=media_root):
+			image = BytesIO()
+			Image.new("RGB", (32, 32), color="white").save(image, format="PNG")
+			image.seek(0)
+			image.name = "avatar.png"
+
+			response = self.client.patch(
+				"/api/v1/profile/me",
+				{"avatar": image},
+				format="multipart",
+			)
+
+			self.assertEqual(response.status_code, status.HTTP_200_OK)
+			self.user.profile.refresh_from_db()
+			self.assertTrue(self.user.profile.avatar_url.name.startswith(f"avatars/user_{self.user.id}/"))
+			self.assertTrue(self.user.profile.avatar_url.name.endswith(".png"))
+			self.assertTrue(response.data["profile"]["avatar_url"].endswith(".png"))
+
+	def test_patch_removes_avatar(self):
+		with tempfile.TemporaryDirectory() as media_root, self.settings(MEDIA_ROOT=media_root):
+			image = BytesIO()
+			Image.new("RGB", (32, 32), color="white").save(image, format="PNG")
+			image.seek(0)
+			image.name = "avatar.png"
+			self.user.profile.avatar_url.save("avatar.png", image)
+
+			response = self.client.patch(
+				"/api/v1/profile/me",
+				{"avatar": None},
+				format="json",
+			)
+
+			self.assertEqual(response.status_code, status.HTTP_200_OK)
+			self.user.profile.refresh_from_db()
+			self.assertFalse(self.user.profile.avatar_url)
+			self.assertIsNone(response.data["profile"]["avatar_url"])
 
 
 class PublicUserProfileTests(APITestCase):
