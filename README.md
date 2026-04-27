@@ -238,23 +238,23 @@ Key fields and types:
 
 ### `wweerasi`
 - **Features / modules / components:** Gameplay and frontend game UI; online match UX; customization integration.
-- **Challenge:** 
+- **Challenge:** Making sure the fast-paced gameplay felt smooth during online matches, especially when waiting for the server to confirm every single movement on top of dealing with internet lag and making the game playable on mobile touchscreens. Fixed by improving the frontend game engine so it could smoothly estimate where the ball and paddles should be between server updates, hiding the network delay from the players. Rebuilt the game interface to automatically adjust to different screen sizes and added dedicated touch controls, ensuring a fluid and responsive experience whether playing on a computer or a smartphone.
 
 ### `gorg`
-- **Features / modules / components:** Infrastructure/dev tooling; backend structure decisions; integration support.
-- **Challenge:** 
+- **Features / modules / components:** Worked mainly on infrastructure and integration. Set up the containerized application with Docker Compose.Contributed to HTTPS and reverse proxy configuration, backend structure decisions and app building, and cross-stack testing, debugging, and stabilization.
+- **Challenge:** A key challenge was learning new frameworks and tools while building reliable connections between services before every part of the project was fully finalized. This required constant adjustment to keep the stack stable as features were added and integrated.
 
 ### `mbutuzov`
-- **Features / modules / components:** Scrum/coordination; feature integration; support on tournaments and stats.
-- **Challenge:** 
+- **Features / modules / components:** Scrum/coordination; Frontend user management, and general frontend support.
+- **Challenge:** In coordination line the biggest challenge is to manage five people, task break down and allocation. We tried to achieve that by using github issues and projects in combination with slack for general communication. From the frontend - the most interesting part was session management, as it required thinking through the frontend client side data persistence and its implications.
 
 ### `mshabano`
 - **Features / modules / components:** Frontend architecture direction; major frontend implementation; feature integration.
-- **Challenge:** 
+- **Challenge:** Designed a scalable frontend architecture. Made UI/UX decisions focused on usability and responsiveness, keeping the interface clean and visually consistent. Built the frontend for /index, /friends, and /chat. Main challenge was integrating backend APIs and keeping error handling consistent across pages.
 
 ### `aapadill`
-- **Features / modules / components:** Product prioritization; cross-feature implementation support; end-to-end validation/testing.
-- **Challenge:** 
+- **Features / modules / components:** Full database design from scratch (ERD, data dictionary, all phase schemas, avatar storage, stats strategy); backend migrations across all project phases; API standards; server-side WebSocket game loop; tournament flow and progression logic; derived stats schema.
+- **Challenge:** Designing the full database upfront while anticipating every feature's needs and keeping the schema normalized — then adapting it on the fly (stats split, tournament states) without full redesigns. Learning Django migrations and Django Channels/WebSockets from scratch mid-project added to that pressure.
 
 ## Resources
 Classic references:
