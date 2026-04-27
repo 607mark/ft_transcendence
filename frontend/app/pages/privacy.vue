@@ -85,28 +85,6 @@
       <section class="content-card">
         <div class="section-header">
           <div>
-            <h2>Current and planned data scope</h2>
-            <p class="section-copy">
-              This section distinguishes current production data from features that are still being developed.
-            </p>
-          </div>
-        </div>
-
-        <div class="policy-list">
-          <article class="policy-item">
-            <strong>OAuth and 2FA (work in progress)</strong>
-            <p>OAuth provider login and two-factor authentication are planned features. They are not part of the standard user flow today, but future builds may store provider account identifiers, authentication provider metadata, or second-factor verification secrets when those features are enabled.</p>
-          </article>
-          <article class="policy-item">
-            <strong>Achievements and progression (work in progress)</strong>
-            <p>PongHub already stores match results, rankings, and leaderboard data. Achievement and progression features are still under development and may add stored achievement records or progression milestones linked to user match history in future builds.</p>
-          </article>
-        </div>
-      </section>
-
-      <section class="content-card">
-        <div class="section-header">
-          <div>
             <h2>Public visibility</h2>
             <p class="section-copy">
               Some information is visible to other users as part of the social features of the platform.

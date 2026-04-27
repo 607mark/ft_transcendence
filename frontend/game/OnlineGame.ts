@@ -104,15 +104,25 @@ type OnlineGameOptions = {
 function getFriendlyErrorMessage(code: string, fallback: string): string {
   switch (code) {
     case 'CONNECTION_FAILED':
-      return 'WebSocket connection failed.'
+      return 'Could not connect to the match.'
     case 'DISCONNECT_TIMEOUT':
-      return 'Reconnect window expired.'
+      return 'The reconnect window expired.'
     case 'ROOM_CLOSED':
       return 'This match is already over.'
     case 'ROOM_FULL':
       return 'This match is already full.'
     case 'ROOM_NOT_FOUND':
       return 'Room code does not exist.'
+    case 'DUPLICATE_CONNECTION':
+      return 'This match is already open in another tab.'
+    case 'INVALID_RESUME':
+      return 'This match could not be restored from this page.'
+    case 'ROOM_FORBIDDEN':
+      return 'You are not allowed to join this match.'
+    case 'AUTH_REQUIRED':
+      return 'Log in to join this match.'
+    case 'AUTH_INVALID':
+      return 'Your session expired. Log in again.'
     default:
       return fallback
   }
@@ -301,7 +311,7 @@ export class OnlineGame {
         this.shouldAttemptResume = false
         this.clearReconnectTimer()
       } else if (!this.errorMessage) {
-        this.errorMessage = 'WebSocket connection failed.'
+        this.errorMessage = 'Could not connect to the match.'
       }
       this.emitUpdate()
     }
@@ -329,7 +339,7 @@ export class OnlineGame {
     } catch {
       this.connectionState = 'error'
       this.errorCode = 'INVALID_JSON'
-      this.errorMessage = 'Received invalid JSON from the server.'
+      this.errorMessage = 'The match server sent an invalid response.'
       this.shouldAttemptResume = false
       this.emitUpdate()
       return
@@ -425,7 +435,7 @@ export class OnlineGame {
     if (payload.reason === 'socket_closed') {
       this.connectionState = 'disconnected'
       this.errorCode = null
-      this.errorMessage = 'Opponent disconnected. Waiting for reconnect.'
+      this.errorMessage = 'Opponent disconnected. Waiting for them to come back.'
       this.reconnectDeadlineAt = Date.now() + this.reconnectGraceMs
       this.shouldAttemptResume = true
     }

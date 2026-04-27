@@ -108,10 +108,6 @@
             <p>Pages, APIs, tournament rules, matchmaking behavior, and UI flows may be changed during project development.</p>
           </article>
           <article class="policy-item">
-            <strong>Work-in-progress features</strong>
-            <p>Some features may appear in the product as they are being developed, including expanded authentication flows such as OAuth or two-factor authentication, and progression systems such as achievements. When those features are enabled, they are covered by these terms and must be used honestly and without abuse.</p>
-          </article>
-          <article class="policy-item">
             <strong>Service interruptions</strong>
             <p>During development or evaluation, the service may be restarted, reset, or rebuilt, which may affect temporary state or in-progress sessions.</p>
           </article>

@@ -697,11 +697,11 @@ const statusLabel = computed(() => {
 
 const onlinePanelTitle = computed(() => {
   switch (onlineSnapshot.value.connectionState) {
-    case 'connecting':   return 'Connecting to room'
+    case 'connecting':   return 'Connecting'
     case 'waiting':      return 'Waiting room'
     case 'ready':        return 'Room ready'
     case 'playing':      return 'Match in progress'
-    case 'disconnected': return 'Reconnect grace period'
+    case 'disconnected': return 'Waiting for reconnect'
     case 'finished':     return 'Match finished'
     case 'error':        return 'Connection error'
   }
@@ -709,13 +709,13 @@ const onlinePanelTitle = computed(() => {
 
 const onlinePanelDescription = computed(() => {
   switch (onlineSnapshot.value.connectionState) {
-    case 'connecting':   return 'Opening the WebSocket and sending the connect handshake.'
+    case 'connecting':   return 'Connecting to the match.'
     case 'waiting':      return 'Waiting for a second player to join this room.'
-    case 'ready':        return 'Both players are connected. Match is starting.'
-    case 'playing':      return 'Server-authoritative match is live.'
-    case 'disconnected': return 'Waiting for the disconnected player to resume within the grace period.'
+    case 'ready':        return 'Both players are here. Starting now.'
+    case 'playing':      return 'Live match.'
+    case 'disconnected': return 'Waiting for the disconnected player to come back.'
     case 'finished':     return 'The room stays open until you leave it.'
-    case 'error':        return onlineSnapshot.value.errorMessage || 'The socket flow failed.'
+    case 'error':        return onlineSnapshot.value.errorMessage || 'Could not connect to the match.'
   }
 })
 
