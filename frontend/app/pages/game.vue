@@ -1068,35 +1068,9 @@ async function goToSignup() {
   })
 }
 
-function legacyCopyToClipboard(value: string): boolean {
-  const textarea = document.createElement('textarea')
-  textarea.value = value
-  textarea.setAttribute('readonly', 'true')
-  textarea.style.position = 'fixed'
-  textarea.style.top = '-9999px'
-  textarea.style.left = '-9999px'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-
-  try {
-    textarea.focus()
-    textarea.select()
-    textarea.setSelectionRange(0, textarea.value.length)
-    return document.execCommand('copy')
-  } catch {
-    return false
-  } finally {
-    document.body.removeChild(textarea)
-  }
-}
-
 async function copyToClipboard(value: string, successTitle: string) {
   try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(value)
-    } else if (!legacyCopyToClipboard(value)) {
-      throw new Error('Clipboard API unavailable')
-    }
+    await navigator.clipboard.writeText(value)
     toast.add({
       title: successTitle,
       description: value,
@@ -1104,15 +1078,6 @@ async function copyToClipboard(value: string, successTitle: string) {
       duration: 2500
     })
   } catch {
-    if (legacyCopyToClipboard(value)) {
-      toast.add({
-        title: successTitle,
-        description: value,
-        color: 'success',
-        duration: 2500
-      })
-      return
-    }
     toast.add({
       title: 'Copy failed',
       description: 'Clipboard access is unavailable in this browser or context.',
