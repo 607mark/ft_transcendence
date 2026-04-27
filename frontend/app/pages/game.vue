@@ -44,7 +44,7 @@
           <p class="subview-tldr">
             Player 1 (left) &nbsp;·&nbsp; <kbd>W</kbd> up &nbsp; <kbd>S</kbd> down<br>
             Player 2 (right) &nbsp;·&nbsp; <kbd>↑</kbd> up &nbsp; <kbd>↓</kbd> down<br>
-            First to 11 wins &nbsp;·&nbsp; <kbd>R</kbd> restart
+            First to 11 wins
           </p>
           <NuxtLink class="subview-readmore" to="/how-to-play?back=/game?lobby=local">Read more ↗</NuxtLink>
 
@@ -529,9 +529,6 @@
                 <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('w', true)" @pointerup.prevent="handleVirtualKey('w', false)" @pointercancel.prevent="handleVirtualKey('w', false)" @contextmenu.prevent>P1 UP</button>
                 <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('s', true)" @pointerup.prevent="handleVirtualKey('s', false)" @pointercancel.prevent="handleVirtualKey('s', false)" @contextmenu.prevent>P1 DOWN</button>
               </div>
-              <div class="mobile-controls-col mobile-controls-center">
-                <button class="mobile-btn mobile-btn-restart" @pointerdown.prevent="handleVirtualKey('r', true)" @pointerup.prevent="handleVirtualKey('r', false)" @pointercancel.prevent="handleVirtualKey('r', false)" @contextmenu.prevent>RESTART</button>
-              </div>
               <div class="mobile-controls-col">
                 <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('ArrowUp', true)" @pointerup.prevent="handleVirtualKey('ArrowUp', false)" @pointercancel.prevent="handleVirtualKey('ArrowUp', false)" @contextmenu.prevent>P2 UP</button>
                 <button class="mobile-btn" @pointerdown.prevent="handleVirtualKey('ArrowDown', true)" @pointerup.prevent="handleVirtualKey('ArrowDown', false)" @pointercancel.prevent="handleVirtualKey('ArrowDown', false)" @contextmenu.prevent>P2 DOWN</button>
@@ -559,7 +556,7 @@
             <div class="controls-group">
               <span class="controls-label">{{ isOnlineMode ? 'Online controls' : 'Game' }}</span>
               <span v-if="isOnlineMode"><kbd>W</kbd>/<kbd>↑</kbd> up &nbsp; <kbd>S</kbd>/<kbd>↓</kbd> down</span>
-              <span v-else><kbd>R</kbd> restart</span>
+              <span v-else>First to 11 points wins</span>
             </div>
           </div>
         </template>
@@ -1736,6 +1733,9 @@ watch(isLocalMode, () => {
   font-family: monospace;
   font-size: 13px;
   color: var(--text-body);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .room-pill-code {
@@ -1767,6 +1767,10 @@ watch(isLocalMode, () => {
   font-family: monospace;
   font-size: 11px;
   cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .room-pill-btn:hover {
@@ -1791,6 +1795,9 @@ watch(isLocalMode, () => {
   color: var(--text-body);
   font-family: monospace;
   text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .auth-room-title {
@@ -1822,6 +1829,9 @@ watch(isLocalMode, () => {
   color: var(--text-body);
   font-family: monospace;
   text-align: center;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .room-panel-title {
@@ -1849,12 +1859,18 @@ watch(isLocalMode, () => {
   aspect-ratio: 800 / 600;
   border: 1px solid var(--surface-border);
   border-radius: 6px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .notice {
   color: var(--notice-text);
   font-family: monospace;
   font-size: 13px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .notice-error {
@@ -1869,6 +1885,8 @@ watch(isLocalMode, () => {
   font-family: monospace;
   font-size: 13px;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .controls-group {
@@ -1907,6 +1925,9 @@ kbd {
 .mobile-controls-wrapper {
   width: min(800px, 100%);
   margin-top: 10px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .mobile-controls-row {
@@ -1943,19 +1964,13 @@ kbd {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   cursor: pointer;
 }
 
 .mobile-btn:active {
   background: var(--button-hover);
-}
-
-.mobile-btn-restart {
-  min-height: auto;
-  min-width: 80px;
-  background: var(--surface-bg-soft);
-  color: var(--text-body);
-  font-size: 12px;
 }
 
 @media (max-width: 480px) {

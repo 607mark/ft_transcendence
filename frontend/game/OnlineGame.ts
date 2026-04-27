@@ -568,7 +568,7 @@ export class OnlineGame {
       ? Math.max(0, Math.min(1, (timestamp - this.lastStateReceivedAt) / TICK_MS))
       : 1
 
-    this.renderer.render(state, alpha, { showRestartHint: false })
+    this.renderer.render(state, alpha)
     this.renderRafId = window.requestAnimationFrame(this.renderFrame)
   }
 }

@@ -16,10 +16,6 @@ import type { GameState } from './GameEngine';
 import { CANVAS_WIDTH, CANVAS_HEIGHT } from './physics';
 import { DEFAULT_GAME_SETTINGS, type GameCustomizationSettings } from './settings';
 
-export interface RenderOptions {
-  showRestartHint?: boolean;
-}
-
 type RendererTheme = Pick<
   GameCustomizationSettings,
   'backgroundColor' | 'centerLineColor' | 'paddleColor' | 'ballColor'
@@ -95,10 +91,9 @@ export class Renderer {
    * @param alpha  Interpolation factor in [0, 1].
    *               0 = last physics step, 1 = current physics step.
    */
-  render(state: GameState, alpha: number, options: RenderOptions = {}): void {
+  render(state: GameState, alpha: number): void {
     const { ctx }                              = this;
     const { ball, paddles, score, status, winner } = state;
-    const showRestartHint = options.showRestartHint !== false;
     const ballGlow = hexToRgba(this.theme.ballColor, 0.55);
 
     // ── Interpolated positions ──────────────────────────────────────────────
@@ -158,9 +153,6 @@ export class Renderer {
       drawOverlay(ctx);
       centeredText(ctx, `${this.playerNames[winner]} wins!`, CANVAS_HEIGHT / 2 - 28, STATIC_COLORS.winText, 'bold 44px monospace');
       centeredText(ctx, `${score[0]} — ${score[1]}`, CANVAS_HEIGHT / 2 + 24, STATIC_COLORS.scoreActive, '26px monospace');
-      if (showRestartHint) {
-        centeredText(ctx, 'Press R to play again', CANVAS_HEIGHT / 2 + 70, STATIC_COLORS.hintText, '18px monospace');
-      }
     } else if (status === 'scored') {
       centeredText(ctx, 'Serving…', CANVAS_HEIGHT - 32, STATIC_COLORS.hintText, '18px monospace');
     }
