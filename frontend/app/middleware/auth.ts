@@ -11,11 +11,14 @@ export default defineNuxtRouteMiddleware(async (to, from) => {
   if (!user.isLoggedIn) {
     await user.setTokenRetrieveProfile()
   }
-
+  
   if (!user.isLoggedIn) {
+    return await navigateTo('/', { replace: true })
+    /*
     return abortNavigation(createError({
       statusCode: 404,
       statusMessage: 'Page not found'
     }))
+    */
   }
 })

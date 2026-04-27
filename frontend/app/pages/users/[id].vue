@@ -1,4 +1,7 @@
 <script setup lang="ts">
+definePageMeta({
+  middleware: 'auth'
+})
 import { apiGetPublicUserProfile, type PublicUserProfile } from '../../services/users'
 import { useUserStore } from '@/stores/user'
 
