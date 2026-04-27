@@ -706,6 +706,17 @@ class GameSettingsApiTests(TestCase):
 		self.assertEqual(response.data["background_color"], "#0a0a0f")
 		self.assertEqual(response.data["ball_color"], "#123456")
 
+	def test_get_ignores_non_object_stored_json(self) -> None:
+		GameSettings.objects.create(
+			owner_user=self.user,
+			settings_json=True,
+		)
+
+		response = self.client.get("/api/v1/game/settings")
+
+		self.assertEqual(response.status_code, 200)
+		self.assertEqual(response.data, default_game_settings())
+
 	def test_put_creates_and_returns_saved_settings(self) -> None:
 		response = self.client.put(
 			"/api/v1/game/settings",

@@ -46,7 +46,7 @@
         :has-unsaved="hasUnsavedGameSettings"
         @update:settings="gameSettings = $event"
         @reset="resetGameSettings"
-        @save="saveGameSettings(() => (showCustomizationPanel.value = false))"
+        @save="saveGameSettings(closeCustomizationPanel)"
         @start="startLocalGame"
       />
 
@@ -62,7 +62,7 @@
         :has-unsaved="hasUnsavedGameSettings"
         @update:settings="gameSettings = $event"
         @reset="resetGameSettings"
-        @save="saveGameSettings(() => (showCustomizationPanel.value = false))"
+        @save="saveGameSettings(closeCustomizationPanel)"
       />
 
       <GameLobbyTournament
@@ -355,6 +355,10 @@ function copyRoomCode() {
 
 function selectMode(mode: 'local' | 'online' | 'tournament') {
   selectedMode.value = mode
+  showCustomizationPanel.value = false
+}
+
+function closeCustomizationPanel() {
   showCustomizationPanel.value = false
 }
 

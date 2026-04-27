@@ -31,7 +31,7 @@ def default_game_settings() -> dict[str, object]:
 
 def _merge_game_settings(settings_json: dict[str, object] | None) -> dict[str, object]:
 	settings = default_game_settings()
-	if settings_json:
+	if isinstance(settings_json, dict):
 		for key in DEFAULT_GAME_SETTINGS:
 			if key in settings_json:
 				settings[key] = _sanitize_game_setting_value(key, settings_json[key], settings[key])
