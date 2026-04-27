@@ -1,28 +1,4 @@
-/**
- * LocalGame.ts — wires GameEngine + Renderer + keyboard for single-machine 2-player Pong.
- *
- * Game loop pattern: fixed-timestep physics + interpolated rendering.
- *
- *   ┌─────── requestAnimationFrame (browser rate: 60/120/144 Hz) ───────┐
- *   │  accumulator += elapsed                                            │
- *   │  while (accumulator >= FIXED_STEP):                               │
- *   │      engine.update(FIXED_STEP / 1000, inputs)   ← physics 60 Hz  │
- *   │      accumulator -= FIXED_STEP                                    │
- *   │  alpha = accumulator / FIXED_STEP               ← 0..1            │
- *   │  renderer.render(engine.getState(), alpha)       ← smooth draw    │
- *   └────────────────────────────────────────────────────────────────────┘
- *
- * Benefits:
- *  - Physics runs at a deterministic 60 Hz regardless of display refresh rate.
- *  - Rendering interpolates positions so 120 Hz monitors get genuinely smoother
- *    motion — not just a doubled frame.
- *  - The "spiral of death" (accumulator growing unboundedly after a lag spike)
- *    is prevented by capping elapsed time to 100 ms.
- *
- * In Week 3 this class is replaced by OnlineGame.ts which sends inputs over
- * WebSocket and receives state from the Django server instead of computing it.
- * The Renderer stays identical — only the state source changes.
- */
+/** LocalGame.ts — wires GameEngine + Renderer + keyboard for single-machine 2-player Pong.*/
 
 import { GameEngine } from './GameEngine';
 import type { GameInputs } from './GameEngine';

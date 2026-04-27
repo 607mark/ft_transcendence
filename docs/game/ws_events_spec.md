@@ -1,12 +1,6 @@
-# WebSocket Events Spec (W1-GAME-02)
+# WebSocket Events Spec
 
-This document defines the Week 3 WebSocket contract for the online Pong game.
-
-Consumers:
-- `BACK-team`
-- `FRONT-team`
-
-This spec also covers the Week 2 input packet requirement (`W2-GAME-02`).
+This document defines the WebSocket contract for the online Pong game.
 
 ---
 

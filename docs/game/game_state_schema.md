@@ -1,4 +1,4 @@
-# Game State Schema (W1-GAME-03)
+# Game State Schema
 
 The canonical JSON structure that fully describes a game at any point in time.  
 The server owns this state; clients receive it and render it.
@@ -12,6 +12,8 @@ The server owns this state; clients receive it and render it.
   "tick": 1024,
   "status": "playing",
   "winner": null,
+  "score": [3, 2],
+  "countdownRemaining": null,
   "ball": {
     "x": 412.5,
     "y": 290.1,
@@ -24,8 +26,7 @@ The server owns this state; clients receive it and render it.
   "paddles": [
     { "id": 1, "x": 20,  "y": 245.0, "prevY": 244.0, "width": 12, "height": 80 },
     { "id": 2, "x": 768, "y": 310.5, "prevY": 308.0, "width": 12, "height": 80 }
-  ],
-  "score": [3, 2]
+  ]
 }
 ```
 
@@ -38,9 +39,10 @@ The server owns this state; clients receive it and render it.
 | Field | Type | Description |
 |---|---|---|
 | `tick` | integer | Monotonic counter incremented each physics step (60/s) |
-| `status` | string | `"waiting"` / `"playing"` / `"scored"` / `"finished"` |
+| `status` | string | `"waiting"` / `"starting"` / `"playing"` / `"scored"` / `"finished"` |
 | `winner` | 1 \| 2 \| null | Set to winning player number when `status = "finished"` |
 | `score` | [integer, integer] | `[p1_score, p2_score]`, both start at 0 |
+| `countdownRemaining` | integer \| null | Time left in seconds before the first serve starts (`starting` state), or null otherwise. |
 
 ### `ball`
 
@@ -71,10 +73,11 @@ The server owns this state; clients receive it and render it.
 
 ```
 waiting
-  └─► playing   (serve starts)
-        └─► scored    (point scored)
-              └─► playing   (next serve)
-        └─► finished  (score reaches 11)
+  └─► starting  (countdown)
+        └─► playing   (serve starts)
+              ├─► scored    (point scored)
+              │     └─► playing   (next serve)
+              └─► finished  (score reaches 11 / player leaves)
 ```
 
 ---

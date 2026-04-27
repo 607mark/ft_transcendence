@@ -1,78 +1,75 @@
-# Authority Model Decision (W1-GAME-04)
+# Game Architecture & Authority Model
 
-## Decision: Server-Authoritative
+## Core Principle: Server-Authoritative
 
-The server owns all game state. Clients only send inputs. The server runs the physics loop and broadcasts state to all clients.
+For online multiplayer, the game operates on a strict **server-authoritative** model. The backend server owns and computes all game state. Clients act merely as "dumb" terminals that send input commands and render the state broadcasted by the server.
 
----
-
-## Why server-authoritative
-
-| Concern				|Server-authoritative					| Client-authoritative		|
-|-----------------------|---------------------------------------|---------------------------|
-| Cheating prevention	|Server validates everything			|Any client can fake state	|
-| Consistency 			|Single source of truth 				|Clients can diverge		|
-| Reconnection 			|Server holds state, client resyncs		|State is lost				|
-| Complexity 			|Medium									|Low (Week 1-2 only)		|
-
-Online Pong where both players must agree on ball position makes server-authority mandatory. A cheating client could otherwise teleport their paddle or freeze the ball.
+### Key Benefits
+- **Cheating Prevention:** Clients cannot fake positions, teleport paddles, or modify ball trajectory. The server exclusively resolves physics and validates all actions.
+- **State Consistency:** Both players see a coherent, synchronized view derived from a single source of truth.
+- **Reconnection Resilience:** Because the true state lives in server memory, a disconnected client can transparently reconnect and instantly resume rendering the current game state.
 
 ---
 
-## How it works (Week 3+)
+## Online Mode Architecture
 
-```
-Client 1 (browser)				Server (Django Channels)		Client 2 (browser)
-─────────────────				────────────────────────		 ─────────────────
+```text
+Client 1 (browser)                Server (Django Channels)        Client 2 (browser)
+─────────────────                 ────────────────────────         ─────────────────
 keyboard event
   │
   ▼
-send {type:"input",				──────────────────────►			receive input
-	  action:"paddle_up"}											│
-																▼
-																apply to paddle state
-																run physics tick
-																compute new state
-																	│
-receive state  ◄──────────────────────────────────── 		broadcast to room
-render with interp
-																	▼
-																receive state
-																render with interp
+send {type:"input",               ──────────────────────►         receive input
+      action:"paddle_up"}                                           │
+                                                                    ▼
+                                                                apply to paddle state
+                                                                run physics tick
+                                                                compute new state
+                                                                    │
+receive state  ◄────────────────────────────────────        broadcast to room
+render with interp                                                  │
+                                                                    ▼
+                                                                receive state
+                                                                render with interp
 ```
 
 ---
 
-## Week 1-2 exception: local game
+## Local Game Architecture
 
-The local 1v1 game (W1-GAME-05, W2-GAME-01) runs entirely in the browser with no server. This is an **intentional temporary deviation** — the `GameEngine` class written for local play is **the same code that gets copied to Python** in Week 3.
+The local 1v1 game mode operates entirely within the browser without a server connection. To guarantee identical game feel across both modes, the TypeScript `GameEngine` class used for local play is structurally identical to the Python engine powering the server backend.
 
-```
-Week 1-2 (local):   Browser  →  GameEngine.ts  →  Renderer
-Week 3+ (online):   Browser  →  WebSocket  →  Django GameEngine  →  WebSocket  →  Renderer
-													 ↑
-											 same logic, Python port
+```text
+Local mode:   Browser  →  GameEngine.ts  →  Renderer
+Online mode:  Browser  →  WebSocket  →  Django GameEngine  →  WebSocket  →  Renderer
+                                                     ↑
+                                             same logic, Python port
 ```
 
 ---
 
-## Client rendering strategy
+## Client Rendering Strategy
 
-Clients receive `state` at 60 Hz but render at their native refresh rate (60/120/144 Hz). To avoid jitter:
+To ensure fluid visuals despite network latency and discrete server ticks (60 Hz), clients apply specific rendering techniques decoupled from the physics logic:
 
-- **Interpolation**: Render positions are interpolated between the previous and current physics state using `alpha = accumulator / FIXED_STEP`.
-- **No prediction for Week 3 MVP**: clients render only confirmed server state, not predicted state. Latency compensation (client-side prediction + server reconciliation) is out of scope for the MVP.
+- **Interpolation:** Render positions are continuously interpolated between the previous and current physics state. 
+  - For local play, `alpha = accumulator / FIXED_STEP`. 
+  - For online play, `alpha` is calculated dynamically based on the elapsed time since the last authoritative state arrived.
+- **No Client-Side Prediction:** To guarantee perfect consistency without rubber-banding, clients render *only* confirmed server state. Latency compensation via prediction and reconciliation is intentionally omitted to maintain deterministic synchronization.
 
-See `ws_events_spec.md` for tick ordering and `interpolation_spec.md` for render smoothing and stale packet handling.
+For detailed implementations, see:
+- `ws_events_spec.md` for tick ordering and network payload structures.
+- `interpolation_spec.md` for exact render smoothing algorithms.
+- `reconnection_spec.md` for grace period and socket recovery handling.
 
 ---
 
 ## Summary
 
-| Question | Answer |
+| Component | Responsibility / Flow |
 |---|---|
-| Who runs physics? | Server (Week 3+), Browser (Week 1-2 local only) |
-| Who resolves collisions? | Server |
-| What does the client send? | Only `input` events |
-| What does the client render? | Server-broadcast `state` (interpolated) |
-| Can a client cheat? | No — server ignores position data from clients |
+| **Physics execution** | Server (Online mode), Browser (Local mode) |
+| **Collision resolution** | Server |
+| **Client transmission** | Only discrete `input` events |
+| **Client rendering** | Interpolation of server-broadcast `state` snapshots |
+| **Anti-cheat guarantee**| Server strictly ignores unverified layout/position data from clients |
