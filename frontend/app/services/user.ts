@@ -32,7 +32,7 @@ export async function apiSignIn(formData : { email : string, password : string},
         body: JSON.stringify(formData)
     }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail, null, "Request fail", toast)
 }
-export async function apiSignUp(formData : { username: string, email : string, password : string }, redirectTo : string = '/')
+export async function apiSignUp(formData : { username: string, email : string, password : string }, redirectTo : string = '/', toast?: { add: Function })
 {
     const onFail = async (response : any) => {
         const returnable : string[] = [];
@@ -51,7 +51,7 @@ export async function apiSignUp(formData : { username: string, email : string, p
         },
         method: "post",
         body: JSON.stringify(formData)
-    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail)
+    }, (response: any) => signinSignUpSuccess(response, redirectTo), onFail, null, "Signup failed", toast)
 }
 
 export async function apiProfileSetData(formData : { email : string, password : string})

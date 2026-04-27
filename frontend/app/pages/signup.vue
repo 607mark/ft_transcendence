@@ -70,6 +70,8 @@ const redirectTarget = computed(() => {
   return typeof redirect === 'string' && redirect.startsWith('/') ? redirect : '/'
 })
 
+const toast = useAppToast()
+
 async function onSubmit(payload: FormSubmitEvent<Schema>) {
   console.log('Submitted', payload.data)
   
@@ -79,7 +81,7 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
       username: formData.username,
       email: formData.email,
       password: formData.password
-    }, redirectTarget.value)
+    }, redirectTarget.value, toast)
   }
   catch (err)
   {
