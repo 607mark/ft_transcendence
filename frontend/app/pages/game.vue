@@ -1135,7 +1135,15 @@ async function loadTournamentPanel(silent = false) {
       if (t.status === 'in_progress') {
         const detail = detailMap.get(t.id)
         const myEntry = myId != null ? detail?.entries.find(e => e.user.id === myId) : undefined
-        if (myEntry?.status === 'assigned' && myEntry.match_id !== null) {
+        let assignedMatch = null
+        if (myEntry?.match_id != null) {
+          assignedMatch = detail?.bracket.flatMap((round) => round.matches).find((match) => match.id === myEntry.match_id) ?? null
+        }
+        const assignedMatchReady = assignedMatch != null
+          && assignedMatch.participants.length === 2
+          && new Set(assignedMatch.participants.map((participant) => participant.team)).size === 2
+
+        if (myEntry?.status === 'assigned' && myEntry.match_id !== null && assignedMatchReady) {
           newUrgent.push({ tournamentId: t.id, tournamentName: t.name, matchId: myEntry.match_id })
         } else {
           newRegistered.push(t)

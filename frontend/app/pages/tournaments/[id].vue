@@ -62,7 +62,7 @@
           <div v-if="shouldShowActionZone" class="action-zone">
             <!-- Play assigned match (highest priority) -->
             <button
-              v-if="assignedMatchId !== null"
+              v-if="assignedMatchId !== null && isAssignedMatchReady"
               class="action-button action-button-play"
               type="button"
               :disabled="isLaunchingMatch || isMutating"
@@ -111,6 +111,9 @@
             </p>
             <p v-if="myEntry?.status === 'queued' && tournament.status === 'in_progress'" class="hint-copy">
               Waiting for your match to be assigned…
+            </p>
+            <p v-if="myEntry?.status === 'assigned' && !isAssignedMatchReady && tournament.status === 'in_progress'" class="hint-copy">
+              Waiting for your opponent to be assigned…
             </p>
             <p v-if="myEntry?.status === 'eliminated'" class="hint-copy hint-eliminated">
               You have been eliminated.
@@ -266,15 +269,31 @@ const assignedMatchId = computed(() => {
   return myEntry.value.match_id
 })
 
+const assignedMatch = computed(() => {
+  if (!tournament.value || assignedMatchId.value === null) return null
+  for (const round of tournament.value.bracket) {
+    const match = round.matches.find((item) => item.id === assignedMatchId.value)
+    if (match) return match
+  }
+  return null
+})
+
+const isAssignedMatchReady = computed(() => {
+  if (assignedMatch.value === null) return false
+  const teams = new Set(assignedMatch.value.participants.map((participant) => participant.team))
+  return assignedMatch.value.participants.length === 2 && teams.has(1) && teams.has(2)
+})
+
 const shouldShowActionZone = computed(() => {
   if (!tournament.value) return false
 
   return (
-    assignedMatchId.value !== null ||
+    (assignedMatchId.value !== null && isAssignedMatchReady.value) ||
     (isStaff.value && tournament.value.status === 'open') ||
     (isLoggedIn.value && tournament.value.status === 'open' && tournament.value.is_registered) ||
     (tournament.value.status === 'open' && !tournament.value.is_registered) ||
     (!isLoggedIn.value && tournament.value.status === 'open') ||
+    (myEntry.value?.status === 'assigned' && tournament.value.status === 'in_progress') ||
     (myEntry.value?.status === 'queued' && tournament.value.status === 'in_progress') ||
     myEntry.value?.status === 'eliminated'
   )
