@@ -122,6 +122,7 @@ class TournamentEntry(models.Model):
 
 	class Meta:
 		db_table = "tournament_entries"
+		verbose_name_plural = "tournament entries"
 		constraints = [
 			models.UniqueConstraint(
 				fields=["tournament", "user"],

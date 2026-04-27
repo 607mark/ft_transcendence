@@ -39,11 +39,17 @@ This document defines the game-related tables and how they map to the current sc
 ### `user_stats` (PlayerStats)
 - `id`: bigint, PK
 - `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
-- `wins`: integer, NOT NULL, default 0
-- `losses`: integer, NOT NULL, default 0
+- `wins`: integer, NOT NULL, default 0 (total: online + tournament)
+- `losses`: integer, NOT NULL, default 0 (total: online + tournament)
+- `online_wins`: integer, NOT NULL, default 0
+- `online_losses`: integer, NOT NULL, default 0
+- `tournament_wins`: integer, NOT NULL, default 0
+- `tournament_losses`: integer, NOT NULL, default 0
 - `rank`: integer, NULL
 - `level`: integer, NULL
 - `last_match_at`: timestamp with time zone, NULL
+- `online_last_match_at`: timestamp with time zone, NULL
+- `tournament_last_match_at`: timestamp with time zone, NULL
 
 ## Notes
 - If you later support multiple game types, add a `games` table and reference it from `matches`.

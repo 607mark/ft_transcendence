@@ -132,6 +132,7 @@ class UserStats(models.Model):
 
 	class Meta:
 		db_table = "user_stats"
+		verbose_name_plural = "user stats"
 
 	def __str__(self) -> str:
 		return f"UserStats({self.user_id})"

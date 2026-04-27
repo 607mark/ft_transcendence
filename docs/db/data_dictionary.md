@@ -88,11 +88,17 @@ This dictionary lists each table with columns, types, and constraints. PK = prim
 ## `user_stats`
 - `id`: bigint, PK
 - `user_id`: bigint, FK -> `users.id`, NOT NULL, UNIQUE
-- `wins`: integer, NOT NULL, default 0
-- `losses`: integer, NOT NULL, default 0
+- `wins`: integer, NOT NULL, default 0 (total: online + tournament)
+- `losses`: integer, NOT NULL, default 0 (total: online + tournament)
+- `online_wins`: integer, NOT NULL, default 0
+- `online_losses`: integer, NOT NULL, default 0
+- `tournament_wins`: integer, NOT NULL, default 0
+- `tournament_losses`: integer, NOT NULL, default 0
 - `rank`: integer, NULL
 - `level`: integer, NULL
 - `last_match_at`: timestamp with time zone, NULL
+- `online_last_match_at`: timestamp with time zone, NULL
+- `tournament_last_match_at`: timestamp with time zone, NULL
 
 ## `achievements`
 - `id`: integer, PK
