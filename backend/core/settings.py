@@ -29,17 +29,28 @@ def env_bool(name: str, default: bool = False) -> bool:
 		return default
 	return value.strip().lower() in {"1", "true", "yes", "on"}
 
+
+def env_list(name: str, default: list[str]) -> list[str]:
+	value = os.getenv(name)
+	if value is None:
+		return default
+	items = [item.strip() for item in value.split(",")]
+	return [item for item in items if item]
+
 DEBUG = env_bool("DEBUG", default=False)
- 
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS","127.0.0.1").split(",")
+
+ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", ["127.0.0.1"])
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 CSRF_COOKIE_SECURE = True
 SESSION_COOKIE_SECURE = True
-CSRF_TRUSTED_ORIGINS = [
-	"https://localhost:8443",
-	"https://127.0.0.1:8443",
-]
+CSRF_TRUSTED_ORIGINS = env_list(
+	"DJANGO_CSRF_TRUSTED_ORIGINS",
+	[
+		"https://localhost:8443",
+		"https://127.0.0.1:8443",
+	],
+)
 
 
 # Application definition
