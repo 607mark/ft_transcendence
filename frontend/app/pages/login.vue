@@ -23,16 +23,11 @@ const fields = [{
   type: 'text' as const,
   label: 'Email',
   placeholder: 'Enter your email',
-  required: true
 }, {
   name: 'password',
   label: 'Password',
   type: 'password' as const,
   placeholder: 'Enter your password'
-}, {
-  name: 'remember',
-  label: 'Remember me',
-  type: 'checkbox' as const
 }]
 
 // OAuth provider buttons are intentionally hidden for evaluation until
