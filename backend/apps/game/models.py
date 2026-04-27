@@ -16,6 +16,7 @@ class GameSettings(models.Model):
 
 	class Meta:
 		db_table = "game_settings"
+		verbose_name_plural = "game settings"
 
 	def __str__(self) -> str:
 		return f"GameSettings({self.id})"
@@ -61,6 +62,7 @@ class Match(models.Model):
 
 	class Meta:
 		db_table = "matches"
+		verbose_name_plural = "matches"
 		constraints = [
 			models.CheckConstraint(
 				check=(
