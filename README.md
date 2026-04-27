@@ -235,11 +235,26 @@ Key fields and types:
 - Team member(s): `gorg`, `mbutuzov` , `mshabano`
 
 ## Individual Contributions
-- `wweerasi`: Gameplay and frontend game UI; online match UX; customization integration.
-- `gorg`: Infrastructure/dev tooling; backend structure decisions; integration support.
-- `mbutuzov`: Scrum/coordination; feature integration; support on tournaments and stats.
-- `mshabano`: Frontend architecture direction; major frontend implementation; feature integration.
-- `aapadill`: Product prioritization; cross-feature implementation support; end-to-end validation/testing.
+
+### `wweerasi`
+- **Features / modules / components:** Gameplay and frontend game UI; online match UX; customization integration.
+- **Challenge:** 
+
+### `gorg`
+- **Features / modules / components:** Infrastructure/dev tooling; backend structure decisions; integration support.
+- **Challenge:** 
+
+### `mbutuzov`
+- **Features / modules / components:** Scrum/coordination; feature integration; support on tournaments and stats.
+- **Challenge:** 
+
+### `mshabano`
+- **Features / modules / components:** Frontend architecture direction; major frontend implementation; feature integration.
+- **Challenge:** 
+
+### `aapadill`
+- **Features / modules / components:** Product prioritization; cross-feature implementation support; end-to-end validation/testing.
+- **Challenge:** 
 
 ## Resources
 Classic references:
