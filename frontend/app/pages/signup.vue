@@ -14,8 +14,6 @@ useSeoMeta({
   description: 'Create an account to get started'
 })
 
-const toast = useAppToast()
-
 const fields = [{
   name: 'username',
   type: 'text' as const,
@@ -38,19 +36,22 @@ const fields = [{
   placeholder: "Confirm your password"
 }]
 
-const providers = [{
-  label: 'Google',
-  icon: 'i-simple-icons-google',
-  onClick: () => {
-    toast.add({ title: 'Google', description: 'Login with Google' })
-  }
-}, {
-  label: 'GitHub',
-  icon: 'i-simple-icons-github',
-  onClick: () => {
-    toast.add({ title: 'GitHub', description: 'Login with GitHub' })
-  }
-}]
+// OAuth provider buttons are intentionally hidden for evaluation until
+// the OAuth / 2FA flow is fully implemented.
+// const toast = useAppToast()
+// const providers = [{
+//   label: 'Google',
+//   icon: 'i-simple-icons-google',
+//   onClick: () => {
+//     toast.add({ title: 'Google', description: 'Login with Google' })
+//   }
+// }, {
+//   label: 'GitHub',
+//   icon: 'i-simple-icons-github',
+//   onClick: () => {
+//     toast.add({ title: 'GitHub', description: 'Login with GitHub' })
+//   }
+// }]
 
 const schema = z.object({
   username: z.string().min(1, 'Username is required').max(150, "Username is too long"),
@@ -89,10 +90,10 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
+  <!-- OAuth providers intentionally hidden for evaluation. -->
   <UAuthForm
     :fields="fields"
     :schema="schema"
-    :providers="providers"
     title="Create an account"
     :submit="{ label: 'Create account' }"
     @submit="onSubmit"

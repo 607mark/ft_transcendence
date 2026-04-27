@@ -16,7 +16,6 @@ useSeoMeta({
   description: 'Login to your account to continue'
 })
 
-const toast = useAppToast()
 const route = useRoute()
 
 const fields = [{
@@ -36,19 +35,22 @@ const fields = [{
   type: 'checkbox' as const
 }]
 
-const providers = [{
-  label: 'Google',
-  icon: 'i-simple-icons-google',
-  onClick: () => {
-    toast.add({ title: 'Google', description: 'Login with Google' })
-  }
-}, {
-  label: 'GitHub',
-  icon: 'i-simple-icons-github',
-  onClick: () => {
-    toast.add({ title: 'GitHub', description: 'Login with GitHub' })
-  }
-}]
+// OAuth provider buttons are intentionally hidden for evaluation until
+// the OAuth / 2FA flow is fully implemented.
+// const toast = useAppToast()
+// const providers = [{
+//   label: 'Google',
+//   icon: 'i-simple-icons-google',
+//   onClick: () => {
+//     toast.add({ title: 'Google', description: 'Login with Google' })
+//   }
+// }, {
+//   label: 'GitHub',
+//   icon: 'i-simple-icons-github',
+//   onClick: () => {
+//     toast.add({ title: 'GitHub', description: 'Login with GitHub' })
+//   }
+// }]
 
 const schema = z.object({
   email: z.email('Invalid email'),
@@ -69,10 +71,10 @@ async function onSubmit(payload: FormSubmitEvent<Schema>) {
 </script>
 
 <template>
+  <!-- OAuth providers intentionally hidden for evaluation. -->
   <UAuthForm
     :fields="fields"
     :schema="schema"
-    :providers="providers"
     title="Welcome back"
     icon="i-lucide-lock"
     @submit="onSubmit"

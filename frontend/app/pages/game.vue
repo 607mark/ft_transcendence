@@ -639,7 +639,31 @@ const isLoggedIn = computed(() => userStore.isLoggedIn)
 const authToken = computed(() => (isLoggedIn.value ? userStore.getToken : ''))
 const ROOM_CODE_PATTERN = /^[A-Z0-9]{4}$/
 const canJoinRoom = computed(() => ROOM_CODE_PATTERN.test(roomDraft.value) && isLoggedIn.value)
-const authRedirectPath = computed(() => route.fullPath || '/game')
+const authRedirectPath = computed(() => {
+  if (isOnlineMode.value || isLocalMode.value) {
+    return route.fullPath || '/game'
+  }
+
+  if (selectedMode.value === 'local') {
+    return '/game?lobby=local'
+  }
+
+  if (selectedMode.value === 'tournament') {
+    return '/game?lobby=tournament'
+  }
+
+  if (selectedMode.value === 'online') {
+    if (onlineStep.value === 'host') {
+      return '/game?lobby=online-host'
+    }
+    if (onlineStep.value === 'join') {
+      return '/game?lobby=online-join'
+    }
+    return '/game?lobby=online'
+  }
+
+  return route.fullPath || '/game'
+})
 const showOnlineAuthPrompt = computed(() => isOnlineMode.value && onlineSnapshot.value.errorCode === 'AUTH_REQUIRED')
 const hasUnsavedGameSettings = computed(() =>
   JSON.stringify(gameSettings.value) !== JSON.stringify(savedGameSettings.value)
@@ -1201,16 +1225,15 @@ async function playTournamentMatch(matchId: number) {
   }
 }
 
-onMounted(() => {
-  if (typeof window !== 'undefined') {
-    isTouchDevice.value = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0
-  }
-
-  // Restore lobby sub-view when returning from /how-to-play via ?back=
+function restoreLobbySubview() {
   const lobby = route.query.lobby
   if (typeof lobby === 'string') {
     if (lobby === 'local') {
       selectedMode.value = 'local'
+      onlineStep.value = 'choose'
+    } else if (lobby === 'online') {
+      selectedMode.value = 'online'
+      onlineStep.value = 'choose'
     } else if (lobby === 'online-host') {
       selectedMode.value = 'online'
       onlineStep.value = 'host'
@@ -1219,8 +1242,18 @@ onMounted(() => {
       onlineStep.value = 'join'
     } else if (lobby === 'tournament') {
       selectedMode.value = 'tournament'
+      onlineStep.value = 'choose'
     }
   }
+}
+
+onMounted(() => {
+  if (typeof window !== 'undefined') {
+    isTouchDevice.value = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0
+  }
+
+  // Restore lobby sub-view when returning from auth or /how-to-play via ?lobby=
+  restoreLobbySubview()
 
   void (async () => {
     await userStore.setTokenRetrieveProfile()
