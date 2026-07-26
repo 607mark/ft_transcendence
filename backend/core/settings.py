@@ -74,6 +74,26 @@ INSTALLED_APPS = [
 
 ASGI_APPLICATION = "core.asgi.application"
 
+# Game rooms live in the channel layer. InMemory keeps them in the process
+# heap, so two players routed to different replicas would join *different*
+# rooms and never see each other.
+#
+# THIS DEPLOYMENT MUST RUN EXACTLY ONE BACKEND INSTANCE (no horizontal scaling,
+# no autoscaling). To scale out, set REDIS_URL and the Redis layer takes over.
+REDIS_URL = os.getenv("REDIS_URL")
+
+if REDIS_URL:
+	CHANNEL_LAYERS = {
+		"default": {
+			"BACKEND": "channels_redis.core.RedisChannelLayer",
+			"CONFIG": {"hosts": [REDIS_URL]},
+		}
+	}
+else:
+	CHANNEL_LAYERS = {
+		"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}
+	}
+
 
 MIDDLEWARE = [
 	'django.middleware.security.SecurityMiddleware',
@@ -182,9 +202,13 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
 SERVE_STATIC_FILES = env_bool("DJANGO_SERVE_STATIC", default=True)
+# Off under docker-compose, where nginx aliases /media/ from the shared volume.
+SERVE_MEDIA_FILES = env_bool("DJANGO_SERVE_MEDIA", default=False)
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR / 'media'
+# Uploaded avatars must land on a mounted volume; the container filesystem is
+# wiped on every redeploy. Defaults to the local path for docker-compose.
+MEDIA_ROOT = Path(os.getenv("DJANGO_MEDIA_ROOT", BASE_DIR / 'media'))
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/4.2/ref/settings/#default-auto-field

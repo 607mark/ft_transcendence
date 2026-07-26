@@ -19,6 +19,15 @@ export default defineNuxtConfig({
       pure: ['console.log', 'console.error', 'console.warn', 'console.debug', 'console.trace'],
     },
   },
+  runtimeConfig: {
+    public: {
+      // Backend origin used only for the WebSocket connection, which Vercel
+      // rewrites cannot proxy. HTTP calls stay same-origin via vercel.json.
+      // Empty locally so nginx/docker-compose keeps working unchanged.
+      backendOrigin: ''
+    }
+  },
+
   pinia: {
     /**
      * Automatically add stores dirs to the auto imports. This is the same as

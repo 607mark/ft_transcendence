@@ -18,7 +18,8 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
-from django.urls import path
+from django.urls import path, re_path
+from django.views.static import serve
 
 from apps.chat import views as chat_views
 from apps.game import views as game_views
@@ -55,4 +56,17 @@ urlpatterns = [
 
 if settings.DEBUG:
     urlpatterns += staticfiles_urlpatterns()
+
+# django.conf.urls.static.static() returns [] when DEBUG is False, so it only
+# ever worked locally. Under docker-compose nginx aliased /media/ and covered
+# for that; on a PaaS there is no nginx, so Django has to serve uploads itself.
+if settings.SERVE_MEDIA_FILES:
+    urlpatterns += [
+        re_path(
+            r'^media/(?P<path>.*)$',
+            serve,
+            {'document_root': settings.MEDIA_ROOT},
+        ),
+    ]
+elif settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

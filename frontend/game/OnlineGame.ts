@@ -1,3 +1,4 @@
+import { useRuntimeConfig } from '#imports'
 import type { GameState } from './GameEngine'
 import { Renderer } from './renderer'
 import { CANVAS_HEIGHT, CANVAS_WIDTH } from './physics'
@@ -258,8 +259,20 @@ export class OnlineGame {
   }
 
   private buildWebSocketUrl(): string {
+    const room = encodeURIComponent(this.roomId)
+
+    // Vercel rewrites proxy /api and /media, but they cannot proxy WebSockets,
+    // so the socket has to address the backend origin directly in production.
+    // Falls back to same-origin for the nginx/docker-compose setup.
+    const backendOrigin = useRuntimeConfig().public.backendOrigin
+    if (backendOrigin) {
+      const url = new URL(backendOrigin)
+      const protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+      return `${protocol}//${url.host}/ws/game/${room}/`
+    }
+
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
-    return `${protocol}//${window.location.host}/ws/game/${encodeURIComponent(this.roomId)}/`
+    return `${protocol}//${window.location.host}/ws/game/${room}/`
   }
 
   private openSocket(resume: ConnectResumePayload | null): void {
