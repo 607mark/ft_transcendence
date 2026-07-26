@@ -3,15 +3,15 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://transcendence.deblish.com/api/:path*"
+      "destination": "https://transcendence-api.deblish.com/api/:path*"
     },
     {
       "source": "/media/:path*",
-      "destination": "https://transcendence.deblish.com/media/:path*"
+      "destination": "https://transcendence-api.deblish.com/media/:path*"
     },
     {
       "source": "/static/:path*",
-      "destination": "https://transcendence.deblish.com/static/:path*"
+      "destination": "https://transcendence-api.deblish.com/static/:path*"
     }
   ]
 }
